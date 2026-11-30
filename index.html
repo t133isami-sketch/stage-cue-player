@@ -184,10 +184,10 @@ if(IS_OUTPUT){
   bc.postMessage({type:'pong'});
   document.addEventListener('keydown',e=>{
     resumeBlocked();
-    if(e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();bc.postMessage({type:'next'})}
+    if(e.key==='ArrowRight'){e.preventDefault();bc.postMessage({type:'next'})}
     else if(e.key==='ArrowLeft'){bc.postMessage({type:'prev'})}
     else if(e.key==='b'||e.key==='B'){bc.postMessage({type:'blackReq'})}
-    else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat){bc.postMessage({type:'audioNextReq'})}
+    else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)bc.postMessage({type:'audioNextReq'})}
     else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){bc.postMessage({type:'audioStopReq'})}
     else if(e.key==='f'||e.key==='F'){toggleFS()}
   });
@@ -239,8 +239,8 @@ document.getElementById('app').innerHTML=`
   <section class="right">
     <h2>本番操作</h2>
     <div id="keys"><b>ショートカット</b>
-      <span><kbd>Enter</kbd>/<kbd>→</kbd> 画面を次へ</span><span><kbd>←</kbd> 前へ</span>
-      <span><kbd>A</kbd> 音声再生</span><span><kbd>S</kbd> 音声停止</span>
+      <span><kbd>→</kbd> 画面を次へ</span><span><kbd>←</kbd> 画面を前へ</span>
+      <span><kbd>Enter</kbd> 音声再生</span><span><kbd>S</kbd> 音声停止</span>
       <span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
     <div id="screenCtl">
     <h3>画面キュー</h3>
@@ -560,15 +560,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&live){e.preventDefa
 ['keydown','keyup'].forEach(ev=>document.addEventListener(ev,e=>{
   if(e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault();
 }));
-// Enter/矢印キーの操作対象は画面キュー
+// 矢印キー=画面キュー、Enter/S=音声キュー
 document.addEventListener('keydown',e=>{
   const t=e.target.tagName;
   if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return; // Ctrl+A / Ctrl+S などブラウザ標準操作は妨げない
-  if(e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();next()}
+  if(e.key==='ArrowRight'){e.preventDefault();next()}
   else if(e.key==='ArrowLeft'){e.preventDefault();prev()}
   else if(e.key==='b'||e.key==='B'){toggleBlack()}
-  else if(e.key==='a'||e.key==='A'){if(!e.repeat)playNextAudio()}
+  else if(e.key==='Enter'){e.preventDefault();if(!e.repeat)playNextAudio()}
   else if(e.key==='s'||e.key==='S'){stopAudio()}
 });
 let pongT=null;
