@@ -63,8 +63,27 @@ section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
 #black.on{background:#c22;color:#fff}
 #status{color:#888;font-size:13px}
 .preview{flex:1;border:1px solid #333;background:#000;min-height:120px;display:flex;align-items:center;justify-content:center;color:#555;border-radius:4px}
-#keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#999;margin-bottom:10px;padding:6px 8px;border:1px solid #2a2a2a;border-radius:4px}
-#keys b{color:#777;font-weight:600}
+.trio{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px;margin-bottom:12px;align-items:start}
+.card{border:1px solid #333;border-radius:6px;padding:8px;min-width:0}
+.card .lbl{font-size:12px;color:#999;margin-bottom:6px}
+.card .th{aspect-ratio:16/9;background:#111;border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#555;font-size:13px}
+.card .th img,.card .th video{width:100%;height:100%;object-fit:contain;background:#000}
+.card .nm{margin-top:6px;font-size:15px;word-break:break-all}
+.card.cur{border:2px solid #4a9;background:#0d1a15}
+.card.cur .lbl{color:#4a9;font-weight:700;font-size:14px}
+.card.cur .nm{font-size:22px;font-weight:700}
+.card.nxt{border-color:#c93}.card.nxt .lbl{color:#c93;font-weight:700}
+.card.nxt .nm{font-size:18px}
+.trio.aud .card{padding:10px}
+.trio.aud .card.cur{border-color:#48c;background:#0d1522}
+.trio.aud .card.cur .lbl{color:#6af}
+.trio.aud .nm{margin-top:2px}
+#keys{margin-bottom:12px;padding:8px;border:1px solid #2a2a2a;border-radius:4px}
+#keys .big{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:8px}
+#keys .big span{font-size:24px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px}
+#keys .big kbd{font-size:22px;padding:2px 14px;border-width:2px 2px 4px;border-radius:6px;background:#222;color:#fff}
+#keys .small{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#999;align-items:center}
+#keys .small b{color:#777;font-weight:600}
 kbd{font:inherit;font-size:11px;border:1px solid #555;border-bottom-width:2px;border-radius:3px;padding:0 5px;color:#ddd;background:#161616}
 #liveBar{display:none;background:#2a0000;color:#fff;border-bottom:1px solid #800;padding:10px 18px;align-items:center;gap:14px;font-size:16px;font-weight:700}
 #liveBar .tip{font-weight:400;font-size:13px;flex:1}
@@ -148,9 +167,10 @@ if(IS_OUTPUT){
     let el;
     if(rec.kind==='video'){
       el=document.createElement('video');el.src=curURL;el.autoplay=true;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
+      el.onerror=()=>el.remove();
       layer.appendChild(el);el.play().catch(()=>{});
     }else if(rec.kind==='image'){
-      el=document.createElement('img');el.src=curURL;layer.appendChild(el);
+      el=document.createElement('img');el.alt='';el.onerror=()=>el.remove();el.src=curURL;layer.appendChild(el);
     }
     await fade(1,ms/2);
   }
@@ -238,15 +258,16 @@ document.getElementById('app').innerHTML=`
   </div>
   <section class="right">
     <h2>本番操作</h2>
-    <div id="keys"><b>ショートカット</b>
-      <span><kbd>→</kbd> 画面を次へ</span><span><kbd>←</kbd> 画面を前へ</span>
-      <span><kbd>Enter</kbd> 音声再生</span><span><kbd>S</kbd> 音声停止</span>
-      <span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
+    <div id="keys">
+      <div class="big"><span><kbd>→</kbd> 次へ</span><span><kbd>←</kbd> 前へ</span><span><kbd>Enter</kbd> 音声を再生</span></div>
+      <div class="small"><b>ショートカット</b><span><kbd>S</kbd> 音声停止</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
+    </div>
     <div id="screenCtl">
     <h3>画面キュー</h3>
-    <div class="now">
-      <div class="box cur"><div class="lbl">今のキュー</div><div class="nm" id="curName">—</div></div>
-      <div class="box nxt"><div class="lbl">次のキュー</div><div class="nm" id="nextName">—</div></div>
+    <div class="trio">
+      <div class="card prv"><div class="lbl">前の画像・動画</div><div class="th" id="prevTh"></div><div class="nm" id="prevName">—</div></div>
+      <div class="card cur"><div class="lbl">今の画面</div><div class="th" id="curTh"></div><div class="nm" id="curName">—</div></div>
+      <div class="card nxt"><div class="lbl">次の画像・動画</div><div class="th" id="nextTh"></div><div class="nm" id="nextName">—</div></div>
     </div>
     <button id="go">画面を進める ▶</button>
     <div class="row">
@@ -258,9 +279,10 @@ document.getElementById('app').innerHTML=`
     <hr class="sep">
     <div id="audioCtl">
     <h3>音声キュー</h3>
-    <div class="now">
-      <div class="box aud"><div class="lbl" id="aCurLbl">今の音声</div><div class="nm" id="aCurName">—</div></div>
-      <div class="box nxt"><div class="lbl">次の音声</div><div class="nm" id="aNextName">—</div></div>
+    <div class="trio aud">
+      <div class="card prv"><div class="lbl">前の音声</div><div class="nm" id="aPrevName">—</div></div>
+      <div class="card cur"><div class="lbl" id="aCurLbl">今の音声</div><div class="nm" id="aCurName">—</div></div>
+      <div class="card nxt"><div class="lbl">次の音声</div><div class="nm" id="aNextName">—</div></div>
     </div>
     <div id="audioWarn"></div>
     <button id="goA">音声を再生する ♪</button>
@@ -317,6 +339,7 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 async function switchProject(id){
   pid=id;localStorage.setItem('scp_last',id);
   idx=-1;aidx=-1;
+  thumbCache.forEach(u=>URL.revokeObjectURL(u));thumbCache.clear();
   sendBlack();
   renderProjSel();await render();
 }
@@ -359,10 +382,34 @@ async function renderList(k){
   if(!a.length){list.innerHTML='<div style="color:#666;padding:10px">'+(k==='a'?'音声キューがありません。':'画面キューがありません。')+'ファイルを追加してください。</div>'}
   list.appendChild(frag);
 }
+const thumbCache=new Map();
+async function thumbEl(cue){
+  if(!cue)return null;
+  let url=thumbCache.get(cue.fileId);
+  if(!url){
+    const rec=await dbGet('files',cue.fileId);
+    if(!rec)return null;
+    url=URL.createObjectURL(rec.blob);thumbCache.set(cue.fileId,url);
+  }
+  const el=document.createElement(cue.kind==='video'?'video':'img');
+  if(cue.kind==='video'){el.src=url+'#t=0.1';el.preload='metadata';el.muted=true}else el.src=url;
+  return el;
+}
+let cardTok=0;
+async function renderCards(){
+  const my=++cardTok,sc=cues();
+  const targets=[['prevTh',sc[idx-1],'（なし）'],['curTh',blackOn?null:sc[idx],blackOn?'暗転中':'—'],['nextTh',sc[idx+1],'（なし）']];
+  const els=await Promise.all(targets.map(t=>thumbEl(t[1])));
+  if(my!==cardTok)return;
+  targets.forEach((t,i)=>{const box=$(t[0]);box.innerHTML='';if(els[i])box.appendChild(els[i]);else box.textContent=t[2]});
+}
 function updateNow(){
   const sc=cues(),ac=proj().audioCues;
+  $('prevName').textContent=idx>0&&sc[idx-1]?sc[idx-1].name:'（なし）';
   $('curName').textContent=blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—');
   $('nextName').textContent=sc[idx+1]?sc[idx+1].name:'（なし）';
+  renderCards();
+  $('aPrevName').textContent=aidx>0&&ac[aidx-1]?ac[aidx-1].name:'（なし）';
   $('black').classList.toggle('on',blackOn);
   $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
