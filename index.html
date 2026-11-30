@@ -88,9 +88,15 @@ kbd{font:inherit;font-size:11px;border:1px solid #555;border-bottom-width:2px;bo
 #liveBar{display:none;background:#2a0000;color:#fff;border-bottom:1px solid #800;padding:10px 18px;align-items:center;gap:14px;font-size:16px;font-weight:700}
 #liveBar .tip{font-weight:400;font-size:13px;flex:1}
 #liveBar button{background:#fff;color:#b00;border-color:#fff;margin-right:2px;font-weight:700;padding:8px 20px}
-body.live #liveBar{display:flex}
-#liveFrame{display:none;position:fixed;inset:0;border:4px solid #e00;pointer-events:none;z-index:2147483647}
-body.live #liveFrame{display:block}
+body.live #liveBar,body.live-out #liveBar{display:flex}
+body.live #liveBar{animation:barIn .25s ease both}
+body.live-out main{height:calc(100% - 55px - 52px)}
+header,.left,#screenCtl{transition:opacity .25s ease}
+body.live-out #liveBar{animation:barOut .2s ease both;pointer-events:none}
+@keyframes barIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes barOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-10px)}}
+#liveFrame{display:block;opacity:0;transition:opacity .25s ease;position:fixed;inset:0;border:4px solid #e00;pointer-events:none;z-index:2147483647}
+body.live #liveFrame{opacity:1}
 #liveBar>span:first-child{color:#f44}
 body.live main{height:calc(100% - 55px - 52px)}
 body.live [inert]{opacity:.45}
@@ -99,9 +105,9 @@ body.live [inert]{opacity:.45}
 @media(max-width:900px){main{grid-template-columns:1fr;height:auto}.left section{flex:none;min-height:0}.list{overflow:visible}.right{overflow:visible;order:-1}body.live main{height:auto}}
 button,select,input,.card{touch-action:manipulation}
 /* ステージ表示（同一タブの全画面） */
-#stage{display:none;position:fixed;inset:0;background:#000;z-index:2147483647;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:none}
+#stage{display:block;opacity:0;visibility:hidden;pointer-events:none;transform:scale(1.03);transition:opacity .25s ease,transform .25s ease,visibility 0s linear .25s;position:fixed;inset:0;background:#000;z-index:2147483647;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:none}
 body.stage{overflow:hidden}
-body.stage #stage{display:block}
+body.stage #stage{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .25s ease,transform .25s ease,visibility 0s}
 body.stage.stcur #stage{cursor:default}
 #stLayer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}
 #stLayer>*{width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;outline:none}
@@ -146,6 +152,32 @@ body.stage.stcur #stage{cursor:default}
   button{min-height:44px}
 }
 @media(hover:none) and (max-width:700px){.item{grid-template-columns:26px 64px 1fr}}
+/* ===== 操作感: ボタンの押下・ホバー、切り替えアニメーション（CSSのみ・軽量） ===== */
+button{transition:transform .08s ease-out,filter .12s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
+button:active:not(:disabled){transform:scale(.94);filter:brightness(1.4)}
+#go:active:not(:disabled),#goA:active:not(:disabled){transform:scale(.975)}
+@media(hover:hover){
+  button:hover:not(:disabled){filter:brightness(1.22);border-color:#777}
+  button:active:not(:disabled){filter:brightness(1.4)}
+  select:hover,input:hover{border-color:#777}
+  .item{transition:border-color .15s,background-color .15s}
+  .item:hover{border-color:#666;background:#141414}
+}
+select,input{transition:border-color .15s ease,background-color .15s ease}
+.item{transition:border-color .2s,background-color .2s}
+.card{transition:border-color .2s,background-color .2s}
+@keyframes chg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.chg{animation:chg .22s ease-out}
+@keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+main.swap{animation:swap .3s ease-out}
+@keyframes pop{0%{transform:scale(.96)}100%{transform:none}}
+body.live .right,body.live-out .right{animation:pop .25s ease-out}
+#startBtn,#endBtn{transition:transform .08s ease-out,filter .12s ease,background-color .15s ease}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  button:active:not(:disabled){transform:none!important}
+  #stage{transform:none!important}
+}
 </style>
 </head>
 <body>
@@ -397,6 +429,7 @@ async function switchProject(id){
   thumbCache.forEach(u=>URL.revokeObjectURL(u));thumbCache.clear();
   sendBlack();
   renderProjSel();await render();
+  pulse(document.querySelector('main'),'swap');
 }
 
 async function render(){
@@ -450,27 +483,35 @@ async function thumbEl(cue){
   return el;
 }
 let cardTok=0;
+function pulse(el,cls='chg'){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function setTxt(id,t){const el=$(id);if(el.textContent!==t){el.textContent=t;pulse(el)}}
 async function renderCards(){
   const my=++cardTok,sc=cues();
   const targets=[['prevTh',sc[idx-1],'（なし）'],['curTh',blackOn?null:sc[idx],blackOn?'暗転中':'—'],['nextTh',sc[idx+1],'（なし）']];
   const els=await Promise.all(targets.map(t=>thumbEl(t[1])));
   if(my!==cardTok)return;
-  targets.forEach((t,i)=>{const box=$(t[0]);box.innerHTML='';if(els[i])box.appendChild(els[i]);else box.textContent=t[2]});
+  targets.forEach((t,i)=>{
+    const box=$(t[0]),key=t[1]?t[1].fileId:'t:'+t[2];
+    if(box.dataset.k===key)return; // 内容が変わったときだけ差し替えてアニメーション
+    box.dataset.k=key;box.innerHTML='';
+    if(els[i])box.appendChild(els[i]);else box.textContent=t[2];
+    pulse(box);
+  });
 }
 function updateNow(){
   const sc=cues(),ac=proj().audioCues;
-  $('prevName').textContent=idx>0&&sc[idx-1]?sc[idx-1].name:'（なし）';
-  $('curName').textContent=blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—');
-  $('nextName').textContent=sc[idx+1]?sc[idx+1].name:'（なし）';
+  setTxt('prevName',idx>0&&sc[idx-1]?sc[idx-1].name:'（なし）');
+  setTxt('curName',blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—'));
+  setTxt('nextName',sc[idx+1]?sc[idx+1].name:'（なし）');
   renderCards();
-  $('aPrevName').textContent=aidx>0&&ac[aidx-1]?ac[aidx-1].name:'（なし）';
+  setTxt('aPrevName',aidx>0&&ac[aidx-1]?ac[aidx-1].name:'（なし）');
   $('black').classList.toggle('on',blackOn);
   $('stB').classList.toggle('on',blackOn);
   $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
   $('aCurLbl').textContent='今の音声'+(audioPlaying?'（再生中）':'');
-  $('aCurName').textContent=aidx>=0&&ac[aidx]?ac[aidx].name:'—';
-  $('aNextName').textContent=ac[aidx+1]?ac[aidx+1].name:'（なし）';
+  setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
+  setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
   $('goA').disabled=!ac[aidx+1];
   $('stopA').disabled=!audioPlaying;
   document.querySelectorAll('#list-s .item').forEach((el,i)=>{
@@ -725,6 +766,8 @@ function setLive(on){
   if(on===live)return;
   live=on;
   document.body.classList.toggle('live',on);
+  if(!on){document.body.classList.add('live-out');clearTimeout(window.__lo);window.__lo=setTimeout(()=>document.body.classList.remove('live-out'),220)}
+  else{clearTimeout(window.__lo);document.body.classList.remove('live-out')}
   document.title=on?'【本番中】キュー再生アプリ':'キュー再生アプリ';
   LIVE_INERT.forEach(sel=>{const el=document.querySelector(sel);if(on)el.setAttribute('inert','');else el.removeAttribute('inert')});
   if(on&&document.activeElement)document.activeElement.blur();
