@@ -93,10 +93,9 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* ---------- 出力画面 ---------- */
 if(IS_OUTPUT){
   document.title='出力画面';
-  document.getElementById('app').innerHTML='<style>html,body{background:#000;cursor:none;overflow:hidden}#out{position:fixed;inset:0;background:#000}#layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:1}#layer>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}#hint{position:fixed;left:10px;bottom:8px;color:#444;font-size:12px;cursor:default;z-index:5}</style><div id="out"><div id="layer"></div></div><div id="hint">クリックでフルスクリーン切替 / Space:次へ</div>';
+  document.getElementById('app').innerHTML='<style>html,body{background:#000;cursor:none;overflow:hidden;user-select:none;-webkit-user-select:none}body.showcur,body.showcur #out{cursor:default}#out{position:fixed;inset:0;background:#000}#layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:1}#layer>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;outline:none}</style><div id="out"><div id="layer"></div></div>';
   const layer=document.getElementById('layer');
-  const hint=document.getElementById('hint');
-  let token=0,curURL=null,curAudio=null,hintTimer=setTimeout(()=>hint.style.display='none',5000);
+  let token=0,curURL=null,curAudio=null;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   async function fade(to,ms){
     layer.style.transition=ms?`opacity ${ms}ms linear`:'none';
@@ -122,7 +121,7 @@ if(IS_OUTPUT){
     curURL=URL.createObjectURL(rec.blob);
     let el;
     if(rec.kind==='video'){
-      el=document.createElement('video');el.src=curURL;el.autoplay=true;el.playsInline=true;
+      el=document.createElement('video');el.src=curURL;el.autoplay=true;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
       el.onended=()=>bc.postMessage({type:'ended'});
       layer.appendChild(el);el.play().catch(()=>{});
     }else if(rec.kind==='image'){
@@ -145,11 +144,15 @@ if(IS_OUTPUT){
     else if(e.key==='f'||e.key==='F'){toggleFS()}
   });
   function toggleFS(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
-  let clickT=null;
-  document.addEventListener('click',()=>{
-    // 単クリック=次へ、ダブルクリック=フルスクリーン切替
-    if(clickT){clearTimeout(clickT);clickT=null;toggleFS();return}
-    clickT=setTimeout(()=>{clickT=null;bc.postMessage({type:'next'})},250);
+  // スライドショー: クリックで次へ。右クリックメニューは無効。
+  document.addEventListener('contextmenu',e=>e.preventDefault());
+  document.addEventListener('dragstart',e=>e.preventDefault());
+  document.addEventListener('click',()=>bc.postMessage({type:'next'}));
+  // カーソルは数秒無操作で自動的に隠す
+  let curT=null;
+  document.addEventListener('mousemove',()=>{
+    document.body.classList.add('showcur');
+    clearTimeout(curT);curT=setTimeout(()=>document.body.classList.remove('showcur'),2000);
   });
   openDB().then(d=>db=d);
 }else{
