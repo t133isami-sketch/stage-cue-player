@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>キュー再生アプリ</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#eee;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-size:15px}
+button,select,input{font:inherit;color:#eee;background:#1a1a1a;border:1px solid #444;border-radius:4px;padding:6px 10px}
+button{cursor:pointer}
+button:hover{background:#2a2a2a}
+button:disabled{opacity:.4;cursor:default}
+button.danger{border-color:#a33;color:#f88}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #333}
+header h1{font-size:16px;margin:0 12px 0 0}
+header .sp{flex:1}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.3fr);gap:14px;padding:14px;height:calc(100% - 55px)}
+section{border:1px solid #333;border-radius:6px;padding:12px;display:flex;flex-direction:column;min-height:0}
+section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
+#list{flex:1;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+.item{display:grid;grid-template-columns:28px 72px 1fr auto;gap:8px;align-items:center;border:1px solid #333;border-radius:4px;padding:6px;background:#0c0c0c}
+.item.current{border-color:#4a9;background:#0d1a15}
+.item.next{border-color:#c93}
+.item .no{text-align:center;color:#888}
+.thumb{width:72px;height:44px;background:#222;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:3px;font-size:20px;color:#888}
+.thumb img,.thumb video{width:100%;height:100%;object-fit:cover}
+.meta{min-width:0}
+.meta input{width:100%}
+.badge{display:inline-block;font-size:11px;border:1px solid #555;border-radius:3px;padding:0 5px;color:#aaa;margin-top:3px}
+.ops{display:flex;gap:4px}
+.ops button{padding:4px 8px}
+#drop{border:2px dashed #444;border-radius:6px;padding:14px;text-align:center;color:#888;margin-bottom:8px}
+#drop.over{border-color:#4a9;color:#4a9}
+.now{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.box{border:1px solid #333;border-radius:6px;padding:10px;min-height:70px}
+.box .lbl{font-size:12px;color:#888}
+.box .nm{font-size:20px;margin-top:4px;word-break:break-all}
+.box.cur{border-color:#4a9}
+.box.nxt{border-color:#c93}
+#go{font-size:34px;font-weight:700;padding:26px;width:100%;background:#0a5a3c;border-color:#4a9;margin-bottom:10px}
+#go:hover{background:#0d7048}
+.row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+#black{background:#4a1010;border-color:#a33;font-size:18px;padding:12px}
+#black.on{background:#c22;color:#fff}
+#status{color:#888;font-size:13px}
+.preview{flex:1;border:1px solid #333;background:#000;min-height:120px;display:flex;align-items:center;justify-content:center;color:#555;border-radius:4px}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+const params=new URLSearchParams(location.search);
+const IS_OUTPUT=params.get('output')==='1';
+const bc=new BroadcastChannel('stage-cue-player');
+
+/* ---------- IndexedDB ---------- */
+let db;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open('stage-cue-player',1);
+    r.onupgradeneeded=()=>{
+      const d=r.result;
+      d.createObjectStore('projects',{keyPath:'id'});
+      d.createObjectStore('files',{keyPath:'id'});
+    };
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  });
+}
+function tx(store,mode,fn){
+  return new Promise((res,rej)=>{
+    const t=db.transaction(store,mode);
+    const s=t.objectStore(store);
+    const out=fn(s);
+    t.oncomplete=()=>res(out&&out.result!==undefined?out.result:undefined);
+    t.onerror=()=>rej(t.error);
+  });
+}
+const dbGetAll=s=>new Promise((res,rej)=>{const r=db.transaction(s).objectStore(s).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbGet=(s,k)=>new Promise((res,rej)=>{const r=db.transaction(s).objectStore(s).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbPut=(s,v)=>tx(s,'readwrite',o=>o.put(v));
+const dbDel=(s,k)=>tx(s,'readwrite',o=>o.delete(k));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---------- 出力画面 ---------- */
+if(IS_OUTPUT){
+  document.title='出力画面';
+  document.getElementById('app').innerHTML='<style>html,body{background:#000;cursor:none;overflow:hidden}#out{position:fixed;inset:0;background:#000}#layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:1}#layer>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}#hint{position:fixed;left:10px;bottom:8px;color:#444;font-size:12px;cursor:default;z-index:5}</style><div id="out"><div id="layer"></div></div><div id="hint">クリックでフルスクリーン切替 / Space:次へ</div>';
+  const layer=document.getElementById('layer');
+  const hint=document.getElementById('hint');
+  let token=0,curURL=null,curAudio=null,hintTimer=setTimeout(()=>hint.style.display='none',5000);
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  async function fade(to,ms){
+    layer.style.transition=ms?`opacity ${ms}ms linear`:'none';
+    layer.style.opacity=to;
+    if(ms)await sleep(ms);
+  }
+  function clearMedia(){
+    layer.innerHTML='';
+    if(curAudio){curAudio.pause();curAudio.src='';curAudio=null}
+    if(curURL){URL.revokeObjectURL(curURL);curURL=null}
+  }
+  async function show(msg){
+    const my=++token;
+    const ms=msg.fade*1000;
+    if(msg.type==='black'){
+      await fade(0,0);clearMedia();return;
+    }
+    await fade(0,ms/2);
+    if(my!==token)return;
+    clearMedia();
+    const rec=await dbGet('files',msg.fileId);
+    if(!rec||my!==token)return;
+    curURL=URL.createObjectURL(rec.blob);
+    let el;
+    if(rec.kind==='video'){
+      el=document.createElement('video');el.src=curURL;el.autoplay=true;el.playsInline=true;
+      el.onended=()=>bc.postMessage({type:'ended'});
+      layer.appendChild(el);el.play().catch(()=>{});
+    }else if(rec.kind==='image'){
+      el=document.createElement('img');el.src=curURL;layer.appendChild(el);
+    }else{
+      curAudio=new Audio(curURL);curAudio.play().catch(()=>{});
+      curAudio.onended=()=>bc.postMessage({type:'ended'});
+    }
+    await fade(1,ms/2);
+  }
+  bc.onmessage=e=>{
+    if(e.data.type==='show'||e.data.type==='black')show(e.data);
+    if(e.data.type==='ping')bc.postMessage({type:'pong'});
+  };
+  bc.postMessage({type:'pong'});
+  document.addEventListener('keydown',e=>{
+    if(e.code==='Space'||e.key==='ArrowRight'){e.preventDefault();bc.postMessage({type:'next'})}
+    else if(e.key==='ArrowLeft'){bc.postMessage({type:'prev'})}
+    else if(e.key==='b'||e.key==='B'){bc.postMessage({type:'blackReq'})}
+    else if(e.key==='f'||e.key==='F'){toggleFS()}
+  });
+  function toggleFS(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
+  let clickT=null;
+  document.addEventListener('click',()=>{
+    // 単クリック=次へ、ダブルクリック=フルスクリーン切替
+    if(clickT){clearTimeout(clickT);clickT=null;toggleFS();return}
+    clickT=setTimeout(()=>{clickT=null;bc.postMessage({type:'next'})},250);
+  });
+  openDB().then(d=>db=d);
+}else{
+/* ---------- 操作画面 ---------- */
+document.getElementById('app').innerHTML=`
+<header>
+  <h1>キュー再生</h1>
+  <label>プロジェクト <select id="projSel"></select></label>
+  <button id="projNew">新規</button>
+  <button id="projRen">名前変更</button>
+  <button id="projDel" class="danger">削除</button>
+  <span class="sp"></span>
+  <label>フェード <select id="fadeSel">
+    <option value="0">なし</option><option value="0.2">0.2秒</option>
+    <option value="0.5" selected>0.5秒</option><option value="1">1秒</option></select></label>
+  <button id="openOut">出力画面を開く</button>
+  <span id="status">出力画面: 未接続</span>
+</header>
+<main>
+  <section>
+    <h2>キューリスト</h2>
+    <div id="drop">ここにファイルをドラッグ&ドロップ（動画 / 画像 / 音声）<br><button id="addBtn" style="margin-top:6px">ファイルを追加</button>
+      <input type="file" id="fileIn" multiple accept="video/*,image/*,audio/*" hidden></div>
+    <div id="list"></div>
+  </section>
+  <section>
+    <h2>本番操作</h2>
+    <div class="now">
+      <div class="box cur"><div class="lbl">今のキュー</div><div class="nm" id="curName">—</div></div>
+      <div class="box nxt"><div class="lbl">次のキュー</div><div class="nm" id="nextName">—</div></div>
+    </div>
+    <button id="go">進む ▶</button>
+    <div class="row">
+      <button id="prev">◀ 前へ</button>
+      <button id="black">暗転 (B)</button>
+    </div>
+    <div id="hintTxt" style="color:#777;font-size:12px;margin-bottom:8px">Space / → : 次へ　←: 前へ　B: 暗転</div>
+    <div class="preview" id="preview">プレビューなし</div>
+  </section>
+</main>`;
+const $=id=>document.getElementById(id);
+let projects=[],pid=null,cues=[],idx=-1,blackOn=true,outWin=null,thumbURLs=new Map();
+const fileCache=new Map();
+const state={fade:0.5};
+
+const KINDLABEL={video:'動画',image:'画像',audio:'音声'};
+function kindOf(f){
+  if(f.type.startsWith('video/'))return 'video';
+  if(f.type.startsWith('image/'))return 'image';
+  if(f.type.startsWith('audio/'))return 'audio';
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(['mp4','webm','mov','m4v','ogv','mkv'].includes(ext))return 'video';
+  if(['png','jpg','jpeg','gif','webp','bmp','svg','avif'].includes(ext))return 'image';
+  if(['mp3','wav','ogg','m4a','aac','flac','opus'].includes(ext))return 'audio';
+  return null;
+}
+
+async function loadProjects(){
+  projects=await dbGetAll('projects');
+  if(!projects.length){
+    const p={id:uid(),name:'プロジェクト1',cues:[]};
+    await dbPut('projects',p);projects=[p];
+  }
+  const last=localStorage.getItem('scp_last');
+  pid=projects.find(p=>p.id===last)?last:projects[0].id;
+}
+const proj=()=>projects.find(p=>p.id===pid);
+const saveProj=()=>dbPut('projects',proj());
+
+function renderProjSel(){
+  $('projSel').innerHTML=projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  $('projSel').value=pid;
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+async function switchProject(id){
+  pid=id;localStorage.setItem('scp_last',id);
+  cues=proj().cues;idx=-1;
+  sendBlack();
+  renderProjSel();await render();
+}
+
+async function makeThumb(rec){
+  const url=URL.createObjectURL(rec.blob);
+  if(rec.kind==='image'){return {url,html:`<img src="${url}">`,keep:url}}
+  if(rec.kind==='video'){return {url,html:`<video src="${url}#t=0.1" preload="metadata" muted></video>`,keep:url}}
+  return {url,html:'♪',keep:url};
+}
+async function render(){
+  thumbURLs.forEach(u=>URL.revokeObjectURL(u));thumbURLs.clear();
+  const list=$('list');list.innerHTML='';
+  for(let i=0;i<cues.length;i++){
+    const c=cues[i];
+    const rec=await dbGet('files',c.fileId);
+    const div=document.createElement('div');
+    div.className='item'+(i===idx?' current':'')+(i===idx+1?' next':'');
+    let th='?';
+    if(rec){const t=await makeThumb(rec);thumbURLs.set(c.fileId,t.keep);th=t.html}
+    div.innerHTML=`<div class="no">${i+1}</div><div class="thumb">${th}</div>
+      <div class="meta"><input value="${esc(c.name)}"><br><span class="badge">${KINDLABEL[c.kind]||'?'}</span></div>
+      <div class="ops"><button title="ここへジャンプ">▶</button><button>↑</button><button>↓</button><button class="danger">削除</button></div>`;
+    const [jump,up,down,del]=div.querySelectorAll('button');
+    div.querySelector('input').onchange=e=>{c.name=e.target.value||c.name;saveProj();updateNow()};
+    jump.onclick=()=>goTo(i);
+    up.disabled=i===0;down.disabled=i===cues.length-1;
+    up.onclick=()=>move(i,-1);down.onclick=()=>move(i,1);
+    del.onclick=()=>removeCue(i);
+    list.appendChild(div);
+  }
+  if(!cues.length)list.innerHTML='<div style="color:#666;padding:10px">キューがありません。ファイルを追加してください。</div>';
+  updateNow();
+}
+function updateNow(){
+  $('curName').textContent=blackOn?'（暗転）':(idx>=0&&cues[idx]?cues[idx].name:'—');
+  const n=cues[idx+1];
+  $('nextName').textContent=n?n.name:'（なし）';
+  $('black').classList.toggle('on',blackOn);
+  $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
+  $('go').disabled=!cues.length;
+  document.querySelectorAll('.item').forEach((el,i)=>{
+    el.classList.toggle('current',i===idx&&!blackOn);
+    el.classList.toggle('next',i===idx+1);
+  });
+}
+async function move(i,d){
+  const j=i+d;if(j<0||j>=cues.length)return;
+  const cur=idx>=0?cues[idx]:null;
+  [cues[i],cues[j]]=[cues[j],cues[i]];
+  if(cur)idx=cues.indexOf(cur);
+  await saveProj();await render();
+}
+async function removeCue(i){
+  const c=cues[i];
+  if(!confirm(`「${c.name}」を削除しますか？`))return;
+  const cur=idx>=0?cues[idx]:null;
+  cues.splice(i,1);
+  await dbDel('files',c.fileId);
+  if(cur===c){idx=-1;sendBlack()}else if(cur)idx=cues.indexOf(cur);
+  await saveProj();await render();
+}
+async function addFiles(files){
+  let skipped=[];
+  for(const f of files){
+    const kind=kindOf(f);
+    if(!kind){skipped.push(f.name);continue}
+    const id=uid();
+    await dbPut('files',{id,projectId:pid,kind,blob:f,name:f.name});
+    cues.push({id:uid(),fileId:id,name:f.name.replace(/\.[^.]+$/,''),kind});
+  }
+  await saveProj();await render();
+  if(skipped.length)alert('未対応のファイルをスキップしました:\n'+skipped.join('\n'));
+}
+
+/* ---- 再生制御 ---- */
+function send(m){bc.postMessage(m)}
+function sendBlack(){blackOn=true;send({type:'black'});updateNow();showPreview()}
+function showPreview(){
+  const p=$('preview');
+  if(blackOn||idx<0||!cues[idx]){p.textContent=blackOn?'暗転中':'プレビューなし';return}
+  p.textContent=`再生中: ${cues[idx].name}（${KINDLABEL[cues[idx].kind]}）`;
+}
+function goTo(i){
+  if(i<0||i>=cues.length)return;
+  idx=i;blackOn=false;
+  send({type:'show',fileId:cues[i].fileId,fade:state.fade});
+  updateNow();showPreview();
+}
+function next(){
+  if(!cues.length)return;
+  if(idx+1>=cues.length){ if(!blackOn&&idx===cues.length-1){sendBlack()} return }
+  goTo(idx+1);
+}
+function prev(){
+  if(!cues.length)return;
+  if(idx<=0){ if(idx===0&&blackOn)goTo(0); else if(idx===0)goTo(0); return }
+  goTo(idx-1);
+}
+function toggleBlack(){
+  if(blackOn){ if(idx>=0)goTo(idx); else blackOn=false,updateNow() }
+  else sendBlack();
+}
+
+/* ---- イベント ---- */
+$('addBtn').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+const drop=$('drop');
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||e.target===document.documentElement)drop.classList.remove('over')}));
+document.addEventListener('drop',e=>{drop.classList.remove('over');if(e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])});
+$('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
+$('fadeSel').onchange=e=>{state.fade=parseFloat(e.target.value);localStorage.setItem('scp_fade',e.target.value)};
+$('openOut').onclick=()=>{
+  outWin=window.open(location.pathname+'?output=1','stage-cue-output','width=1280,height=720');
+  setTimeout(()=>send({type:'ping'}),800);
+};
+$('projSel').onchange=e=>switchProject(e.target.value);
+$('projNew').onclick=async()=>{
+  const name=prompt('新しいプロジェクト名','プロジェクト'+(projects.length+1));
+  if(!name)return;
+  const p={id:uid(),name,cues:[]};
+  await dbPut('projects',p);projects.push(p);await switchProject(p.id);
+};
+$('projRen').onclick=async()=>{
+  const name=prompt('プロジェクト名を変更',proj().name);
+  if(!name)return;
+  proj().name=name;await saveProj();renderProjSel();
+};
+$('projDel').onclick=async()=>{
+  if(projects.length<=1){alert('最後のプロジェクトは削除できません。');return}
+  if(!confirm(`プロジェクト「${proj().name}」とそのファイルをすべて削除しますか？`))return;
+  const p=proj();
+  for(const c of p.cues)await dbDel('files',c.fileId);
+  await dbDel('projects',p.id);
+  projects=projects.filter(x=>x.id!==p.id);
+  await switchProject(projects[0].id);
+};
+document.addEventListener('keydown',e=>{
+  const t=e.target.tagName;
+  if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
+  if(e.code==='Space'||e.key==='ArrowRight'){e.preventDefault();next()}
+  else if(e.key==='ArrowLeft'){e.preventDefault();prev()}
+  else if(e.key==='b'||e.key==='B'){toggleBlack()}
+});
+let pongT=null;
+bc.onmessage=e=>{
+  const m=e.data;
+  if(m.type==='next')next();
+  else if(m.type==='prev')prev();
+  else if(m.type==='blackReq')toggleBlack();
+  else if(m.type==='pong'){
+    $('status').textContent='出力画面: 接続中';$('status').style.color='#4a9';
+    clearTimeout(pongT);pongT=setTimeout(()=>{$('status').textContent='出力画面: 未接続';$('status').style.color=''},60000);
+    // 現在状態を再送
+    if(blackOn)send({type:'black'});else if(idx>=0)send({type:'show',fileId:cues[idx].fileId,fade:0});
+  }
+};
+
+(async()=>{
+  db=await openDB();
+  const f=localStorage.getItem('scp_fade');
+  if(f!==null){state.fade=parseFloat(f);$('fadeSel').value=f}
+  await loadProjects();
+  cues=proj().cues;
+  renderProjSel();await render();
+  showPreview();
+  send({type:'ping'});
+})();
+}
+</script>
+</body>
+</html>
