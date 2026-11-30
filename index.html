@@ -66,11 +66,13 @@ section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
 #keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#999;margin-bottom:10px;padding:6px 8px;border:1px solid #2a2a2a;border-radius:4px}
 #keys b{color:#777;font-weight:600}
 kbd{font:inherit;font-size:11px;border:1px solid #555;border-bottom-width:2px;border-radius:3px;padding:0 5px;color:#ddd;background:#161616}
-#liveBar{display:none;background:#b00;color:#fff;padding:10px 14px;align-items:center;gap:14px;font-size:16px;font-weight:700}
+#liveBar{display:none;background:#2a0000;color:#fff;border-bottom:1px solid #800;padding:10px 18px;align-items:center;gap:14px;font-size:16px;font-weight:700}
 #liveBar .tip{font-weight:400;font-size:13px;flex:1}
-#liveBar button{background:#fff;color:#b00;border-color:#fff;font-weight:700;padding:8px 20px}
+#liveBar button{background:#fff;color:#b00;border-color:#fff;margin-right:2px;font-weight:700;padding:8px 20px}
 body.live #liveBar{display:flex}
-body.live{box-shadow:inset 0 0 0 4px #b00}
+#liveFrame{display:none;position:fixed;inset:0;border:4px solid #e00;pointer-events:none;z-index:2147483647}
+body.live #liveFrame{display:block}
+#liveBar>span:first-child{color:#f44}
 body.live main{height:calc(100% - 55px - 52px)}
 body.live [inert]{opacity:.45}
 #startBtn{background:#b00;border-color:#e44;font-weight:700}
@@ -182,7 +184,7 @@ if(IS_OUTPUT){
   bc.postMessage({type:'pong'});
   document.addEventListener('keydown',e=>{
     resumeBlocked();
-    if(e.code==='Space'||e.key==='ArrowRight'){e.preventDefault();bc.postMessage({type:'next'})}
+    if(e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();bc.postMessage({type:'next'})}
     else if(e.key==='ArrowLeft'){bc.postMessage({type:'prev'})}
     else if(e.key==='b'||e.key==='B'){bc.postMessage({type:'blackReq'})}
     else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat){bc.postMessage({type:'audioNextReq'})}
@@ -218,6 +220,7 @@ document.getElementById('app').innerHTML=`
   <button id="startBtn">スタート（本番モード）</button>
   <span id="status">出力画面: 未接続</span>
 </header>
+<div id="liveFrame"></div>
 <div id="liveBar"><span>● 本番モード中</span><span class="tip">左クリック = 次へ ／ 右クリック = 前へ ／ 編集はできません（音声ボタンのみ操作可）</span><button id="endBtn">終了 (Esc)</button></div>
 <main>
   <div class="left">
@@ -236,7 +239,7 @@ document.getElementById('app').innerHTML=`
   <section class="right">
     <h2>本番操作</h2>
     <div id="keys"><b>ショートカット</b>
-      <span><kbd>Space</kbd>/<kbd>→</kbd> 次へ</span><span><kbd>←</kbd> 前へ</span>
+      <span><kbd>Enter</kbd>/<kbd>→</kbd> 画面を次へ</span><span><kbd>←</kbd> 前へ</span>
       <span><kbd>A</kbd> 音声再生</span><span><kbd>S</kbd> 音声停止</span>
       <span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
     <div id="screenCtl">
@@ -553,12 +556,16 @@ document.addEventListener('contextmenu',e=>{
   e.preventDefault();e.stopPropagation();prev();
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&live){e.preventDefault();setLive(false)}});
-// Space/矢印キーの操作対象は画面キュー
+// Space は何も起こさない（フォーカス中のボタンを誤って押さない）
+['keydown','keyup'].forEach(ev=>document.addEventListener(ev,e=>{
+  if(e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault();
+}));
+// Enter/矢印キーの操作対象は画面キュー
 document.addEventListener('keydown',e=>{
   const t=e.target.tagName;
   if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return; // Ctrl+A / Ctrl+S などブラウザ標準操作は妨げない
-  if(e.code==='Space'||e.key==='ArrowRight'){e.preventDefault();next()}
+  if(e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();next()}
   else if(e.key==='ArrowLeft'){e.preventDefault();prev()}
   else if(e.key==='b'||e.key==='B'){toggleBlack()}
   else if(e.key==='a'||e.key==='A'){if(!e.repeat)playNextAudio()}
