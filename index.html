@@ -19,9 +19,13 @@ main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.3fr);ga
 section{border:1px solid #333;border-radius:6px;padding:12px;display:flex;flex-direction:column;min-height:0}
 section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
 #list{flex:1;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:6px}
-.item{display:grid;grid-template-columns:28px 72px 1fr auto;gap:8px;align-items:center;border:1px solid #333;border-radius:4px;padding:6px;background:#0c0c0c}
+.item{display:grid;grid-template-columns:22px 28px 72px 1fr auto;gap:8px;align-items:center;border:1px solid #333;border-radius:4px;padding:6px;background:#0c0c0c}
 .item.current{border-color:#4a9;background:#0d1a15}
 .item.next{border-color:#c93}
+.grip{cursor:grab;color:#777;text-align:center;user-select:none;font-size:18px}
+.item.dragging{opacity:.4}
+.item.ins-before{box-shadow:0 -3px 0 #4a9}
+.item.ins-after{box-shadow:0 3px 0 #4a9}
 .item .no{text-align:center;color:#888}
 .thumb{width:72px;height:44px;background:#222;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:3px;font-size:20px;color:#888}
 .thumb img,.thumb video{width:100%;height:100%;object-fit:cover}
@@ -244,7 +248,7 @@ async function render(){
     div.className='item'+(i===idx?' current':'')+(i===idx+1?' next':'');
     let th='?';
     if(rec){const t=await makeThumb(rec);thumbURLs.set(c.fileId,t.keep);th=t.html}
-    div.innerHTML=`<div class="no">${i+1}</div><div class="thumb">${th}</div>
+    div.innerHTML=`<div class="grip" title="ドラッグして並べ替え">☰</div><div class="no">${i+1}</div><div class="thumb">${th}</div>
       <div class="meta"><input value="${esc(c.name)}"><br><span class="badge">${KINDLABEL[c.kind]||'?'}</span></div>
       <div class="ops"><button title="ここへジャンプ">▶</button><button>↑</button><button>↓</button><button class="danger">削除</button></div>`;
     const [jump,up,down,del]=div.querySelectorAll('button');
@@ -253,6 +257,7 @@ async function render(){
     up.disabled=i===0;down.disabled=i===cues.length-1;
     up.onclick=()=>move(i,-1);down.onclick=()=>move(i,1);
     del.onclick=()=>removeCue(i);
+    setupDrag(div,i);
     list.appendChild(div);
   }
   if(!cues.length)list.innerHTML='<div style="color:#666;padding:10px">キューがありません。ファイルを追加してください。</div>';
@@ -270,13 +275,47 @@ function updateNow(){
     el.classList.toggle('next',i===idx+1);
   });
 }
-async function move(i,d){
-  const j=i+d;if(j<0||j>=cues.length)return;
+async function reorder(from,to){ // to: 移動後のインデックス
+  if(from===to||from<0||to<0||from>=cues.length||to>=cues.length)return;
   const cur=idx>=0?cues[idx]:null;
-  [cues[i],cues[j]]=[cues[j],cues[i]];
+  const [c]=cues.splice(from,1);
+  cues.splice(to,0,c);
   if(cur)idx=cues.indexOf(cur);
   await saveProj();await render();
 }
+const move=(i,d)=>reorder(i,i+d);
+let dragFrom=-1;
+function setupDrag(div,i){
+  const grip=div.querySelector('.grip');
+  grip.onmousedown=()=>{div.draggable=true};
+  grip.onmouseup=()=>{div.draggable=false};
+  div.ondragstart=e=>{
+    if(!div.draggable){e.preventDefault();return}
+    dragFrom=i;e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.setData('text/x-cue',String(i));
+    e.dataTransfer.setDragImage(div,10,10);
+    setTimeout(()=>div.classList.add('dragging'),0);
+  };
+  div.ondragend=()=>{dragFrom=-1;div.draggable=false;clearIns();div.classList.remove('dragging')};
+  div.ondragover=e=>{
+    if(dragFrom<0)return;
+    e.preventDefault();e.dataTransfer.dropEffect='move';
+    const r=div.getBoundingClientRect();
+    const after=e.clientY>r.top+r.height/2;
+    clearIns();div.classList.add(after?'ins-after':'ins-before');
+  };
+  div.ondrop=e=>{
+    if(dragFrom<0)return;
+    e.preventDefault();e.stopPropagation();
+    const r=div.getBoundingClientRect();
+    const after=e.clientY>r.top+r.height/2;
+    let to=i+(after?1:0);
+    if(dragFrom<to)to--;
+    const from=dragFrom;dragFrom=-1;clearIns();
+    reorder(from,to);
+  };
+}
+function clearIns(){document.querySelectorAll('.ins-before,.ins-after').forEach(el=>el.classList.remove('ins-before','ins-after'))}
 async function removeCue(i){
   const c=cues[i];
   if(!confirm(`「${c.name}」を削除しますか？`))return;
@@ -332,7 +371,7 @@ function toggleBlack(){
 $('addBtn').onclick=()=>$('fileIn').click();
 $('fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 const drop=$('drop');
-['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(dragFrom<0)drop.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||e.target===document.documentElement)drop.classList.remove('over')}));
 document.addEventListener('drop',e=>{drop.classList.remove('over');if(e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])});
 $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
