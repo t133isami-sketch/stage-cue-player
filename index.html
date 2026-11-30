@@ -176,8 +176,8 @@ if(IS_OUTPUT){
     else if(e.key==='f'||e.key==='F'){toggleFS()}
   });
   function toggleFS(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
-  // スライドショー: クリックで次へ。右クリックメニューは無効。
-  document.addEventListener('contextmenu',e=>e.preventDefault());
+  // スライドショー: 左クリック=次へ、右クリック=前へ（メニューなし）。
+  document.addEventListener('contextmenu',e=>{e.preventDefault();resumeBlocked();bc.postMessage({type:'prev'})}); // 右クリック=前へ（メニューは出さない）
   document.addEventListener('dragstart',e=>e.preventDefault());
   document.addEventListener('click',()=>{resumeBlocked();bc.postMessage({type:'next'})});
   // カーソルは数秒無操作で自動的に隠す
