@@ -15,10 +15,19 @@ button.danger{border-color:#a33;color:#f88}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #333}
 header h1{font-size:16px;margin:0 12px 0 0}
 header .sp{flex:1}
-main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.3fr);gap:14px;padding:14px;height:calc(100% - 55px)}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.1fr);gap:14px;padding:14px;height:calc(100% - 55px)}
+.left{display:flex;flex-direction:column;gap:14px;min-height:0}
+.left section{flex:1;min-height:0}
+.right{overflow:auto;min-height:0}
+h3{font-size:13px;color:#aaa;margin:4px 0 8px}
+.sep{border:0;border-top:1px solid #333;margin:14px 0}
+#goA{font-size:24px;font-weight:700;padding:16px;width:100%;background:#1b3a66;border-color:#48c;margin-bottom:10px}
+#goA:hover{background:#244c85}
+#stopA{background:#4a2a10;border-color:#c73;font-size:16px;padding:10px}
+#audioWarn{color:#fb4;font-size:12px;margin-bottom:8px;min-height:1em}
 section{border:1px solid #333;border-radius:6px;padding:12px;display:flex;flex-direction:column;min-height:0}
 section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
-#list{flex:1;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+.list{flex:1;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:6px}
 .item{display:grid;grid-template-columns:22px 28px 72px 1fr auto;gap:8px;align-items:center;border:1px solid #333;border-radius:4px;padding:6px;background:#0c0c0c}
 .item.current{border-color:#4a9;background:#0d1a15}
 .item.next{border-color:#c93}
@@ -34,14 +43,18 @@ section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
 .badge{display:inline-block;font-size:11px;border:1px solid #555;border-radius:3px;padding:0 5px;color:#aaa;margin-top:3px}
 .ops{display:flex;gap:4px}
 .ops button{padding:4px 8px}
-#drop{border:2px dashed #444;border-radius:6px;padding:14px;text-align:center;color:#888;margin-bottom:8px}
-#drop.over{border-color:#4a9;color:#4a9}
+.drop{border:2px dashed #444;border-radius:6px;padding:8px;text-align:center;color:#888;margin-bottom:8px;font-size:13px}
+.drop.over{border-color:#4a9;color:#4a9}
+.drop button{margin-left:8px;padding:3px 10px}
+.item.playing{border-color:#48c;background:#0d1522}
+.box.aud{border-color:#48c}
 .now{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .box{border:1px solid #333;border-radius:6px;padding:10px;min-height:70px}
 .box .lbl{font-size:12px;color:#888}
 .box .nm{font-size:20px;margin-top:4px;word-break:break-all}
 .box.cur{border-color:#4a9}
 .box.nxt{border-color:#c93}
+.box .nm{font-size:18px}
 #go{font-size:34px;font-weight:700;padding:26px;width:100%;background:#0a5a3c;border-color:#4a9;margin-bottom:10px}
 #go:hover{background:#0d7048}
 .row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
@@ -50,7 +63,7 @@ section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
 #black.on{background:#c22;color:#fff}
 #status{color:#888;font-size:13px}
 .preview{flex:1;border:1px solid #333;background:#000;min-height:120px;display:flex;align-items:center;justify-content:center;color:#555;border-radius:4px}
-@media(max-width:900px){main{grid-template-columns:1fr;height:auto}}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}.left section{min-height:300px}}
 </style>
 </head>
 <body>
@@ -95,7 +108,7 @@ if(IS_OUTPUT){
   document.title='出力画面';
   document.getElementById('app').innerHTML='<style>html,body{background:#000;cursor:none;overflow:hidden;user-select:none;-webkit-user-select:none}body.showcur,body.showcur #out{cursor:default}#out{position:fixed;inset:0;background:#000}#layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:1}#layer>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;outline:none}</style><div id="out"><div id="layer"></div></div>';
   const layer=document.getElementById('layer');
-  let token=0,curURL=null,curAudio=null;
+  let token=0,curURL=null;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   async function fade(to,ms){
     layer.style.transition=ms?`opacity ${ms}ms linear`:'none';
@@ -104,7 +117,6 @@ if(IS_OUTPUT){
   }
   function clearMedia(){
     layer.innerHTML='';
-    if(curAudio){curAudio.pause();curAudio.src='';curAudio=null}
     if(curURL){URL.revokeObjectURL(curURL);curURL=null}
   }
   async function show(msg){
@@ -122,22 +134,42 @@ if(IS_OUTPUT){
     let el;
     if(rec.kind==='video'){
       el=document.createElement('video');el.src=curURL;el.autoplay=true;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
-      el.onended=()=>bc.postMessage({type:'ended'});
       layer.appendChild(el);el.play().catch(()=>{});
     }else if(rec.kind==='image'){
       el=document.createElement('img');el.src=curURL;layer.appendChild(el);
-    }else{
-      curAudio=new Audio(curURL);curAudio.play().catch(()=>{});
-      curAudio.onended=()=>bc.postMessage({type:'ended'});
     }
     await fade(1,ms/2);
   }
+  // 音声は画面とは独立（画面は変えない）
+  let aEl=null,aURL=null,aTok=0,aPending=false;
+  function stopAudio(){
+    aTok++;aPending=false;
+    if(aEl){aEl.onended=null;aEl.pause();aEl.removeAttribute('src');aEl.load();aEl=null}
+    if(aURL){URL.revokeObjectURL(aURL);aURL=null}
+  }
+  async function playAudio(fileId){
+    stopAudio();
+    const my=aTok;
+    const rec=await dbGet('files',fileId);
+    if(!rec||my!==aTok)return;
+    aURL=URL.createObjectURL(rec.blob);
+    const a=new Audio(aURL);aEl=a;
+    a.onended=()=>bc.postMessage({type:'audioEnded'});
+    a.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(()=>{aPending=true;bc.postMessage({type:'audioBlocked'})});
+  }
+  function resumeBlocked(){
+    if(aPending&&aEl){aPending=false;aEl.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(()=>{aPending=true})}
+  }
   bc.onmessage=e=>{
-    if(e.data.type==='show'||e.data.type==='black')show(e.data);
-    if(e.data.type==='ping')bc.postMessage({type:'pong'});
+    const m=e.data;
+    if(m.type==='show'||m.type==='black')show(m);
+    else if(m.type==='audio')playAudio(m.fileId);
+    else if(m.type==='audioStop')stopAudio();
+    else if(m.type==='ping')bc.postMessage({type:'pong'});
   };
   bc.postMessage({type:'pong'});
   document.addEventListener('keydown',e=>{
+    resumeBlocked();
     if(e.code==='Space'||e.key==='ArrowRight'){e.preventDefault();bc.postMessage({type:'next'})}
     else if(e.key==='ArrowLeft'){bc.postMessage({type:'prev'})}
     else if(e.key==='b'||e.key==='B'){bc.postMessage({type:'blackReq'})}
@@ -147,7 +179,7 @@ if(IS_OUTPUT){
   // スライドショー: クリックで次へ。右クリックメニューは無効。
   document.addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('dragstart',e=>e.preventDefault());
-  document.addEventListener('click',()=>bc.postMessage({type:'next'}));
+  document.addEventListener('click',()=>{resumeBlocked();bc.postMessage({type:'next'})});
   // カーソルは数秒無操作で自動的に隠す
   let curT=null;
   document.addEventListener('mousemove',()=>{
@@ -172,30 +204,46 @@ document.getElementById('app').innerHTML=`
   <span id="status">出力画面: 未接続</span>
 </header>
 <main>
-  <section>
-    <h2>キューリスト</h2>
-    <div id="drop">ここにファイルをドラッグ&ドロップ（動画 / 画像 / 音声）<br><button id="addBtn" style="margin-top:6px">ファイルを追加</button>
-      <input type="file" id="fileIn" multiple accept="video/*,image/*,audio/*" hidden></div>
-    <div id="list"></div>
-  </section>
-  <section>
+  <div class="left">
+    <section>
+      <h2>画面キュー（画像・動画）</h2>
+      <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（音声は自動で音声キューへ）<button data-add>ファイルを追加</button></div>
+      <div class="list" id="list-s"></div>
+    </section>
+    <section>
+      <h2>音声キュー（音声のみ・画面には出ません）</h2>
+      <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（画像・動画は自動で画面キューへ）<button data-add>ファイルを追加</button></div>
+      <div class="list" id="list-a"></div>
+    </section>
+    <input type="file" id="fileIn" multiple accept="video/*,image/*,audio/*" hidden>
+  </div>
+  <section class="right">
     <h2>本番操作</h2>
+    <h3>画面キュー</h3>
     <div class="now">
       <div class="box cur"><div class="lbl">今のキュー</div><div class="nm" id="curName">—</div></div>
       <div class="box nxt"><div class="lbl">次のキュー</div><div class="nm" id="nextName">—</div></div>
     </div>
-    <button id="go">進む ▶</button>
+    <button id="go">画面を進める ▶</button>
     <div class="row">
       <button id="prev">◀ 前へ</button>
       <button id="black">暗転 (B)</button>
     </div>
-    <div id="hintTxt" style="color:#777;font-size:12px;margin-bottom:8px">Space / → : 次へ　←: 前へ　B: 暗転</div>
+    <div style="color:#777;font-size:12px;margin-bottom:8px">Space / → : 画面を次へ　←: 前へ　B: 暗転（音声も停止）</div>
     <div class="preview" id="preview">プレビューなし</div>
+    <hr class="sep">
+    <h3>音声キュー</h3>
+    <div class="now">
+      <div class="box aud"><div class="lbl" id="aCurLbl">今の音声</div><div class="nm" id="aCurName">—</div></div>
+      <div class="box nxt"><div class="lbl">次の音声</div><div class="nm" id="aNextName">—</div></div>
+    </div>
+    <div id="audioWarn"></div>
+    <button id="goA">音声を再生する ♪</button>
+    <button id="stopA" style="width:100%">■ 音声を停止</button>
   </section>
 </main>`;
 const $=id=>document.getElementById(id);
-let projects=[],pid=null,cues=[],idx=-1,blackOn=true,outWin=null,thumbURLs=new Map();
-const fileCache=new Map();
+let projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWin=null,thumbURLs=[];
 const state={fade:0.5};
 
 const KINDLABEL={video:'動画',image:'画像',audio:'音声'};
@@ -213,14 +261,26 @@ function kindOf(f){
 async function loadProjects(){
   projects=await dbGetAll('projects');
   if(!projects.length){
-    const p={id:uid(),name:'プロジェクト1',cues:[]};
+    const p={id:uid(),name:'プロジェクト1',cues:[],audioCues:[]};
     await dbPut('projects',p);projects=[p];
+  }
+  // 旧形式（音声が cues に混在）を音声キューへ移行
+  for(const p of projects){
+    let changed=false;
+    if(!p.audioCues){p.audioCues=[];changed=true}
+    const aud=p.cues.filter(c=>c.kind==='audio');
+    if(aud.length){p.cues=p.cues.filter(c=>c.kind!=='audio');p.audioCues.push(...aud);changed=true}
+    if(changed)await dbPut('projects',p);
   }
   const last=localStorage.getItem('scp_last');
   pid=projects.find(p=>p.id===last)?last:projects[0].id;
 }
 const proj=()=>projects.find(p=>p.id===pid);
 const saveProj=()=>dbPut('projects',proj());
+const arr=k=>k==='a'?proj().audioCues:proj().cues;
+const getIdx=k=>k==='a'?aidx:idx;
+const setIdx=(k,v)=>{if(k==='a')aidx=v;else idx=v};
+const cues=()=>proj().cues;
 
 function renderProjSel(){
   $('projSel').innerHTML=projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
@@ -230,104 +290,126 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 
 async function switchProject(id){
   pid=id;localStorage.setItem('scp_last',id);
-  cues=proj().cues;idx=-1;
+  idx=-1;aidx=-1;
   sendBlack();
   renderProjSel();await render();
 }
 
-async function makeThumb(rec){
-  const url=URL.createObjectURL(rec.blob);
-  if(rec.kind==='image'){return {url,html:`<img src="${url}">`,keep:url}}
-  if(rec.kind==='video'){return {url,html:`<video src="${url}#t=0.1" preload="metadata" muted></video>`,keep:url}}
-  return {url,html:'♪',keep:url};
-}
 async function render(){
-  thumbURLs.forEach(u=>URL.revokeObjectURL(u));thumbURLs.clear();
-  const list=$('list');list.innerHTML='';
-  for(let i=0;i<cues.length;i++){
-    const c=cues[i];
+  thumbURLs.forEach(u=>URL.revokeObjectURL(u));thumbURLs=[];
+  await renderList('s');await renderList('a');
+  updateNow();
+}
+async function renderList(k){
+  const list=$('list-'+k);
+  const a=arr(k);
+  const frag=document.createDocumentFragment();
+  for(let i=0;i<a.length;i++){
+    const c=a[i];
     const rec=await dbGet('files',c.fileId);
     const div=document.createElement('div');
-    div.className='item'+(i===idx?' current':'')+(i===idx+1?' next':'');
+    div.className='item';
     let th='?';
-    if(rec){const t=await makeThumb(rec);thumbURLs.set(c.fileId,t.keep);th=t.html}
+    if(rec){
+      if(rec.kind==='audio')th='♪';
+      else{
+        const url=URL.createObjectURL(rec.blob);thumbURLs.push(url);
+        th=rec.kind==='image'?`<img src="${url}">`:`<video src="${url}#t=0.1" preload="metadata" muted></video>`;
+      }
+    }
     div.innerHTML=`<div class="grip" title="ドラッグして並べ替え">☰</div><div class="no">${i+1}</div><div class="thumb">${th}</div>
       <div class="meta"><input value="${esc(c.name)}"><br><span class="badge">${KINDLABEL[c.kind]||'?'}</span></div>
       <div class="ops"><button title="ここへジャンプ">▶</button><button>↑</button><button>↓</button><button class="danger">削除</button></div>`;
     const [jump,up,down,del]=div.querySelectorAll('button');
     div.querySelector('input').onchange=e=>{c.name=e.target.value||c.name;saveProj();updateNow()};
-    jump.onclick=()=>goTo(i);
-    up.disabled=i===0;down.disabled=i===cues.length-1;
-    up.onclick=()=>move(i,-1);down.onclick=()=>move(i,1);
-    del.onclick=()=>removeCue(i);
-    setupDrag(div,i);
-    list.appendChild(div);
+    jump.onclick=()=>k==='a'?playAudio(i):goTo(i);
+    up.disabled=i===0;down.disabled=i===a.length-1;
+    up.onclick=()=>reorder(k,i,i-1);down.onclick=()=>reorder(k,i,i+1);
+    del.onclick=()=>removeCue(k,i);
+    setupDrag(div,k,i);
+    frag.appendChild(div);
   }
-  if(!cues.length)list.innerHTML='<div style="color:#666;padding:10px">キューがありません。ファイルを追加してください。</div>';
-  updateNow();
+  list.innerHTML='';
+  if(!a.length){list.innerHTML='<div style="color:#666;padding:10px">'+(k==='a'?'音声キューがありません。':'画面キューがありません。')+'ファイルを追加してください。</div>'}
+  list.appendChild(frag);
 }
 function updateNow(){
-  $('curName').textContent=blackOn?'（暗転）':(idx>=0&&cues[idx]?cues[idx].name:'—');
-  const n=cues[idx+1];
-  $('nextName').textContent=n?n.name:'（なし）';
+  const sc=cues(),ac=proj().audioCues;
+  $('curName').textContent=blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—');
+  $('nextName').textContent=sc[idx+1]?sc[idx+1].name:'（なし）';
   $('black').classList.toggle('on',blackOn);
   $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
-  $('go').disabled=!cues.length;
-  document.querySelectorAll('.item').forEach((el,i)=>{
+  $('go').disabled=!sc.length;
+  $('aCurLbl').textContent='今の音声'+(audioPlaying?'（再生中）':'');
+  $('aCurName').textContent=aidx>=0&&ac[aidx]?ac[aidx].name:'—';
+  $('aNextName').textContent=ac[aidx+1]?ac[aidx+1].name:'（なし）';
+  $('goA').disabled=!ac[aidx+1];
+  $('stopA').disabled=!audioPlaying;
+  document.querySelectorAll('#list-s .item').forEach((el,i)=>{
     el.classList.toggle('current',i===idx&&!blackOn);
     el.classList.toggle('next',i===idx+1);
   });
+  document.querySelectorAll('#list-a .item').forEach((el,i)=>{
+    el.classList.toggle('playing',i===aidx&&audioPlaying);
+    el.classList.toggle('next',i===aidx+1);
+  });
 }
-async function reorder(from,to){ // to: 移動後のインデックス
-  if(from===to||from<0||to<0||from>=cues.length||to>=cues.length)return;
-  const cur=idx>=0?cues[idx]:null;
-  const [c]=cues.splice(from,1);
-  cues.splice(to,0,c);
-  if(cur)idx=cues.indexOf(cur);
+
+/* ---- 並べ替え（各リスト内） ---- */
+async function reorder(k,from,to){ // to: 移動後のインデックス
+  const a=arr(k);
+  if(from===to||from<0||to<0||from>=a.length||to>=a.length)return;
+  const cur=getIdx(k)>=0?a[getIdx(k)]:null;
+  const [c]=a.splice(from,1);
+  a.splice(to,0,c);
+  if(cur)setIdx(k,a.indexOf(cur));
   await saveProj();await render();
 }
-const move=(i,d)=>reorder(i,i+d);
-let dragFrom=-1;
-function setupDrag(div,i){
+let dragFrom=-1,dragK=null;
+function setupDrag(div,k,i){
   const grip=div.querySelector('.grip');
   grip.onmousedown=()=>{div.draggable=true};
   grip.onmouseup=()=>{div.draggable=false};
   div.ondragstart=e=>{
     if(!div.draggable){e.preventDefault();return}
-    dragFrom=i;e.dataTransfer.effectAllowed='move';
-    e.dataTransfer.setData('text/x-cue',String(i));
+    dragFrom=i;dragK=k;e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.setData('text/x-cue',k+i);
     e.dataTransfer.setDragImage(div,10,10);
     setTimeout(()=>div.classList.add('dragging'),0);
   };
-  div.ondragend=()=>{dragFrom=-1;div.draggable=false;clearIns();div.classList.remove('dragging')};
+  div.ondragend=()=>{dragFrom=-1;dragK=null;div.draggable=false;clearIns();div.classList.remove('dragging')};
   div.ondragover=e=>{
-    if(dragFrom<0)return;
+    if(dragFrom<0||dragK!==k)return;
     e.preventDefault();e.dataTransfer.dropEffect='move';
     const r=div.getBoundingClientRect();
     const after=e.clientY>r.top+r.height/2;
     clearIns();div.classList.add(after?'ins-after':'ins-before');
   };
   div.ondrop=e=>{
-    if(dragFrom<0)return;
+    if(dragFrom<0||dragK!==k)return;
     e.preventDefault();e.stopPropagation();
     const r=div.getBoundingClientRect();
     const after=e.clientY>r.top+r.height/2;
     let to=i+(after?1:0);
     if(dragFrom<to)to--;
-    const from=dragFrom;dragFrom=-1;clearIns();
-    reorder(from,to);
+    const from=dragFrom;dragFrom=-1;dragK=null;clearIns();
+    reorder(k,from,to);
   };
 }
 function clearIns(){document.querySelectorAll('.ins-before,.ins-after').forEach(el=>el.classList.remove('ins-before','ins-after'))}
-async function removeCue(i){
-  const c=cues[i];
+
+async function removeCue(k,i){
+  const a=arr(k),c=a[i];
   if(!confirm(`「${c.name}」を削除しますか？`))return;
-  const cur=idx>=0?cues[idx]:null;
-  cues.splice(i,1);
+  const cur=getIdx(k)>=0?a[getIdx(k)]:null;
+  a.splice(i,1);
   await dbDel('files',c.fileId);
-  if(cur===c){idx=-1;sendBlack()}else if(cur)idx=cues.indexOf(cur);
+  if(cur===c){
+    if(k==='a'){stopAudio();aidx=-1}else{idx=-1;sendBlack()}
+  }else if(cur)setIdx(k,a.indexOf(cur));
   await saveProj();await render();
 }
+// ファイル追加: 音声→音声キュー、画像・動画→画面キュー（自動振り分け）
 async function addFiles(files){
   let skipped=[];
   for(const f of files){
@@ -335,7 +417,7 @@ async function addFiles(files){
     if(!kind){skipped.push(f.name);continue}
     const id=uid();
     await dbPut('files',{id,projectId:pid,kind,blob:f,name:f.name});
-    cues.push({id:uid(),fileId:id,name:f.name.replace(/\.[^.]+$/,''),kind});
+    arr(kind==='audio'?'a':'s').push({id:uid(),fileId:id,name:f.name.replace(/\.[^.]+$/,''),kind});
   }
   await saveProj();await render();
   if(skipped.length)alert('未対応のファイルをスキップしました:\n'+skipped.join('\n'));
@@ -343,41 +425,61 @@ async function addFiles(files){
 
 /* ---- 再生制御 ---- */
 function send(m){bc.postMessage(m)}
-function sendBlack(){blackOn=true;send({type:'black'});updateNow();showPreview()}
+// 暗転: 画面を黒くし、音声も止める
+function sendBlack(){blackOn=true;send({type:'black'});stopAudio();showPreview()}
 function showPreview(){
-  const p=$('preview');
-  if(blackOn||idx<0||!cues[idx]){p.textContent=blackOn?'暗転中':'プレビューなし';return}
-  p.textContent=`再生中: ${cues[idx].name}（${KINDLABEL[cues[idx].kind]}）`;
+  const p=$('preview'),sc=cues();
+  if(blackOn||idx<0||!sc[idx]){p.textContent=blackOn?'暗転中':'プレビューなし';return}
+  p.textContent=`表示中: ${sc[idx].name}（${KINDLABEL[sc[idx].kind]}）`;
 }
 function goTo(i){
-  if(i<0||i>=cues.length)return;
+  const sc=cues();
+  if(i<0||i>=sc.length)return;
   idx=i;blackOn=false;
-  send({type:'show',fileId:cues[i].fileId,fade:state.fade});
+  send({type:'show',fileId:sc[i].fileId,fade:state.fade});
   updateNow();showPreview();
 }
 function next(){
-  if(!cues.length)return;
-  if(idx+1>=cues.length){ if(!blackOn&&idx===cues.length-1){sendBlack()} return }
+  const sc=cues();
+  if(!sc.length)return;
+  if(idx+1>=sc.length){ if(!blackOn&&idx===sc.length-1){sendBlack()} return }
   goTo(idx+1);
 }
 function prev(){
-  if(!cues.length)return;
-  if(idx<=0){ if(idx===0&&blackOn)goTo(0); else if(idx===0)goTo(0); return }
+  const sc=cues();
+  if(!sc.length)return;
+  if(idx<=0){ if(idx===0)goTo(0); return }
   goTo(idx-1);
 }
 function toggleBlack(){
-  if(blackOn){ if(idx>=0)goTo(idx); else blackOn=false,updateNow() }
+  if(blackOn){ if(idx>=0)goTo(idx); else {blackOn=false;updateNow()} }
   else sendBlack();
+}
+// 音声キュー（画面とは独立）
+function playAudio(i){
+  const ac=proj().audioCues;
+  if(i<0||i>=ac.length)return;
+  aidx=i;audioPlaying=true;$('audioWarn').textContent='';
+  send({type:'audio',fileId:ac[i].fileId});
+  updateNow();
+}
+function playNextAudio(){playAudio(aidx+1)}
+function stopAudio(){
+  audioPlaying=false;$('audioWarn').textContent='';
+  send({type:'audioStop'});
+  updateNow();
 }
 
 /* ---- イベント ---- */
-$('addBtn').onclick=()=>$('fileIn').click();
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>$('fileIn').click());
 $('fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
-const drop=$('drop');
-['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(dragFrom<0)drop.classList.add('over')}));
-['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||e.target===document.documentElement)drop.classList.remove('over')}));
-document.addEventListener('drop',e=>{drop.classList.remove('over');if(e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])});
+const drops=document.querySelectorAll('[data-drop]');
+const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(dragFrom<0&&hasFiles(e))drops.forEach(d=>d.classList.add('over'))}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||e.target===document.documentElement)drops.forEach(d=>d.classList.remove('over'))}));
+document.addEventListener('drop',e=>{drops.forEach(d=>d.classList.remove('over'));if(e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])});
 $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
+$('goA').onclick=playNextAudio;$('stopA').onclick=()=>stopAudio();
 $('fadeSel').onchange=e=>{state.fade=parseFloat(e.target.value);localStorage.setItem('scp_fade',e.target.value)};
 $('openOut').onclick=()=>{
   outWin=window.open(location.pathname+'?output=1','stage-cue-output','width=1280,height=720');
@@ -387,7 +489,7 @@ $('projSel').onchange=e=>switchProject(e.target.value);
 $('projNew').onclick=async()=>{
   const name=prompt('新しいプロジェクト名','プロジェクト'+(projects.length+1));
   if(!name)return;
-  const p={id:uid(),name,cues:[]};
+  const p={id:uid(),name,cues:[],audioCues:[]};
   await dbPut('projects',p);projects.push(p);await switchProject(p.id);
 };
 $('projRen').onclick=async()=>{
@@ -399,11 +501,12 @@ $('projDel').onclick=async()=>{
   if(projects.length<=1){alert('最後のプロジェクトは削除できません。');return}
   if(!confirm(`プロジェクト「${proj().name}」とそのファイルをすべて削除しますか？`))return;
   const p=proj();
-  for(const c of p.cues)await dbDel('files',c.fileId);
+  for(const c of [...p.cues,...p.audioCues])await dbDel('files',c.fileId);
   await dbDel('projects',p.id);
   projects=projects.filter(x=>x.id!==p.id);
   await switchProject(projects[0].id);
 };
+// Space/矢印キーの操作対象は画面キュー
 document.addEventListener('keydown',e=>{
   const t=e.target.tagName;
   if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
@@ -417,11 +520,15 @@ bc.onmessage=e=>{
   if(m.type==='next')next();
   else if(m.type==='prev')prev();
   else if(m.type==='blackReq')toggleBlack();
+  else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
+  else if(m.type==='audioStarted'){$('audioWarn').textContent=''}
+  else if(m.type==='audioBlocked'){$('audioWarn').textContent='出力画面で音が出せません。出力画面を一度クリックしてください。'}
   else if(m.type==='pong'){
     $('status').textContent='出力画面: 接続中';$('status').style.color='#4a9';
     clearTimeout(pongT);pongT=setTimeout(()=>{$('status').textContent='出力画面: 未接続';$('status').style.color=''},60000);
-    // 現在状態を再送
-    if(blackOn)send({type:'black'});else if(idx>=0)send({type:'show',fileId:cues[idx].fileId,fade:0});
+    // 画面の現在状態を再送（音声は再送しない）
+    const sc=cues();
+    if(blackOn)send({type:'black'});else if(idx>=0&&sc[idx])send({type:'show',fileId:sc[idx].fileId,fade:0});
   }
 };
 
@@ -430,7 +537,6 @@ bc.onmessage=e=>{
   const f=localStorage.getItem('scp_fade');
   if(f!==null){state.fade=parseFloat(f);$('fadeSel').value=f}
   await loadProjects();
-  cues=proj().cues;
   renderProjSel();await render();
   showPreview();
   send({type:'ping'});
