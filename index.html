@@ -96,7 +96,56 @@ body.live main{height:calc(100% - 55px - 52px)}
 body.live [inert]{opacity:.45}
 #startBtn{background:#b00;border-color:#e44;font-weight:700}
 #startBtn:hover{background:#d11}
-@media(max-width:900px){main{grid-template-columns:1fr;height:auto}.left section{min-height:300px}}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}.left section{flex:none;min-height:0}.list{overflow:visible}.right{overflow:visible;order:-1}body.live main{height:auto}}
+button,select,input,.card{touch-action:manipulation}
+/* ステージ表示（同一タブの全画面） */
+#stage{display:none;position:fixed;inset:0;background:#000;z-index:2147483647;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:none}
+body.stage{overflow:hidden}
+body.stage #stage{display:block}
+body.stage.stcur #stage{cursor:default}
+#stLayer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}
+#stLayer>*{width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;outline:none}
+#stReveal{position:absolute;top:0;right:0;width:84px;height:84px}
+#stBtns{position:absolute;top:6px;right:6px;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .25s}
+#stBtns.show{opacity:1;pointer-events:auto}
+#stBtns button{min-width:44px;min-height:44px;padding:0 10px;font-size:15px;background:rgba(30,30,30,.85);border:1px solid #555;color:#eee}
+#stBtns button.on{background:#c22;border-color:#e55}
+#stBtns button#stX{border-color:#a33;color:#f88}
+@media(max-width:700px){
+  body{font-size:16px}
+  header{padding:8px 10px;gap:6px}
+  header h1{width:100%;margin:0}
+  header .sp{display:none}
+  header label{display:flex;align-items:center;gap:6px}
+  button,select{min-height:44px;padding:8px 14px}
+  input{min-height:42px;font-size:16px}
+  main{padding:10px;gap:10px}
+  section{padding:10px}
+  .item{grid-template-columns:26px 64px 1fr;gap:8px}
+  .grip{display:none}
+  .thumb{width:64px;height:40px}
+  .ops{grid-column:1/-1}
+  .ops button{flex:1;min-height:46px;font-size:16px}
+  .trio{gap:6px}
+  .card{padding:6px}
+  .card .nm{font-size:12px}.card.cur .nm{font-size:15px}.card.nxt .nm{font-size:13px}
+  .card .lbl{font-size:10px}.card.cur .lbl{font-size:12px}
+  .trio.aud .nm{font-size:13px}.trio.aud .card.cur .nm{font-size:16px}
+  #go{font-size:26px;padding:22px}
+  #goA{font-size:20px;padding:16px}
+  #stopA,#black,#prev{min-height:52px}
+  #keys .big span{font-size:18px}
+  .drop button{min-height:40px}
+  #liveBar{flex-wrap:wrap;padding:8px 12px;gap:8px}
+  body.live main{height:auto}
+}
+@media(hover:none){
+  #keys{display:none}
+  .grip{display:none}
+  .item{grid-template-columns:28px 72px 1fr auto}
+  button{min-height:44px}
+}
+@media(hover:none) and (max-width:700px){.item{grid-template-columns:26px 64px 1fr}}
 </style>
 </head>
 <body>
@@ -200,6 +249,7 @@ if(IS_OUTPUT){
     else if(m.type==='audio')playAudio(m.fileId);
     else if(m.type==='audioStop')stopAudio();
     else if(m.type==='ping')bc.postMessage({type:'pong'});
+    else if(m.type==='hb')bc.postMessage({type:'hbAck'});
   };
   bc.postMessage({type:'pong'});
   document.addEventListener('keydown',e=>{
@@ -237,11 +287,12 @@ document.getElementById('app').innerHTML=`
     <option value="0">なし</option><option value="0.2">0.2秒</option>
     <option value="0.5" selected>0.5秒</option><option value="1">1秒</option></select></label>
   <button id="openOut">出力画面を開く</button>
+  <button id="stageBtn">ステージ表示</button>
   <button id="startBtn">スタート（本番モード）</button>
   <span id="status">出力画面: 未接続</span>
 </header>
 <div id="liveFrame"></div>
-<div id="liveBar"><span>● 本番モード中</span><span class="tip">左クリック = 次へ ／ 右クリック = 前へ ／ 編集はできません（音声ボタンのみ操作可）</span><button id="endBtn">終了 (Esc)</button></div>
+<div id="liveBar"><span>● 本番モード中</span><span class="tip">左クリック = 次へ ／ 右クリック = 前へ（タッチ: 画面の右側タップ = 次へ ／ 左側 = 前へ）／ 編集はできません（音声ボタンのみ操作可）</span><button id="endBtn">終了 (Esc)</button></div>
 <main>
   <div class="left">
     <section>
@@ -289,9 +340,13 @@ document.getElementById('app').innerHTML=`
     <button id="stopA" style="width:100%">■ 音声を停止</button>
     </div>
   </section>
-</main>`;
+</main>
+<div id="stage"><div id="stLayer"></div><div id="stReveal"></div>
+  <div id="stBtns"><button id="stA" title="次の音声を再生">♪</button><button id="stS" title="音声を停止">■</button><button id="stB" title="暗転">暗転</button><button id="stX" title="ステージ表示を終わる">✕</button></div></div>`;
 const $=id=>document.getElementById(id);
-let live=false,projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWin=null,thumbURLs=[];
+let live=false,projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWin=null,lastAck=0,stageOn=false,stFS=false;
+const thumbCache=new Map(); // fileId -> objectURL（サムネイル・ステージ表示・ローカル音声で共用）
+const outConnected=()=>Date.now()-lastAck<6000;
 const state={fade:0.5};
 
 const KINDLABEL={video:'動画',image:'画像',audio:'音声'};
@@ -345,7 +400,6 @@ async function switchProject(id){
 }
 
 async function render(){
-  thumbURLs.forEach(u=>URL.revokeObjectURL(u));thumbURLs=[];
   await renderList('s');await renderList('a');
   updateNow();
 }
@@ -360,9 +414,10 @@ async function renderList(k){
     div.className='item';
     let th='?';
     if(rec){
+      let url=thumbCache.get(c.fileId);
+      if(!url){url=URL.createObjectURL(rec.blob);thumbCache.set(c.fileId,url)}
       if(rec.kind==='audio')th='♪';
       else{
-        const url=URL.createObjectURL(rec.blob);thumbURLs.push(url);
         th=rec.kind==='image'?`<img src="${url}">`:`<video src="${url}#t=0.1" preload="metadata" muted></video>`;
       }
     }
@@ -382,7 +437,6 @@ async function renderList(k){
   if(!a.length){list.innerHTML='<div style="color:#666;padding:10px">'+(k==='a'?'音声キューがありません。':'画面キューがありません。')+'ファイルを追加してください。</div>'}
   list.appendChild(frag);
 }
-const thumbCache=new Map();
 async function thumbEl(cue){
   if(!cue)return null;
   let url=thumbCache.get(cue.fileId);
@@ -411,6 +465,7 @@ function updateNow(){
   renderCards();
   $('aPrevName').textContent=aidx>0&&ac[aidx-1]?ac[aidx-1].name:'（なし）';
   $('black').classList.toggle('on',blackOn);
+  $('stB').classList.toggle('on',blackOn);
   $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
   $('aCurLbl').textContent='今の音声'+(audioPlaying?'（再生中）':'');
@@ -477,6 +532,7 @@ async function removeCue(k,i){
   const cur=getIdx(k)>=0?a[getIdx(k)]:null;
   a.splice(i,1);
   await dbDel('files',c.fileId);
+  {const u=thumbCache.get(c.fileId);if(u){URL.revokeObjectURL(u);thumbCache.delete(c.fileId)}}
   if(cur===c){
     if(k==='a'){stopAudio();aidx=-1}else{idx=-1;sendBlack()}
   }else if(cur)setIdx(k,a.indexOf(cur));
@@ -498,7 +554,7 @@ async function addFiles(files){
 }
 
 /* ---- 再生制御 ---- */
-function send(m){bc.postMessage(m)}
+function send(m){bc.postMessage(m);if(stageOn&&(m.type==='show'||m.type==='black'))stageRender(m)}
 // 暗転: 画面を黒くし、音声も止める
 function sendBlack(){blackOn=true;send({type:'black'});stopAudio();showPreview()}
 function showPreview(){
@@ -530,19 +586,102 @@ function toggleBlack(){
   else sendBlack();
 }
 // 音声キュー（画面とは独立）
+// 音声: 出力画面が接続中ならそちらで再生。ステージ表示中・出力画面が無いとき（スマホ等）はこの端末で再生。
+let lAudio=null;
+function localStop(){if(lAudio){lAudio.onended=null;lAudio.pause();lAudio=null}}
+function localPlay(fileId){
+  localStop();
+  const url=thumbCache.get(fileId);
+  if(!url)return;
+  const a=new Audio(url);lAudio=a;
+  a.onended=()=>{if(lAudio===a){lAudio=null;audioPlaying=false;updateNow()}};
+  a.play().catch(()=>{$('audioWarn').textContent='音声を再生できませんでした。もう一度タップしてください。'});
+}
 function playAudio(i){
   const ac=proj().audioCues;
   if(i<0||i>=ac.length)return;
   aidx=i;audioPlaying=true;$('audioWarn').textContent='';
-  send({type:'audio',fileId:ac[i].fileId});
+  if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(ac[i].fileId)}
+  else{localStop();send({type:'audio',fileId:ac[i].fileId})}
   updateNow();
 }
 function playNextAudio(){playAudio(aidx+1)}
 function stopAudio(){
   audioPlaying=false;$('audioWarn').textContent='';
+  localStop();
   send({type:'audioStop'});
   updateNow();
 }
+
+/* ---- ステージ表示（同一タブ全画面。スマホ用） ---- */
+const stLayer=$('stLayer'),stBtns=$('stBtns');
+let stTok=0,stTimer=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function stClear(){
+  stLayer.querySelectorAll('video').forEach(v=>v.pause());
+  stLayer.innerHTML='';
+}
+async function stageRender(m){
+  const my=++stTok,ms=(m.fade||0)*1000;
+  if(m.type==='black'){stLayer.style.transition='none';stLayer.style.opacity=0;stClear();return}
+  const cue=cues().find(c=>c.fileId===m.fileId),url=thumbCache.get(m.fileId);
+  let el=null;
+  if(cue&&url){
+    // タップ操作の中で同期的に要素を作る（モバイルで動画再生が許可されるように）
+    el=document.createElement(cue.kind==='video'?'video':'img');
+    el.src=url;el.draggable=false;
+    if(cue.kind==='video'){
+      el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.preload='auto';
+      el.play().then(()=>{if(!el._go){el.pause();el.currentTime=0}}).catch(()=>{});
+    }else el.alt='';
+    el.onerror=()=>el.remove();
+  }
+  stLayer.style.transition=ms?`opacity ${ms/2}ms linear`:'none';
+  stLayer.style.opacity=0;
+  if(ms)await sleep(ms/2);
+  if(my!==stTok)return;
+  stClear();
+  if(el){
+    stLayer.appendChild(el);
+    if(el.tagName==='VIDEO'){el._go=true;el.currentTime=0;el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})})}
+  }
+  stLayer.style.transition=ms?`opacity ${ms/2}ms linear`:'none';
+  stLayer.style.opacity=1;
+}
+function stShowBtns(){
+  stBtns.classList.add('show');
+  clearTimeout(stTimer);stTimer=setTimeout(()=>stBtns.classList.remove('show'),3000);
+}
+function enterStage(){
+  if(stageOn)return;
+  stageOn=true;document.body.classList.add('stage');
+  $('stB').classList.toggle('on',blackOn);
+  const sc=cues();
+  if(!blackOn&&idx>=0&&sc[idx])stageRender({type:'show',fileId:sc[idx].fileId,fade:0});else stageRender({type:'black'});
+  stShowBtns();
+  const r=$('stage').requestFullscreen&&$('stage').requestFullscreen();
+  if(r&&r.then)r.then(()=>{stFS=true}).catch(()=>{});
+}
+function exitStage(){
+  if(!stageOn)return;
+  stageOn=false;stFS=false;stTok++;
+  document.body.classList.remove('stage');
+  stClear();clearTimeout(stTimer);stBtns.classList.remove('show');
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+}
+document.addEventListener('fullscreenchange',()=>{if(stageOn&&stFS&&!document.fullscreenElement)exitStage()});
+$('stageBtn').onclick=enterStage;
+$('stX').onclick=e=>{e.stopPropagation();exitStage()};
+$('stA').onclick=e=>{e.stopPropagation();playNextAudio();stShowBtns()};
+$('stS').onclick=e=>{e.stopPropagation();stopAudio();stShowBtns()};
+$('stB').onclick=e=>{e.stopPropagation();toggleBlack();stShowBtns()};
+$('stReveal').onclick=e=>{e.stopPropagation();stShowBtns()};
+$('stage').addEventListener('click',e=>{
+  if(e.target.closest('#stBtns'))return;
+  if(e.clientX<innerWidth/2)prev();else next(); // 左半分=前へ、右半分=次へ
+});
+$('stage').addEventListener('contextmenu',e=>{e.preventDefault();prev()});
+$('stage').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;document.body.classList.add('stcur');stShowBtns();clearTimeout(window.__stc);window.__stc=setTimeout(()=>document.body.classList.remove('stcur'),2000)});
 
 /* ---- イベント ---- */
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>$('fileIn').click());
@@ -594,15 +733,18 @@ function setLive(on){
 $('startBtn').onclick=()=>setLive(true);
 $('endBtn').onclick=()=>setLive(false);
 // 本番モード中: 終了・音声ボタン以外の左クリックは「次へ」、右クリックは「前へ」
+const coarse=matchMedia('(pointer:coarse)');
 document.addEventListener('click',e=>{
-  if(!live||e.target.closest('#endBtn,#goA,#stopA'))return;
-  e.preventDefault();e.stopPropagation();next();
+  if(!live||stageOn||e.target.closest('#endBtn,#goA,#stopA'))return;
+  e.preventDefault();e.stopPropagation();
+  const touch=e.pointerType==='touch'||(e.pointerType===undefined&&coarse.matches);
+  if(touch&&e.clientX<innerWidth/2)prev();else next(); // タッチ: 左側=前へ / 右側=次へ
 },true);
 document.addEventListener('contextmenu',e=>{
-  if(!live)return;
+  if(!live||stageOn)return;
   e.preventDefault();e.stopPropagation();prev();
 },true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&live){e.preventDefault();setLive(false)}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(stageOn){e.preventDefault();exitStage()}else if(live){e.preventDefault();setLive(false)}});
 // Space は何も起こさない（フォーカス中のボタンを誤って押さない）
 ['keydown','keyup'].forEach(ev=>document.addEventListener(ev,e=>{
   if(e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault();
@@ -626,18 +768,24 @@ bc.onmessage=e=>{
   else if(m.type==='blackReq')toggleBlack();
   else if(m.type==='audioNextReq')playNextAudio();
   else if(m.type==='audioStopReq')stopAudio();
+  else if(m.type==='hbAck'){lastAck=Date.now()}
   else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
   else if(m.type==='audioStarted'){$('audioWarn').textContent=''}
   else if(m.type==='audioBlocked'){$('audioWarn').textContent='出力画面で音が出せません。出力画面を一度クリックしてください。'}
   else if(m.type==='pong'){
     $('status').textContent='出力画面: 接続中';$('status').style.color='#4a9';
-    clearTimeout(pongT);pongT=setTimeout(()=>{$('status').textContent='出力画面: 未接続';$('status').style.color=''},60000);
+    lastAck=Date.now();
     // 画面の現在状態を再送（音声は再送しない）
     const sc=cues();
     if(blackOn)send({type:'black'});else if(idx>=0&&sc[idx])send({type:'show',fileId:sc[idx].fileId,fade:0});
   }
 };
 
+setInterval(()=>{
+  bc.postMessage({type:'hb'});
+  const ok=outConnected();
+  $('status').textContent=ok?'出力画面: 接続中':'出力画面: 未接続';$('status').style.color=ok?'#4a9':'';
+},2000);
 (async()=>{
   db=await openDB();
   const f=localStorage.getItem('scp_fade');
