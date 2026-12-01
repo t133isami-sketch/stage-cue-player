@@ -1,0 +1,292 @@
+/* ブラウザE2Eテスト（Playwright + Chromium）操作部品: 本番操作ボタンの見た目と固定・プレビュー統合・書き出しの保存/共有・写真アプリからの追加
+ * 実行: node tests/e2e-controls.js */
+'use strict';
+const H=require('./helpers.js');
+const {check,head,FILES}=H;
+const {chromium}=H;
+
+async function mk(base,{viewport={width:1366,height:768},touch=false,files=[],init,project='操作検証班',scrollbars=true}={}){
+  const ctx=await chromium.launchPersistentContext(H.tmpProfile(),{headless:true,args:['--autoplay-policy=no-user-gesture-required'],ignoreDefaultArgs:scrollbars?['--hide-scrollbars']:[],viewport,hasTouch:touch,isMobile:touch,acceptDownloads:true});
+  if(init)await ctx.addInitScript(init);
+  await ctx.addInitScript(()=>{const oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download)window.__dlName=this.download;return oc.apply(this,arguments)}});
+  await ctx.addInitScript(()=>{window.__els=[];const op=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.__els.push(this);return op.apply(this,arguments)}});
+  const page=await ctx.newPage();const st={};H.wire(page,st);
+  await page.goto(H.appUrl(base));await page.waitForSelector('#pgrid',{state:'attached'});
+  await H.newProject(page,st,project);await H.openProject(page,st,project);
+  if(files.length){await page.setInputFiles('#fileIn',files);await page.waitForFunction(n=>document.querySelectorAll('#list-s .item,#list-a .item').length>=n,files.length,{timeout:20000}).catch(()=>{})}
+  return {ctx,page,st};
+}
+const R=(page,sel)=>page.evaluate(s=>{const e=document.querySelector(s);if(!e||!e.offsetParent&&getComputedStyle(e).position!=='fixed')return null;const b=e.getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom,w:b.width,h:b.height}},sel);
+const many=n=>Array.from({length:n},(_,i)=>({...FILES.png1,name:'IMG'+i+'.png'}));
+
+async function main(base){
+  /* ================= 本番操作ボタン ================= */
+  head('本番操作ボタン: コンパクト・押せる見た目・沈み込み・常に画面内（固定）');
+  {
+    const {ctx,page,st}=await mk(base,{files:many(12)});
+    for(const id of ['go','goA','prev']){
+      const m=await page.evaluate(id=>{const e=document.getElementById(id),cs=getComputedStyle(e),b=e.getBoundingClientRect();
+        return {h:b.height,w:b.width,bs:cs.boxShadow,bw:parseFloat(cs.borderTopWidth),bg:cs.backgroundImage,br:parseFloat(cs.borderTopLeftRadius),label:e.querySelector('.bl').textContent,key:e.querySelector('.bk').textContent,fs:parseFloat(getComputedStyle(e.querySelector('.bl')).fontSize)}},id);
+      const nm={go:'次へ',goA:'音声を再生',prev:'前へ'}[id],kk={go:'→',goA:'Enter',prev:'←'}[id];
+      check(`${nm}ボタン: コンパクト（高さ44〜80px）で押しやすさは保つ`,m.h>=44&&m.h<=80,`${m.h}`);
+      check(`${nm}ボタン: 文字「${nm}」とキー表示「${kk}」が残り、文字は18px以上`,m.label===nm&&m.key===kk&&m.fs>=18,JSON.stringify(m));
+      check(`${nm}ボタン: 枠（2px以上）・影・丸みがあり、「押せるボタン」の見た目`,m.bw>=2&&m.bs!=='none'&&m.br>=6,JSON.stringify({bw:m.bw,bs:m.bs,br:m.br}));
+      check(`${nm}ボタン: 色のグラデーションを使っていない（単色）`,m.bg==='none',m.bg);
+    }
+    // 押したときの沈み込み（読み込み直後の動きが落ち着くのを待ってから測る）
+    await page.waitForTimeout(600);
+    const before=await page.evaluate(()=>{const e=document.getElementById('go');return {t:e.getBoundingClientRect().top,bs:getComputedStyle(e).boxShadow}});
+    const box=await R(page,'#go');
+    await page.mouse.move(box.l+box.w/2,box.t+box.h/2);await page.mouse.down();await page.waitForTimeout(250);
+    const during=await page.evaluate(()=>{const e=document.getElementById('go');return {t:e.getBoundingClientRect().top,bs:getComputedStyle(e).boxShadow}});
+    await page.mouse.up();
+    check('押している間はボタンが沈む（位置が下がり、下の影が縮む）',during.t>before.t+3&&during.bs!==before.bs,JSON.stringify({before,during}));
+    await page.waitForTimeout(300);
+    check('離すと元の位置に戻る',Math.abs((await R(page,'#go')).t-before.t)<1);
+    // キー操作でも「押された」見た目が一瞬付く
+    check('キー操作（本番モード）でもボタンが一瞬押された見た目になる',await (async()=>{
+      await page.click('#startBtn');
+      await page.evaluate(()=>{window.__seen=false;new MutationObserver(()=>{if(document.getElementById('go').classList.contains('pressed'))window.__seen=true}).observe(document.getElementById('go'),{attributes:true,attributeFilter:['class']})});
+      await page.keyboard.press('ArrowRight');await page.waitForTimeout(100);
+      return page.evaluate(()=>window.__seen);
+    })());
+    await page.click('#endBtn');
+    // 固定: ページを下にスクロールしても、操作ボタンは画面内に残る
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const top0=await R(page,'#go');
+    const ih=await page.evaluate(()=>innerHeight);
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(200);
+    const sc=await page.evaluate(()=>({y:scrollY,max:document.documentElement.scrollHeight-innerHeight}));
+    const vis=async()=>{for(const id of ['go','goA','prev']){const r=await R(page,'#'+id);if(!r||r.t<0||r.b>ih)return false}return true};
+    check('PC: 下までスクロールしても、次へ／音声を再生／前へが常に画面内に表示される（固定）',sc.y>200&&await vis(),JSON.stringify({sc,go:await R(page,'#go'),ih}));
+    await page.evaluate(()=>window.scrollTo(0,500));await page.waitForTimeout(150);
+    check('PC: 途中までスクロールしたときも画面内に固定されている',await vis());
+    // 固定された操作ボタンが他の内容を隠さない（ボタンの下に続く内容とは重ならない）
+    const ov=await page.evaluate(()=>{const m=document.querySelector('.mainops').getBoundingClientRect(),n=document.getElementById('screenCtl').getBoundingClientRect();return {mainBottom:m.bottom,nextTop:n.top}});
+    check('PC: 固定された操作ボタンの下の内容（画面）が、ボタンの下に隠れない',ov.nextTop>=ov.mainBottom-1,JSON.stringify(ov));
+    check('PC: 固定しても横にはみ出さない',await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
+    // 低いウィンドウ（右欄の中でスクロールするとき）でも、操作ボタンは欄の上に固定されて残る
+    await page.setViewportSize({width:1280,height:560});await page.waitForTimeout(250);
+    await page.evaluate(()=>{window.scrollTo(0,0);const r=document.querySelector('.right');r.scrollTop=r.scrollHeight});await page.waitForTimeout(150);
+    const lowh=await page.evaluate(()=>innerHeight);
+    const lowOk=await (async()=>{for(const id of ['go','goA','prev']){const r=await R(page,'#'+id);if(!r||r.t<0||r.b>lowh)return false}return true})();
+    check('低いウィンドウ（右欄の中でスクロール）でも、操作ボタンは欄の上部に固定されて見える',lowOk,JSON.stringify(await R(page,'#go')));
+    check('ページエラー・コンソールエラーが無い（PCボタン）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+
+    // スマホ幅: 画面の下に固定。最後のキューが固定ボタンの下に隠れない
+    const m=await mk(base,{viewport:{width:390,height:844},touch:true,files:many(12)});
+    const ih2=await m.page.evaluate(()=>innerHeight);
+    await m.page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await m.page.waitForTimeout(250);
+    const bar=await R(m.page,'.mainops');
+    check('スマホ: 下までスクロールしても、操作ボタン（次へ／音声を再生／前へ）が画面の下に固定されて見える',!!bar&&bar.b<=ih2+1&&bar.t>=ih2-140,JSON.stringify({bar,ih2}));
+    const last=await R(m.page,'.left>section:nth-of-type(2)');
+    check('スマホ: 固定した操作ボタンに隠れないよう余白があり、一番下の欄（音声キュー）まで見える',!!last&&last.b<=bar.t+1,JSON.stringify({last,barTop:bar&&bar.t}));
+    check('スマホ: 固定ボタンの文字（次へ／音声を再生／前へ）が幅に収まる',await m.page.evaluate(()=>['go','goA','prev'].every(id=>{const e=document.getElementById(id);return e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth})));
+    await m.page.evaluate(()=>window.scrollTo(0,0));await m.page.waitForTimeout(200);
+    const bar0=await R(m.page,'.mainops');
+    check('スマホ: 先頭に戻っても同じ位置に固定されている',Math.abs(bar0.t-bar.t)<2);
+    check('スマホ: 出力画面・ステージ表示・スタートの3ボタンは出ない（維持）',(await R(m.page,'#startBtn'))===null&&(await R(m.page,'#openOut'))===null&&(await R(m.page,'#stageBtn'))===null);
+    await m.ctx.close();
+  }
+
+  /* ================= プレビュー統合 ================= */
+  head('プレビュー統合: 真ん中に大きなプレビュー・左に前・右に次・暗転表示・二重表示なし');
+  {
+    const {ctx,page,st}=await mk(base,{files:[FILES.png1,FILES.png2,{...FILES.png1,name:'IMG-THREE.png'}]});
+    check('従来の「プレビュー」欄（pvWrap／次のキュー pvNext）と「今の画面」サムネイル（curTh）が無い（二重表示なし）',await page.evaluate(()=>!document.getElementById('pvWrap')&&!document.getElementById('pvNext')&&!document.getElementById('curTh')&&document.querySelectorAll('#pvLayer').length===1&&document.querySelectorAll('#pvBox').length===1));
+    const lay=async()=>({pv:await R(page,'#pvBox'),prev:await R(page,'#prevTh'),next:await R(page,'#nextTh'),pn:await R(page,'#prevName'),nn:await R(page,'#nextName'),cn:await R(page,'#curName')});
+    await page.waitForTimeout(700); // 切り替えのアニメーションが落ち着くのを待つ
+    const L=await lay();
+    check('真ん中に大きなプレビュー、左に前・右に次が並ぶ（左から 前 → プレビュー → 次）',L.prev.r<=L.pv.l&&L.pv.r<=L.next.l&&Math.abs((L.prev.t)-(L.next.t))<6,JSON.stringify(L));
+    check('プレビューは前・次よりはっきり大きい（幅2倍以上）',L.pv.w>=L.prev.w*2&&L.pv.w>=L.next.w*2,JSON.stringify({pv:L.pv.w,prev:L.prev.w,next:L.next.w}));
+    check('プレビューは16:9',Math.abs(L.pv.w/L.pv.h-16/9)<0.05,String(L.pv.w/L.pv.h));
+    check('前・次のキュー名が、それぞれのサムネイルの下に表示される',L.pn.t>=L.prev.b-1&&L.nn.t>=L.next.b-1&&Math.abs(L.pn.l-L.prev.l)<30&&Math.abs(L.nn.l-L.next.l)<30);
+    check('今のキュー名が、プレビューの下に表示される',L.cn.t>=L.pv.b-1);
+    // 暗転中の表示
+    const dark=async()=>page.evaluate(()=>{const d=document.getElementById('pvDark'),b=document.getElementById('pvBox');return {cls:b.classList.contains('dark'),show:getComputedStyle(d).display!=='none',text:d.textContent}});
+    let d=await dark();
+    check('開始前（暗転）: プレビューに「暗転中」と表示される',d.cls&&d.show&&/暗転/.test(d.text),JSON.stringify(d));
+    await page.click('#startBtn');await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(()=>document.querySelector('#pvLayer img'),null,{timeout:5000});
+    d=await dark();
+    check('キューを表示中: プレビューに画像が映り、「暗転中」は出ない',!d.cls&&!d.show&&await page.evaluate(()=>!!document.querySelector('#pvLayer img')&&document.getElementById('curName').textContent===document.querySelector('#list-s .item input').value));
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    d=await dark();
+    check('暗転（B）中: プレビューに「暗転中」と表示され、映像は消える',d.cls&&d.show&&await page.evaluate(()=>!document.querySelector('#pvLayer img')));
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    d=await dark();
+    check('暗転を解除すると「暗転中」の表示が消える',!d.cls&&!d.show);
+    // 前・次のサムネイルと名前が移動に追従
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(400);
+    const names=await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value));
+    const got=await page.evaluate(()=>({p:document.getElementById('prevName').textContent,c:document.getElementById('curName').textContent,n:document.getElementById('nextName').textContent,pi:!!document.querySelector('#prevTh img'),ni:!!document.querySelector('#nextTh img')}));
+    check('2番目を表示中: 前=1番目・今=2番目・次=3番目の名前、前・次のサムネイルが出る',got.p===names[0]&&got.c===names[1]&&got.n===names[2]&&got.pi&&got.ni,JSON.stringify(got));
+    await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.waitForTimeout(400);
+    check('末尾を過ぎて暗転: プレビューは「暗転中」、次は（なし）',(await dark()).show&&(await H.text(page,'#nextName'))==='（なし）');
+    check('本番モード中もプレビューが薄暗くならない（操作不可の表示にならない）',await page.evaluate(()=>!document.getElementById('screenCtl').closest('[inert]')&&getComputedStyle(document.getElementById('screenCtl')).opacity==='1'));
+    // 音声キューの前・今・次は従来どおり
+    check('音声キュー（前・今・次）の表示は従来どおり残っている',await page.evaluate(()=>['aPrevName','aCurName','aNextName','aCurLbl','stopA'].every(i=>!!document.getElementById(i))));
+    check('ページエラー・コンソールエラーが無い（統合ブロック）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+    // スマホ幅
+    const m=await mk(base,{viewport:{width:390,height:844},touch:true,files:[FILES.png1,FILES.png2]});
+    const lm={pv:await R(m.page,'#pvBox'),prev:await R(m.page,'#prevTh'),next:await R(m.page,'#nextTh')};
+    check('スマホ幅: プレビューが上に大きく、前・次が下に小さく並ぶ',lm.pv.w>lm.prev.w*1.5&&lm.prev.t>=lm.pv.b-1&&Math.abs(lm.prev.t-lm.next.t)<2&&lm.prev.r<=lm.next.l+1,JSON.stringify(lm));
+    check('スマホ幅: 横にはみ出さない',await m.page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth&&[...document.querySelectorAll('.scr *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)));
+    await m.ctx.close();
+  }
+
+  /* ================= 書き出し: 保存・共有 ================= */
+  head('書き出し: 「共有」はスマホ版（タッチ端末）のみ／パソコンは「保存」（保存先を選ぶダイアログ）');
+  const exportOpen=async page=>{await page.click('#exportBtn');await page.waitForSelector('#mdl .ex',{timeout:20000})};
+  const exBtns=page=>page.evaluate(()=>[...document.querySelectorAll('#mdl .ex')].map(b=>b.textContent));
+  const pcInit=()=>{window.__picks=[];window.__mode='ok';window.__written=0;
+    window.showSaveFilePicker=async function(opt){window.__picks.push(opt);if(window.__mode==='cancel')throw new DOMException('user cancelled','AbortError');return {name:opt.suggestedName,createWritable:async()=>({write:async b=>{window.__written=b.size},close:async()=>{window.__closed=true}})}};
+    window.__shares=0;navigator.canShare=()=>true;navigator.share=()=>{window.__shares++;return Promise.resolve()}};
+  {
+    const {ctx,page,st}=await mk(base,{files:[FILES.png1,FILES.png2],project:'提出班',init:pcInit});
+    await exportOpen(page);
+    const b=await exBtns(page);
+    check('PC: 書き出し完了ダイアログに「共有」ボタンは出ない（共有APIが使える環境でも）',!b.some(x=>/共有/.test(x)),JSON.stringify(b));
+    check('PC: 「保存（ダウンロード）」だけが表示される',b.length===1&&/保存/.test(b[0]),JSON.stringify(b));
+    const body=await H.dlgText(page);
+    check('PC: 案内文は「保存したファイルをLINEなどで送ってください」の趣旨（共有ボタンの案内は無い）',/保存したファイルをLINEなどで送って/.test(body)&&!/「共有」から/.test(body),body);
+    await page.click('#mdl .ex');
+    await page.waitForFunction(()=>window.__picks.length===1,null,{timeout:8000}).catch(()=>{});
+    const pk=await page.evaluate(()=>({picks:window.__picks.map(p=>({n:p.suggestedName,t:JSON.stringify(p.types)})),written:window.__written,closed:!!window.__closed}));
+    check('PC: 「保存」で保存先とファイル名を選ぶダイアログ（showSaveFilePicker）が開く',pk.picks.length===1,JSON.stringify(pk));
+    check('PC: 初期ファイル名は現在の書き出しZIP名（ショーケース_班名.zip）',pk.picks[0]&&pk.picks[0].n==='ショーケース_提出班.zip',JSON.stringify(pk.picks));
+    check('PC: 保存ダイアログの種類は zip',pk.picks[0]&&/\.zip/.test(pk.picks[0].t));
+    await page.waitForFunction(()=>window.__closed,null,{timeout:8000}).catch(()=>{});
+    const done=await page.evaluate(()=>({written:window.__written,closed:!!window.__closed}));
+    check('PC: 選んだ保存先へZIPが書き込まれて閉じられる',done.written>1000&&done.closed,JSON.stringify(done));
+    check('PC: 保存できたことが通知される（成功のお知らせ）',await H.waitText(page,'#toasts','t.includes("保存しました")',4000));
+    // キャンセル
+    await page.evaluate(()=>{window.__mode='cancel';window.__picks.length=0;window.__closed=false});
+    await H.closeDlg(page);
+    await exportOpen(page);
+    await page.click('#mdl .ex');
+    await page.waitForFunction(()=>window.__picks.length===1,null,{timeout:8000}).catch(()=>{});
+    await page.waitForTimeout(500);
+    check('PC: 保存をキャンセルしてもエラー表示は出ず、何も起きない',!(await H.toastText(page)).replace(/保存しました[^\n]*/,'').trim()&&!(await page.evaluate(()=>!!window.__closed))&&st.errors.length===0&&(await page.$('#mdl'))!==null,await H.toastText(page)+' '+st.errors.join('|'));
+    check('PC: キャンセルしたときダウンロードも始まらない（ダイアログはそのまま残る）',(await exBtns(page)).length===1);
+    await ctx.close();
+  }
+  {
+    // PC・対応していない環境（Firefox等）: 従来どおりダウンロード
+    const {ctx,page}=await mk(base,{files:[FILES.png1],project:'提出班',init:()=>{delete window.showSaveFilePicker;window.showSaveFilePicker=undefined}});
+    await exportOpen(page);
+    const body=await H.dlgText(page);
+    const [dl]=await Promise.all([page.waitForEvent('download',{timeout:10000}).catch(()=>null),page.click('#mdl .ex')]);
+    check('PC（保存ダイアログ非対応）: 従来どおりダウンロードされ、ファイル名は ショーケース_班名.zip',!!dl&&(await page.evaluate(()=>window.__dlName))==='ショーケース_提出班.zip',String(await page.evaluate(()=>window.__dlName)));
+    check('PC（保存ダイアログ非対応）: 案内文は「ダウンロード」の趣旨で、共有は出ない',/ダウンロードし/.test(body)&&!(await exBtns(page)).some(x=>/共有/.test(x)),body);
+    await ctx.close();
+  }
+  {
+    // スマホ（タッチ端末）: 共有ボタンあり。保存は従来のダウンロード（保存ダイアログAPIがあっても使わない）
+    const {ctx,page,st}=await mk(base,{touch:true,viewport:{width:390,height:844},files:[FILES.png1],project:'提出班',init:()=>{
+      window.__picks=[];window.showSaveFilePicker=async o=>{window.__picks.push(o);throw new DOMException('x','AbortError')};
+      window.__shares=0;navigator.canShare=()=>true;navigator.share=()=>{window.__shares++;return new Promise((_,rej)=>setTimeout(()=>rej(new DOMException('share failed','NotAllowedError')),30))}}});
+    await exportOpen(page);
+    const b=await exBtns(page);
+    check('スマホ: 「保存」と「共有（LINEなど）」の両方が表示される',b.length===2&&/保存/.test(b[0])&&/共有/.test(b[1]),JSON.stringify(b));
+    const body=await H.dlgText(page);
+    check('スマホ: 案内文は従来どおり（「共有」から「ファイルに保存」やLINE）',/「共有」から「ファイルに保存」やLINE/.test(body),body);
+    // 共有に失敗しても、エラー表示は何度も重ならない（連打しても1つ）
+    for(let i=0;i<5;i++){await page.click('#mdl .ex:nth-of-type(2)').catch(()=>{});}
+    await page.waitForTimeout(400);
+    const tn=await page.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].filter(t=>t.textContent.includes('共有できませんでした')).length);
+    const shares=await page.evaluate(()=>window.__shares);
+    check('スマホ: 共有に失敗して何度押しても、エラー表示は1つだけ（重ならない）',tn===1&&shares>=2,`toasts=${tn} shares=${shares}`);
+    // 保存はダウンロード
+    const [dl]=await Promise.all([page.waitForEvent('download',{timeout:10000}).catch(()=>null),page.click('#mdl .ex:nth-of-type(1)')]);
+    check('スマホ: 「保存」は従来どおりダウンロード（保存ダイアログは出さない）',!!dl&&(await page.evaluate(()=>window.__picks.length))===0,dl&&dl.suggestedFilename());
+    await ctx.close();
+  }
+  {
+    // スマホ: 共有ができない環境（navigator.share なし）では共有ボタンを出さない。共有をキャンセルしてもエラーは出ない
+    const a=await mk(base,{touch:true,viewport:{width:390,height:844},files:[FILES.png1],project:'提出班',init:()=>{try{delete navigator.share;delete navigator.canShare}catch(e){}Object.defineProperty(navigator,'share',{value:undefined,configurable:true});Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true})}});
+    await exportOpen(a.page);
+    check('スマホ（共有API非対応）: 共有ボタンは出さず、「保存」のみ',(await exBtns(a.page)).length===1,JSON.stringify(await exBtns(a.page)));
+    await a.ctx.close();
+    const c=await mk(base,{touch:true,viewport:{width:390,height:844},files:[FILES.png1],project:'提出班',init:()=>{navigator.canShare=()=>true;navigator.share=()=>Promise.reject(new DOMException('user cancelled','AbortError'))}});
+    await exportOpen(c.page);
+    await c.page.click('#mdl .ex:nth-of-type(2)');await c.page.waitForTimeout(400);
+    check('スマホ: 共有シートをキャンセルしても、エラー表示は出ない',!(await H.toastText(c.page)).includes('共有できませんでした'),await H.toastText(c.page));
+    await c.ctx.close();
+  }
+
+  /* ================= スマホ: 写真アプリ（ライブラリ）から追加 ================= */
+  head('スマホ: 写真アプリから画像・動画を追加（画面キュー）／音声キューでも動画を選べる（音だけ使う）');
+  const vid=H.makeVideo('PHOTO-VID',3,330);
+  {
+    const {ctx,page,st}=await mk(base,{touch:true,viewport:{width:390,height:844}});
+    const acc=await page.evaluate(()=>({s:document.getElementById('fileIn').accept,a:document.getElementById('fileInA').accept}));
+    check('スマホ: 画面キューのファイル入力は image/* と video/* だけ（OSの写真ライブラリへの導線）',acc.s==='image/*,video/*',acc.s);
+    check('スマホ: 音声キューのファイル入力は audio/* と video/*（音声ファイルも写真ライブラリの動画も選べる）',/audio\/\*/.test(acc.a)&&/video\/\*/.test(acc.a)&&!/image/.test(acc.a),acc.a);
+    check('スマホ: 画面キューの「ファイルを追加」が画面キュー用の入力を開く',await (async()=>{
+      const [fc]=await Promise.all([page.waitForEvent('filechooser'),page.click('#list-s >> xpath=ancestor::section//button[@data-add]')]);
+      const ok=await fc.element().evaluate(e=>e.id==='fileIn');await fc.setFiles([]);return ok})());
+    check('スマホ: 音声キューの「ファイルを追加」が音声キュー用の入力を開く',await (async()=>{
+      const [fc]=await Promise.all([page.waitForEvent('filechooser'),page.click('#list-a >> xpath=ancestor::section//button[@data-add]')]);
+      const ok=await fc.element().evaluate(e=>e.id==='fileInA');await fc.setFiles([]);return ok})());
+    // 写真アプリから選んだ画像・動画 → 画面キュー・サムネイル
+    await page.setInputFiles('#fileIn',[FILES.png1,...(vid?[vid]:[])]);
+    await page.waitForFunction(n=>document.querySelectorAll('#list-s .item').length>=n,vid?2:1,{timeout:15000}).catch(()=>{});
+    const ns=await H.itemCount(page,'s'),na=await H.itemCount(page,'a');
+    check('スマホ: 写真アプリから選んだ画像・動画が自動で画面キューに入る（音声キューには入らない）',ns===(vid?2:1)&&na===0,`s=${ns} a=${na}`);
+    check('スマホ: 画像のサムネイルが表示される',await page.waitForFunction(()=>{const i=document.querySelector('#list-s .item:nth-child(1) .thumb img');return i&&i.complete&&i.naturalWidth>0},null,{timeout:6000}).then(()=>true).catch(()=>false));
+    if(vid)check('スマホ: 動画のサムネイル（video要素）が表示される',await page.waitForFunction(()=>{const v=document.querySelector('#list-s .item:nth-child(2) .thumb video');return v&&v.readyState>=1},null,{timeout:8000}).then(()=>true).catch(()=>false));
+    // 音声キューに動画を追加 → 音だけ
+    if(vid){
+      await page.setInputFiles('#fileInA',[vid]);
+      await page.waitForFunction(()=>document.querySelectorAll('#list-a .item').length>=1,null,{timeout:15000}).catch(()=>{});
+      const info=await page.evaluate(()=>({a:[...document.querySelectorAll('#list-a .item input')].map(i=>i.value),badge:[...document.querySelectorAll('#list-a .item .badge')].map(b=>b.textContent),thumb:document.querySelector('#list-a .item .thumb').textContent,s:document.querySelectorAll('#list-s .item').length}));
+      check('音声キューに動画を追加: 元の動画ファイル名（PHOTO-VID）で音声キューに入り、画面キューは増えない',info.a.length===1&&info.a[0]==='PHOTO-VID'&&info.s===2,JSON.stringify(info));
+      check('音声キューに追加した動画は「音声」として扱われ、サムネイルは♪（映像は使わない）',info.badge[0]==='音声'&&info.thumb==='♪',JSON.stringify(info));
+      const db=await H.dumpDB(page);
+      check('保存データ: 音声キューの項目は種類 audio、ファイル実体も audio として保存される（画面キューには現れない）',db.projects[0].audioCues.length===1&&db.projects[0].audioCues[0].kind==='audio'&&db.projects[0].cues.every(c=>c.kind!=='audio')&&db.files.some(f=>f.id===db.projects[0].audioCues[0].fileId&&f.kind==='audio'),JSON.stringify(db.projects[0].audioCues));
+      await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');
+      const played=await page.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.1),null,{timeout:10000}).then(()=>true).catch(()=>false);
+      const shown=await page.evaluate(()=>({pv:!!document.querySelector('#pvLayer img,#pvLayer video'),vids:document.querySelectorAll('body video').length>=0&&[...document.querySelectorAll('video')].filter(v=>v.closest('#pvLayer,#stLayer')).length}));
+      check('音声キューの動画を再生すると音だけが出て、画面（プレビュー・ステージ）には映像が出ない',played&&!shown.pv&&shown.vids===0,JSON.stringify(shown));
+    }
+    // 音声ファイルも従来どおり選べる
+    await page.setInputFiles('#fileInA',[FILES.wav]);
+    await page.waitForFunction(n=>document.querySelectorAll('#list-a .item').length>=n,vid?2:1,{timeout:10000}).catch(()=>{});
+    check('音声キューに音声ファイルも従来どおり追加できる',(await page.evaluate(()=>[...document.querySelectorAll('#list-a .item input')].map(i=>i.value))).includes(H.M.wavName));
+    check('ページエラー・コンソールエラーが無い（スマホ追加）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+  if(vid){
+    // 音声キューの動画: 出力画面でも音だけ（PC）と、書き出し→取り込みでも維持
+    const {ctx,page,st}=await mk(base,{files:[FILES.png1],project:'音動画班'});
+    await page.setInputFiles('#fileInA',[vid]);
+    await page.waitForFunction(()=>document.querySelectorAll('#list-a .item').length>=1,null,{timeout:15000}).catch(()=>{});
+    const pop=await H.openOutput(ctx,page);
+    await page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
+    await pop.waitForSelector('#layer img',{timeout:8000});
+    await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');
+    const outAudio=await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.1),null,{timeout:10000}).then(()=>true).catch(()=>false);
+    const scr=await pop.evaluate(()=>({img:document.querySelectorAll('#layer img').length,vid:document.querySelectorAll('#layer video').length}));
+    check('PC: 出力画面でも、音声キューの動画は音だけが鳴り、画面（直前の画像）はそのまま・映像は出ない',outAudio&&scr.img===1&&scr.vid===0,JSON.stringify(scr));
+    check('ページエラー・コンソールエラーが無い（音声キューの動画）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // PC版のファイル選択は従来どおり（画像・動画・音声をまとめて選べる）
+    const {ctx,page}=await mk(base,{});
+    check('PC: 画面キューのファイル入力は従来どおり（画像・動画・音声をまとめて選べる）',await page.evaluate(()=>{const a=document.getElementById('fileIn').accept;return /image/.test(a)&&/video/.test(a)&&/audio/.test(a)}));
+    await page.setInputFiles('#fileIn',[FILES.png1,FILES.wav]);
+    await page.waitForFunction(()=>document.querySelectorAll('#list-s .item').length===1&&document.querySelectorAll('#list-a .item').length===1,null,{timeout:8000}).catch(()=>{});
+    check('PC: 画像は画面キュー・音声は音声キューへ自動で振り分けられる（従来どおり）',(await H.itemCount(page,'s'))===1&&(await H.itemCount(page,'a'))===1);
+    await ctx.close();
+  }
+}
+(async()=>{
+  const cur=await H.serve(H.ROOT);
+  try{await main(cur.url)}catch(e){check('テスト実行中に予期しない例外が発生していない',false,e&&e.stack||String(e))}
+  finally{cur.srv.close()}
+  process.exit(H.summary()?1:0);
+})();

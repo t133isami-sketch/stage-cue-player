@@ -70,7 +70,11 @@ function serve(dir,opt={}){
 /* ---- ブラウザ操作ヘルパー ---- */
 async function launch(profileDir,opt={}){
   const args=opt.autoplayBlocked?[]:['--autoplay-policy=no-user-gesture-required'];
-  return chromium.launchPersistentContext(profileDir,{headless:true,args,acceptDownloads:!!opt.downloads,viewport:opt.viewport||{width:1280,height:800},hasTouch:!!opt.touch,isMobile:!!opt.mobile});
+  const ctx=await chromium.launchPersistentContext(profileDir,{headless:true,args,acceptDownloads:!!opt.downloads,viewport:opt.viewport||{width:1280,height:800},hasTouch:!!opt.touch,isMobile:!!opt.mobile});
+  // 本物のブラウザの保存ダイアログ（showSaveFilePicker）は自動操作できないため、通常のテストでは「ダウンロード」の経路を使う
+  // （保存ダイアログ自体は tests/e2e-controls.js が差し替えて検証する）
+  await ctx.addInitScript(()=>{try{window.showSaveFilePicker=undefined}catch(e){}});
+  return ctx;
 }
 function tmpProfile(){return fs.mkdtempSync(path.join(os.tmpdir(),'scp-prof-'))}
 function wire(page,state){

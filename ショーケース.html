@@ -149,7 +149,7 @@ body.stage.stcur #stage{cursor:default}
   .trio.aud .nm{font-size:13px}.trio.aud .card.cur .nm{font-size:16px}
   #stopA,#black{min-height:52px}
   .mainops{gap:6px}
-  .mainBtn{min-height:100px;padding:8px 2px}
+  .mainBtn{min-height:56px;padding:6px 2px}
   .mainBtn .bl{font-size:17px}
   .mainBtn .bk{font-size:15px}
   #keys .big span{font-size:18px}
@@ -165,7 +165,6 @@ body.stage.stcur #stage{cursor:default}
 /* ===== 操作感: ボタンの押下・ホバー、切り替えアニメーション（CSSのみ・軽量） ===== */
 button{transition:transform .08s ease-out,filter .12s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
 button:active:not(:disabled){transform:scale(.94);filter:brightness(1.4)}
-#go:active:not(:disabled),#goA:active:not(:disabled),#prev:active:not(:disabled){transform:translateY(2px) scale(.975)}
 @media(hover:hover){
   button:hover:not(:disabled){filter:brightness(1.22);border-color:#777}
   button:active:not(:disabled){filter:brightness(1.4)}
@@ -192,15 +191,18 @@ button:disabled{box-shadow:none;border-color:#555}
 #endBtn{box-shadow:0 3px 0 #500}
 #black{border-color:#e55;font-weight:700}
 #stopA{border-color:#e69a50}
-/* メイン操作: 次へ・音声を再生・前へ（文字の下にキー記号） */
-.mainops{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
-.mainBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;padding:10px 6px;border-radius:10px;box-shadow:0 5px 0 #0a0a0a,inset 0 1px 0 rgba(255,255,255,.25)}
-.mainBtn:active:not(:disabled){box-shadow:0 1px 0 #0a0a0a,inset 0 1px 0 rgba(255,255,255,.15)}
-.mainBtn .bl{font-size:24px;font-weight:700;line-height:1.2}
-.mainBtn .bk{font-size:22px;font-weight:700;line-height:1;min-width:44px;text-align:center;padding:4px 12px;border:1px solid rgba(255,255,255,.6);border-bottom-width:3px;border-radius:6px;background:rgba(0,0,0,.3)}
-#go{background:#0b6b46;border-color:#5fd0a0}#go:hover{background:#0f8559}
-#goA{background:#1f4a86;border-color:#7ab4f5}#goA:hover{background:#2a5ea6}
-#prev{background:#4a4a4a;border-color:#c4c4c4}#prev:hover{background:#5c5c5c}
+/* メイン操作: 次へ・音声を再生・前へ（文字の下にキー記号）。枠・影・立体感で「押せるボタン」と分かる見た目にし、押すと沈む（グラデーションは使わない） */
+.mainops{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:#000;padding:2px 2px 8px}
+.mainBtn{--sh:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 6px;border-radius:10px;border:2px solid rgba(255,255,255,.55);
+  box-shadow:0 5px 0 var(--sh),0 7px 6px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.28);transform:translateY(0);cursor:pointer}
+.mainBtn .bl{font-size:21px;font-weight:700;line-height:1.15}
+.mainBtn .bk{font-size:16px;font-weight:700;line-height:1;min-width:44px;text-align:center;padding:2px 12px;border:1px solid rgba(255,255,255,.6);border-bottom-width:3px;border-radius:6px;background:rgba(0,0,0,.3)}
+.mainBtn:hover:not(:disabled){filter:brightness(1.18)}
+.mainBtn:active:not(:disabled),.mainBtn.pressed:not(:disabled){transform:translateY(5px);filter:none;box-shadow:0 0 0 var(--sh),0 1px 2px rgba(0,0,0,.7),inset 0 3px 6px rgba(0,0,0,.45)}
+.mainBtn:disabled{box-shadow:0 5px 0 var(--sh),0 7px 6px rgba(0,0,0,.7)}
+#go{--sh:#053d29;background:#0b6b46;border-color:#7ae0b4}#go:hover{background:#0b6b46}
+#goA{--sh:#12305c;background:#1f4a86;border-color:#8fc0ff}#goA:hover{background:#1f4a86}
+#prev{--sh:#1d1d1d;background:#4a4a4a;border-color:#d0d0d0}#prev:hover{background:#4a4a4a}
 @media(hover:none){.mainBtn .bk{display:none}}
 /* ホーム画面 */
 #home{display:none;min-height:100%;padding:28px 20px 48px}
@@ -223,28 +225,21 @@ body.home #app{min-height:100vh}
 .pnew:hover{background:#222}
 #homeEmpty{color:#999;margin:0 0 16px}
 @media(max-width:700px){#home{padding:18px 14px 40px}#home h1{font-size:24px}#pgrid{grid-template-columns:1fr}.pnew{min-height:90px}}
-@media(max-width:700px){.mainops{gap:6px}.mainBtn{min-height:100px;padding:8px 2px}.mainBtn .bl{font-size:17px}.mainBtn .bk{font-size:15px;min-width:36px;padding:3px 8px}}
-/* プレビュー（出力画面と同じ見た目。枠の外にだけラベル） */
-#pvWrap{display:grid;grid-template-columns:3fr 1.25fr;gap:10px;margin-bottom:14px;align-items:start}
-.pvlbl{font-size:12px;color:#999;margin-bottom:4px}
+@media(max-width:700px){.mainops{gap:6px}.mainBtn{min-height:56px;padding:6px 2px}.mainBtn .bl{font-size:17px}.mainBtn .bk{font-size:15px;min-width:36px;padding:2px 8px}}
 .pvbox{position:relative;aspect-ratio:16/9;background:#000;border:1px solid #666;border-radius:4px;overflow:hidden}
 #pvBox{border-color:#4a9}
+#pvDark{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#d8d8d8;font-weight:700;font-size:clamp(14px,2.2vw,22px);letter-spacing:.2em;background:rgba(0,0,0,.35);pointer-events:none}
+#pvBox.dark #pvDark{display:flex}
 #pvLayer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}
-#pvLayer>*,#pvNext>*{width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}
-#pvNext{border-color:#c93}
-@media(max-width:700px){#pvWrap{gap:6px}.pvlbl{font-size:10px}}
+#pvLayer>*{width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}
 /* 押された見た目（:active と同じ。キー・画面クリックで操作が発動したときにも一瞬付ける） */
 button.pressed:not(:disabled){transform:scale(.94);filter:brightness(1.4);box-shadow:0 1px 0 #0a0a0a,inset 0 1px 0 rgba(255,255,255,.12)}
-.mainBtn.pressed:not(:disabled){transform:translateY(2px) scale(.975);box-shadow:0 1px 0 #0a0a0a,inset 0 1px 0 rgba(255,255,255,.15)}
 /* 特殊キュー（黒画面・白画面・無表示） */
 .sw{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#bbb;border-radius:2px}
 .sw.black{background:#000;border:1px solid #555}
 .sw.white{background:#fff}
 .sw.none{background:#0c0c0c;border:1px dashed #999;color:#ccc}
 .card .th .sw{font-size:13px}
-#pvNext>.sw{font-size:10px}
-#pvNext>.sw.white{background:#fff}
-#pvNext>.sw.none{background:#0c0c0c}
 .spbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .spbtns .splbl{font-size:12px;color:#999;width:100%}
 .spbtns button{flex:1;min-width:96px}
@@ -310,17 +305,13 @@ body.home.dropping #home{outline:3px dashed #4a9;outline-offset:-10px}
   .right{padding:8px 12px}
   .right h2{margin:0 0 6px}
   .mainops{margin-bottom:8px;gap:8px}
-  .mainBtn{min-height:clamp(60px,9vh,110px);gap:4px;padding:6px}
-  .mainBtn .bl{font-size:clamp(18px,2.6vh,24px)}
-  .mainBtn .bk{font-size:16px;padding:2px 10px}
+  .mainBtn{min-height:clamp(56px,8vh,72px);gap:3px;padding:5px 6px}
+  .mainBtn .bl{font-size:clamp(18px,2.6vh,22px)}
+  .mainBtn .bk{font-size:15px;padding:1px 10px}
   #keys{margin-bottom:8px;padding:6px 8px}
-  #pvWrap{grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-bottom:8px}
-  #pvWrap .pvcol.main{max-width:calc(20vh*16/9)}
-  #pvWrap .pvcol.next{max-width:calc(10vh*16/9);justify-self:end;width:100%}
   .right h3{margin:2px 0 6px}
   .trio{margin-bottom:8px}
   .card{padding:6px}
-  .card .th{max-height:8vh}
   .card.cur .nm{font-size:18px}
   .card .nm{margin-top:4px}
   #black{padding:6px;font-size:16px}
@@ -331,6 +322,20 @@ body.home.dropping #home{outline:3px dashed #4a9;outline-offset:-10px}
   #audioWarn{margin-bottom:4px}
 }
 @media(min-width:901px) and (max-height:860px){#keys{display:none}}
+/* 画面（前・今・次）: 真ん中に大きなプレビュー（出力画面に映っている内容そのもの）、左右に前・次を小さく */
+.scr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);gap:10px;align-items:start;margin-bottom:12px}
+.scr .card.cur .pvbox{width:100%}
+.scr .card.prv .nm,.scr .card.nxt .nm{font-size:13px}
+@media(max-width:700px){
+  .scr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"cur cur" "prv nxt";gap:8px}
+  .scr .card.cur{grid-area:cur}.scr .card.prv{grid-area:prv}.scr .card.nxt{grid-area:nxt}
+}
+/* 狭い幅（スマホ等）: 本番操作ボタンは画面の下に固定し、下の内容が隠れないよう余白を取る */
+@media(max-width:900px){
+  .mainops{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0a0a0a;border-top:1px solid #555;z-index:60}
+  body:not(.home){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  body.live .right,body.live-out .right{animation:none}
+}
 @media(prefers-reduced-motion:reduce){
   *:not(.fadeLayer),*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   button:active:not(:disabled),button.pressed:not(:disabled){transform:none!important}
@@ -582,16 +587,17 @@ document.getElementById('app').innerHTML=`
   <div class="left">
     <section>
       <h2>画面キュー（画像・動画）</h2>
-      <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（音声は自動で音声キューへ）<button data-add>ファイルを追加</button></div>
+      <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（音声は自動で音声キューへ）<button data-add="s">ファイルを追加</button></div>
       <div class="spbtns"><span class="splbl">ファイルなしのキュー（何個でも追加可）:</span><button data-sp="black">＋ 黒画面</button><button data-sp="white">＋ 白画面</button><button data-sp="none">＋ 無表示</button></div>
       <div class="list" id="list-s"></div>
     </section>
     <section>
       <h2>音声キュー（音声のみ・画面には出ません）</h2>
-      <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（画像・動画は自動で画面キューへ）<button data-add>ファイルを追加</button></div>
+      <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（画像・動画は自動で画面キューへ）<button data-add="a">ファイルを追加</button></div>
       <div class="list" id="list-a"></div>
     </section>
     <input type="file" id="fileIn" multiple accept="video/*,image/*,audio/*" hidden>
+    <input type="file" id="fileInA" multiple accept="audio/*,video/*" hidden>
   </div>
   <section class="right">
     <h2>本番操作</h2>
@@ -604,15 +610,11 @@ document.getElementById('app').innerHTML=`
     <div id="keys">
       <div class="small"><b>ショートカット（本番モード・ステージ表示中のみ）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声停止</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
     </div>
-    <div id="pvWrap">
-      <div class="pvcol main"><div class="pvlbl">プレビュー（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div></div></div>
-      <div class="pvcol next"><div class="pvlbl">次のキュー</div><div class="pvbox" id="pvNext"></div></div>
-    </div>
     <div id="screenCtl">
-    <h3>画面キュー</h3>
-    <div class="trio">
+    <h3>画面（前・今・次）</h3>
+    <div class="scr">
       <div class="card prv"><div class="lbl">前の画像・動画</div><div class="th" id="prevTh"></div><div class="nm" id="prevName">—</div></div>
-      <div class="card cur"><div class="lbl">今の画面</div><div class="th" id="curTh"></div><div class="nm" id="curName">—</div></div>
+      <div class="card cur"><div class="lbl">今の画面（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div><div id="pvDark">暗転中</div></div><div class="nm" id="curName">—</div></div>
       <div class="card nxt"><div class="lbl">次の画像・動画</div><div class="th" id="nextTh"></div><div class="nm" id="nextName">—</div></div>
     </div>
     </div>
@@ -1080,7 +1082,7 @@ function pulse(el,cls='chg'){el.classList.remove(cls);void el.offsetWidth;el.cla
 function setTxt(id,t){const el=$(id);if(el.textContent!==t){el.textContent=t;pulse(el)}}
 async function renderCards(){
   const my=++cardTok,sc=cues();
-  const targets=[['prevTh',sc[idx-1],'（なし）'],['curTh',blackOn?null:sc[idx],blackOn?'暗転中':'—'],['nextTh',sc[idx+1],'（なし）'],['pvNext',sc[idx+1],'']];
+  const targets=[['prevTh',sc[idx-1],'（なし）'],['nextTh',sc[idx+1],'（なし）']];
   const els=await Promise.all(targets.map(t=>thumbEl(t[1])));
   if(my!==cardTok)return;
   targets.forEach((t,i)=>{
@@ -1110,6 +1112,7 @@ function updateNow(){
   renderCards();
   setTxt('aPrevName',aidx>0&&ac[aidx-1]?ac[aidx-1].name:'（なし）');
   $('black').classList.toggle('on',blackOn);
+  $('pvBox').classList.toggle('dark',blackOn); // 暗転中はプレビューにも「暗転中」と表示
   $('stB').classList.toggle('on',blackOn);
   $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
@@ -1182,12 +1185,14 @@ async function removeCue(k,i){
 }
 // ファイル追加: 音声→音声キュー、画像・動画→画面キュー（自動振り分け）。失敗したものは明示し、参照切れ・孤児を残さない。
 async function putFile(id,kind,f){await dbPut('files',{id,projectId:pid,kind,blob:f,name:f.name,added:Date.now()})}
-async function addFiles(files){
+// opt.audioQueue: 音声キューの「ファイルを追加」から。動画は映像を使わず音声だけを音声キューへ（元の動画ファイル名のまま。再生は音だけで、画面には出ない）
+async function addFiles(files,opt={}){
   if(live||!pid)return;
   const skipped=[],failed=[],added=[];
   for(const f of files){
-    const kind=kindOf(f);
+    let kind=kindOf(f);
     if(!kind){skipped.push(f.name);continue}
+    if(opt.audioQueue&&kind==='video')kind='audio';
     const id=uid();
     try{await putFile(id,kind,f)}catch(e){console.error('追加に失敗',f.name,e);failed.push(`${f.name}（${errMsg(e)}）`);continue}
     const cue={id:uid(),fileId:id,name:f.name.replace(/\.[^.]+$/,''),kind};
@@ -1386,7 +1391,12 @@ $('stage').addEventListener('contextmenu',e=>{e.preventDefault();prev()});
 $('stage').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;document.body.classList.add('stcur');stShowBtns();clearTimeout(window.__stc);window.__stc=setTimeout(()=>document.body.classList.remove('stcur'),2000)});
 
 /* ---- イベント ---- */
-document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>$('fileIn').click());
+// スマホ（タッチ端末）: 画面キューは image/* と video/* だけにして、OS標準のピッカー（iPhoneなら「写真ライブラリ」）へ誘導する。
+// パソコンは従来どおり（画像・動画・音声をまとめて選べて、自動で振り分け）。
+if(noLiveHere.matches)$('fileIn').accept='image/*,video/*';
+// 音声キューの「ファイルを追加」: 音声ファイルに加えて動画も選べる（動画は音声だけを使い、画面には出ない）
+$('fileInA').onchange=e=>{addFiles([...e.target.files],{audioQueue:true});e.target.value=''};
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>$(b.dataset.add==='a'?'fileInA':'fileIn').click());
 // 特殊キュー: 同じ種類を何度でも・いくつでも追加できる（個数制限なし）
 async function addSpecial(kind){
   if(live||!pid)return;
@@ -1534,7 +1544,7 @@ function renderHome(){
 function scrubDom(){
   pvR.stop();stageR.stop();
   ['list-s','list-a','pvLayer','stLayer'].forEach(id=>{$(id).innerHTML=''});
-  ['prevTh','curTh','nextTh','pvNext'].forEach(id=>{const e=$(id);e.innerHTML='';delete e.dataset.k});
+  ['prevTh','nextTh'].forEach(id=>{const e=$(id);e.innerHTML='';delete e.dataset.k});
   ['prevName','curName','nextName','aPrevName','aCurName','aNextName'].forEach(id=>{$(id).textContent='—'});
 }
 function toHomeScreen(quiet){
@@ -1571,6 +1581,23 @@ function downloadBlob(blob,name){
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
 }
+// 保存: パソコンの対応ブラウザ（File System Access API）では保存先・ファイル名を選ぶダイアログを出す。キャンセルは何も起きない扱い。
+// 対応していない環境（スマホ等）は従来どおりのダウンロード。
+async function saveBlob(blob,name){
+  if(!noLiveHere.matches&&typeof window.showSaveFilePicker==='function'){
+    let h;
+    try{h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'ショーケース提出ファイル（zip）',accept:{'application/zip':['.zip']}}]})}
+    catch(e){
+      if(e&&e.name==='AbortError')return; // キャンセル: 何も表示しない
+      console.warn('保存ダイアログを開けません。ダウンロードで保存します',e);
+      downloadBlob(blob,name);return;
+    }
+    try{const w=await h.createWritable();await w.write(blob);await w.close();toast('保存しました: '+(h.name||name),true)}
+    catch(e){console.error('保存に失敗',e);toast('保存できませんでした。\n理由: '+errMsg(e))}
+    return;
+  }
+  downloadBlob(blob,name);
+}
 const fmtSize=n=>n>=1048576?(n/1048576).toFixed(n>=104857600?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 async function exportProject(p){
   if(busyOp||!p||p.locked||p.broken)return;
@@ -1599,20 +1626,33 @@ async function exportProject(p){
   }
   b.done();busyOp=false;
   const name='ショーケース_'+safeFile(p.name)+'.zip';
+  // 「共有」はスマホ版（タッチ端末）でのみ表示する。パソコンでは「保存」だけ。
+  const touch=noLiveHere.matches;
   let shareFile=null;
-  try{const f=new File([blob],name,{type:'application/zip'});if(navigator.canShare&&navigator.canShare({files:[f]}))shareFile=f}catch(e){}
-  const extra=[{label:'💾 保存（ダウンロード）',keep:true,fn:()=>downloadBlob(blob,name)}];
+  if(touch){try{const f=new File([blob],name,{type:'application/zip'});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]})))shareFile=f}catch(e){}}
+  const extra=[{label:'💾 保存（ダウンロード）',keep:true,fn:()=>saveBlob(blob,name)}];
+  let sharing=false,shareToast=null;
   if(shareFile)extra.push({label:'📤 共有（LINEなど）',keep:true,fn:async()=>{
+    if(sharing)return; // 共有シートが開いている間の連打で重ならない
+    sharing=true;
     try{await navigator.share({files:[shareFile],title:name})}
-    catch(e){if(!e||e.name!=='AbortError')toast('共有できませんでした。「保存」を使ってください。\n理由: '+errMsg(e))}
+    catch(e){
+      if(!e||e.name!=='AbortError'){
+        if(shareToast)shareToast.remove(); // エラー表示は常に1つだけ
+        shareToast=toast('共有できませんでした。「保存」を使ってください。\n理由: '+errMsg(e));
+      }
+    }
+    finally{sharing=false}
   }});
   const big=blob.size>400*1048576;
   await dialog({
     title:'📤 書き出しできました',
     body:`<p style="word-break:break-all"><b>${esc(name)}</b><br>${fmtSize(blob.size)} ／ ファイル ${nfiles}件 ／ 画面キュー ${pr_cues}件 ／ 音声キュー ${pr_aud}件</p>`
       +(missing.length?`<div class="warn">実体のファイルが見つからないため、次のキューは含めていません:<br>・${missing.map(esc).join('<br>・')}</div>`:'')
-      +`<p style="font-size:13px;color:#bbb">提出するときは、このファイルをLINEなどで送ってください。受け取った側は、ホーム画面の「提出ファイルを取り込む」で開けます。</p>`
-      +`<p style="font-size:12px;color:#999">iPhone・iPadで「保存」できないときは「共有」から「ファイルに保存」やLINEを選んでください。${big?'<br>⚠ ファイルが大きいため、iPhoneでは保存・共有に失敗することがあります。その場合はパソコンから書き出してください。':''}</p>`,
+      +(touch
+        ?`<p style="font-size:13px;color:#bbb">提出するときは、このファイルをLINEなどで送ってください。受け取った側は、ホーム画面の「提出ファイルを取り込む」で開けます。</p>`
+          +`<p style="font-size:12px;color:#999">iPhone・iPadで「保存」できないときは「共有」から「ファイルに保存」やLINEを選んでください。${big?'<br>⚠ ファイルが大きいため、iPhoneでは保存・共有に失敗することがあります。その場合はパソコンから書き出してください。':''}</p>`
+        :`<p style="font-size:13px;color:#bbb">${typeof window.showSaveFilePicker==='function'?'「保存」で保存先とファイル名を選び、':'「保存」でダウンロードし、'}保存したファイルをLINEなどで送ってください。受け取った側は、ホーム画面の「提出ファイルを取り込む」で開けます。</p>`),
     okText:'',cancelText:'閉じる',extra
   });
 }
@@ -1702,7 +1742,7 @@ $('pkgIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.len
 /* ---- 本番モード ---- */
 // 次へ・前へ・暗転・音声再生/停止・終了ボタン、および各音声キューの▶は本番モード中も通常どおり使える。
 // .left 全体を inert にすると音声キューの▶へのクリックが背後の main に落ちて「次へ」になるため、▶以外だけを個別に inert にする
-const LIVE_INERT=['header','#screenCtl','.left>section:first-child','.left>section:last-child>h2','.left>section:last-child>.drop'];
+const LIVE_INERT=['header','.left>section:first-child','.left>section:last-child>h2','.left>section:last-child>.drop'];
 function liveLockItems(){ // 音声キュー一覧: ▶以外（並べ替え・名前・↑↓・削除）を編集不可にする
   document.querySelectorAll('#list-a .item').forEach(it=>{
     const jump=it.querySelector('.ops button');

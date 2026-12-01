@@ -9,7 +9,8 @@
     "test:e2e:pkg": "node tests/e2e-pkg.js",
     "test:e2e:audit": "node tests/e2e-audit.js",
     "test:e2e:layout": "node tests/e2e-layout.js",
-    "test:e2e": "npm run test:e2e:main && npm run test:e2e:pkg && npm run test:e2e:audit && npm run test:e2e:layout",
+    "test:e2e:controls": "node tests/e2e-controls.js",
+    "test:e2e": "npm run test:e2e:main && npm run test:e2e:pkg && npm run test:e2e:audit && npm run test:e2e:layout && npm run test:e2e:controls",
     "test": "node scripts/bump-sw.js --check && npm run test:unit && npm run test:e2e"
   }
 }
