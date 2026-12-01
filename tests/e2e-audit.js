@@ -400,7 +400,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       // 20: ローカル音声の失敗
       await page.evaluate(()=>{const op=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(this.tagName==='AUDIO')return Promise.reject(new DOMException('b','NotAllowedError'));return op.apply(this,arguments)}});
       await page.click('#stA');
-      check('20: ローカル音声が実際に始まらなかったら「再生中」表示を戻す（警告つき）',await H.waitText(page,'#audioWarn','/再生できませんでした/.test(t)',5000)&&!(await H.text(page,'#aCurLbl')).includes('再生中')&&await page.evaluate(()=>document.getElementById('stopA').disabled));
+      check('20: ローカル音声が実際に始まらなかったら「再生中」表示を戻す（警告つき）',await H.waitText(page,'#audioWarn','/再生できませんでした/.test(t)',5000)&&!(await H.text(page,'#aCurLbl')).includes('再生中')&&await page.evaluate(()=>document.getElementById('aPause').disabled&&document.getElementById('aResume').disabled));
       await page.keyboard.press('Escape');
       check('ページエラーが無い',st.errors.length===0,st.errors.join(' | '));
       await ctx.close();

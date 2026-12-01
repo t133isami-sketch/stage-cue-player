@@ -660,9 +660,9 @@ async function main(base){
     const back=times.some((t,i)=>i>0&&t<times[i-1]-0.05);
     check('9-B1: 7秒以上の再生中（ハートビート・再同期が何度も走る間）、動画が巻き戻らず頭から再生し直されない',!back&&times[times.length-1]>5,times.map(t=>t.toFixed(1)).join(','));
     check('9-B2: 同じ間、出力画面の動画は音ありで再生され続ける',await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted}));
-    // 9-C: 動画を停止 → 出力画面を閉じて開き直す → 暗転のまま／次へで同じ動画が再表示
-    await page.bringToFront();await page.click('#stopV');
-    check('9-C1: 動画を停止すると出力画面は暗転になる',await waitOut(pop,{dark:1}));
+    // 9-C: 暗転（B）で動画を止める → 出力画面を閉じて開き直す → 暗転のまま／次へで同じ動画が再表示
+    await page.bringToFront();await page.keyboard.press('b');
+    check('9-C1: 暗転（B）すると出力画面は暗転になる',await waitOut(pop,{dark:1}));
     await pop.close();
     await page.waitForFunction(()=>document.getElementById('status').textContent.includes('未接続'),null,{timeout:10000}).catch(()=>{});
     const [pop2]=await Promise.all([ctx.waitForEvent('page'),page.evaluate(()=>document.getElementById('openOut').click())]);

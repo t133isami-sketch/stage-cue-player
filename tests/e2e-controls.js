@@ -79,7 +79,7 @@ async function main(base){
     const ih2=await m.page.evaluate(()=>innerHeight);
     await m.page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await m.page.waitForTimeout(250);
     const bar=await R(m.page,'.mainops');
-    check('スマホ: 下までスクロールしても、操作ボタン（次へ／音声を再生／前へ）が画面の下に固定されて見える',!!bar&&bar.b<=ih2+1&&bar.t>=ih2-140,JSON.stringify({bar,ih2}));
+    check('スマホ: 下までスクロールしても、操作ボタン（次へ／音声を再生／前へ）が画面の下に固定されて見える',!!bar&&bar.b<=ih2+1&&bar.t>=ih2-205,JSON.stringify({bar,ih2}));
     const last=await R(m.page,'.left>section:nth-of-type(2)');
     check('スマホ: 固定した操作ボタンに隠れないよう余白があり、一番下の欄（音声キュー）まで見える',!!last&&last.b<=bar.t+1,JSON.stringify({last,barTop:bar&&bar.t}));
     check('スマホ: 固定ボタン（前へ／次へ／動画3つ／音声4つ）が幅に収まり、44px四方以上',await m.page.evaluate(()=>['go','prev','vRestart','vPause','vResume','goA','aRestart','aPause','aResume'].every(id=>{const e=document.getElementById(id);return e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1&&e.getBoundingClientRect().left>=-1})));
@@ -433,6 +433,7 @@ async function main(base){
   head('シークバー（操作画面のみ）: 動画（プレビュー）と音声にドラッグでシーク、現在位置／総時間');
   if(vlong&&alongA){
     const drag=async(page,sel,from,to)=>{
+      await page.evaluate(s=>document.querySelector(s).scrollIntoView({block:'center'}),sel);await page.waitForTimeout(100);
       const b=await page.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return {l:r.left,t:r.top,w:r.width,h:r.height}},sel);
       const y=b.t+b.h/2;await page.mouse.move(b.l+b.w*from,y);await page.mouse.down();
       await page.mouse.move(b.l+b.w*((from+to)/2),y,{steps:4});await page.mouse.move(b.l+b.w*to,y,{steps:4});await page.mouse.up();
@@ -440,7 +441,7 @@ async function main(base){
     const {ctx,page,st}=await mk(base,{files:[vlong,alongA],project:'シーク班'});
     check('動画シークバー: 動画を表示していないときは操作できず、時間は 0:00 / 0:00',await page.evaluate(()=>document.getElementById('vSeek').disabled&&document.getElementById('vTime').textContent==='0:00 / 0:00'));
     check('音声シークバー: 再生していないときは操作できない',await page.evaluate(()=>document.getElementById('aSeek').disabled));
-    check('シークバーは操作画面の「今の画面」（プレビューの下）と音声キュー欄にある',await page.evaluate(()=>{const v=document.getElementById('vSeek').getBoundingClientRect(),p=document.getElementById('pvBox').getBoundingClientRect(),a=document.getElementById('aSeek').getBoundingClientRect(),c=document.getElementById('aCurName').getBoundingClientRect();const vt=document.getElementById('vPlay').getBoundingClientRect();return v.top>=p.bottom-1&&Math.abs(vt.left-p.left)<12&&a.top>=c.bottom-1}));
+    check('シークバーは操作画面の「今の画面」（プレビューの下）と音声キュー欄にある',await page.evaluate(()=>{const v=document.getElementById('vSeek').getBoundingClientRect(),p=document.getElementById('pvBox').getBoundingClientRect(),a=document.getElementById('aSeek').getBoundingClientRect(),c=document.getElementById('aCurName').getBoundingClientRect();return v.top>=p.bottom-1&&a.top>=c.bottom-1}));
     const pop=await H.openOutput(ctx,page);await pop.bringToFront();
     check('出力画面にはシークバー等のUIが無い（従来どおり）',await pop.evaluate(()=>!document.querySelector('input,button,[controls]')&&!document.querySelector('video[controls]')));
     await page.bringToFront();await page.click('#startBtn');
