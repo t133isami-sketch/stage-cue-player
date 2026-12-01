@@ -481,11 +481,18 @@ if(IS_OUTPUT){
     if(d.fullscreenElement){if(d.exitFullscreen)d.exitFullscreen().catch(()=>{})}
     else if(d.documentElement.requestFullscreen)d.documentElement.requestFullscreen().catch(()=>{});
   }
-  document.addEventListener('dblclick',e=>{e.preventDefault();toggleFS()});
+  const DBL_MS=260;
+  document.addEventListener('dblclick',e=>{e.preventDefault();clearTimeout(clickT);clickT=null;toggleFS()});
   // スライドショー: 左クリック=次へ、右クリック=前へ（メニューなし）。ただしブロックされた再生の復旧に使ったクリックは「再開専用」で、次へは進めない。
   document.addEventListener('contextmenu',e=>{e.preventDefault();if(resumeBlocked())return;bc.postMessage({type:'prev'})});
   document.addEventListener('dragstart',e=>e.preventDefault());
-  document.addEventListener('click',e=>{if(e.detail>=2)return; /* ダブルクリック(全画面)の2回目は「次へ」にしない */ if(resumeBlocked())return;bc.postMessage({type:'next'})});
+  // シングルクリック=次へ。ダブルクリック(全画面の開始・終了)のときは「次へ」を送らないよう、少しだけ待って2回目が来なければ送る。
+  let clickT=null;
+  document.addEventListener('click',()=>{
+    if(clickT){clearTimeout(clickT);clickT=null;return} // 2回目のクリック: ダブルクリック扱い（次へは送らない）
+    if(resumeBlocked())return;
+    clickT=setTimeout(()=>{clickT=null;bc.postMessage({type:'next'})},DBL_MS);
+  });
   addEventListener('pagehide',()=>{try{bc.postMessage({type:'bye'})}catch(e){}});
   // カーソルは数秒無操作で自動的に隠す
   let curT=null;

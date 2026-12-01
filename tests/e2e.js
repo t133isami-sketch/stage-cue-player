@@ -64,7 +64,10 @@ async function regression(base){
   check('出力画面: ダブルクリックで全画面に入る',await popFS());
   await popup.mouse.dblclick(300,300);await popup.waitForTimeout(500);
   check('出力画面: もう一度ダブルクリックで全画面を終了',!(await popFS()));
-  check('出力画面: ダブルクリック2回でキューが進むのは各1つまで（計2以内）',await (async()=>{const names=await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value));const d=names.indexOf(await nameNow())-names.indexOf(n0);return d<=2&&d>=-names.length})());
+  await page.waitForTimeout(500);
+  check('出力画面: ダブルクリックではキューが進まない（全画面の開始・終了のみ）',(await nameNow())===n0,n0+' → '+await nameNow());
+  await popup.mouse.click(300,300);
+  check('出力画面: シングルクリックは従来どおり「次へ」',await page.waitForFunction(n=>document.getElementById('curName').textContent!==n,n0,{timeout:3000}).then(()=>true).catch(()=>false));
   await page.bringToFront();
   await page.keyboard.press('Home').catch(()=>{});
   await page.evaluate(()=>{const i=document.querySelectorAll('#list-s .item .ops button')[0];i&&i.click()}); // 先頭キューへジャンプして以降の流れを元の状態に戻す
