@@ -192,6 +192,7 @@ button:disabled{box-shadow:none;border-color:#555}
 #startBtn{border-color:#ff7777}
 #endBtn{box-shadow:0 3px 0 #500}
 #black{border-color:#e55;font-weight:700}
+#black.idle{border-color:#666;color:#bbb;font-weight:400}
 /* メイン操作: 次へ・音声を再生・前へ（文字の下にキー記号）。枠・影・立体感で「押せるボタン」と分かる見た目にし、押すと沈む（グラデーションは使わない） */
 .mainops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:#000;padding:2px 2px 8px}
 .mainBtn{--sh:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 6px;border-radius:10px;border:2px solid rgba(255,255,255,.55);
@@ -724,7 +725,7 @@ document.getElementById('app').innerHTML=`
 <ol>
 <li>「＋ 新しい班」で作成し、画像・動画（画面キュー）と音声（音声キュー）を追加して並べる</li>
 <li>「出力画面を開く」で投影用のウィンドウを開き、プロジェクターの画面へ動かして、ダブルクリックか <kbd>F</kbd> キーで全画面にする</li>
-<li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転、<kbd>Enter</kbd> で次の音声、<kbd>S</kbd> で音声停止、<kbd>Esc</kbd> で本番を終了</li>
+<li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転（Bでの暗転中は音声が自動で一時停止し、解除すると続きから再生します。最後のキューの後の暗転＝「終了（暗転中）」では、音声は止まりません）、<kbd>Enter</kbd> で次の音声、<kbd>S</kbd> で音声停止、<kbd>Esc</kbd> で本番を終了</li>
 </ol>
 <dl><dt>出力画面を開く</dt><dd>別ウィンドウ（投影用）を開きます。押すたびに新しいウィンドウが開き、どれも同じ表示になります。</dd>
 <dt>ステージ表示</dt><dd>いま見ている画面をそのまま全画面にして映します（ウィンドウを分けられないスマホ・1画面だけのとき用）。✕ で戻ります。</dd></dl>
@@ -1245,18 +1246,26 @@ async function renderList(k){
       }
     }else th.textContent='?';
     const inp=div.querySelector('input');inp.value=c.name;
+    let orig=c.name; // 編集前の名前（Esc・空にしたとき・保存失敗時に戻す）
     const [jump,up,down,del]=div.querySelectorAll('button');
     const at=()=>arr(k).indexOf(c);
     inp.onkeydown=e=>{ // 名前の編集: Enter で確定して入力欄から出る、Esc で元に戻して出る（フォーカスを残さない）
       if(e.isComposing||e.keyCode===229)return;
       if(e.key==='Enter'){e.preventDefault();inp.blur()}
-      else if(e.key==='Escape'){inp.value=c.name;inp.blur()}
+      else if(e.key==='Escape'){c.name=orig;inp.value=orig;updateNow();inp.blur()}
+    };
+    inp.oninput=()=>{ // 入力した直後に、前・今・次のプレビュー（画面キュー・音声キューとも）へ反映する（保存は確定時）
+      const v=inp.value.trim();
+      if(!v)return;
+      c.name=v;updateNow();
     };
     inp.onchange=async()=>{
       const v=inp.value.trim();
-      if(!v){inp.value=c.name;return} // 空にしたら旧名へ戻す
+      if(!v){c.name=orig;inp.value=orig;updateNow();return} // 空にしたら旧名へ戻す
       c.name=v;inp.value=v;
-      await saveProj();updateNow();
+      const ok=await saveProj();
+      if(ok)orig=v;
+      updateNow();
     };
     jump.onclick=()=>k==='a'?playAudio(at()):goTo(at());
     up.disabled=i===0;down.disabled=i===a.length-1;
@@ -1319,15 +1328,19 @@ function updateNow(){
   const sc=p.cues,ac=p.audioCues;
   const pc=prevCueOf(sc);
   setTxt('prevName',pc?pc.name:'（なし）');
+  // 暗転の種類: 開始前・本番終了後（まだ何も表示していない）／B暗転（音声は一時停止）／終了暗転（最後のキューの次へ。音声は止まらない）
+  const bmode=!blackOn?'':(idx<0?'idle':(endBlack?'end':'hold'));
   setTxt('curName',blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—'));
   setTxt('nextName',sc[idx+1]?sc[idx+1].name:'（なし）');
   renderCards();
   setTxt('aPrevName',aidx>0&&ac[aidx-1]?ac[aidx-1].name:'（なし）');
-  $('black').classList.toggle('on',blackOn);
+  $('black').classList.toggle('on',blackOn&&bmode!=='idle');
+  $('black').classList.toggle('idle',bmode==='idle');
   $('pvBox').classList.toggle('dark',blackOn); // 暗転中はプレビューにも「暗転中」と表示
+  {const t=bmode==='idle'?'まだ何も表示していません':bmode==='end'?'終了（暗転中）':'暗転中';if($('pvDark').textContent!==t)$('pvDark').textContent=t}
   $('pvBox').classList.toggle('none',!blackOn&&idx>=0&&!!sc[idx]&&sc[idx].kind==='none'&&!sc[idx].fileId); // 無表示のキュー: スクリーンには何も映さない（プレビューに小さく表示）
   $('stB').classList.toggle('on',blackOn);
-  $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
+  $('black').textContent=bmode==='idle'?'まだ何も表示していません':bmode==='end'?'終了（暗転中）(B で解除)':blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
   $('aCurLbl').textContent='今の音声'+(audioPlaying?(audioHeld?'（一時停止中）':'（再生中）'):'');
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
@@ -1413,6 +1426,23 @@ async function removeCue(k,i){
   await render();
 }
 // ファイル追加: 音声→音声キュー、画像・動画→画面キュー（自動振り分け）。失敗したものは明示し、参照切れ・孤児を残さない。
+// 追加時の検証: 画像は読み込めるか、動画・音声はメタデータ（長さ・形式）を読めるかで判定する。
+// 読み込めないファイルは追加しない（本番当日まで壊れていることに気づけないのを防ぐ）。判定に時間がかかり過ぎる（20秒）ときは、誤って弾かないよう通す。
+function probeMedia(f,kind){
+  return new Promise(res=>{
+    const url=URL.createObjectURL(f);let done=false,el;
+    const fin=ok=>{if(done)return;done=true;clearTimeout(tm);try{if(el){el.onload=el.onerror=el.onloadedmetadata=null;if(el.pause)el.pause();el.removeAttribute('src');if(el.load)el.load()}}catch(e){}URL.revokeObjectURL(url);res(ok)};
+    const tm=setTimeout(()=>fin(true),20000);
+    try{
+      if(kind==='image'){el=new Image();el.onload=()=>fin(true);el.onerror=()=>fin(false);el.src=url}
+      else{
+        el=document.createElement(kind==='video'?'video':'audio');el.preload='metadata';el.muted=true;
+        el.onloadedmetadata=()=>fin(isFinite(el.duration)||el.duration===Infinity);
+        el.onerror=()=>fin(false);el.src=url;
+      }
+    }catch(e){fin(false)}
+  });
+}
 async function putFile(id,kind,f){await dbPut('files',{id,projectId:pid,kind,blob:f,name:f.name,added:Date.now()})}
 // opt.audioQueue: 音声キューの「ファイルを追加」から。動画は映像を使わず音声だけを音声キューへ（元の動画ファイル名のまま。再生は音だけで、画面には出ない）
 async function addFiles(files,opt={}){
@@ -1422,7 +1452,9 @@ async function addFiles(files,opt={}){
   for(const f of files){
     let kind=kindOf(f);
     if(!kind){skipped.push(f.name);continue}
+    const probeKind=kind; // 検証は元のファイルの種類（動画は映像・音声の形式として）で行う
     if(opt.audioQueue&&kind==='video')kind='audio';
+    if(!(await probeMedia(f,probeKind))){failed.push(`${f.name}は読み込めませんでした（ファイルが壊れているか、対応していない形式です）`);continue}
     const id=uid();
     try{await putFile(id,kind,f)}catch(e){console.error('追加に失敗',f.name,e);failed.push(`${f.name}（${errMsg(e)}）`);continue}
     const cue={id:uid(),fileId:id,name:f.name.replace(/\.[^.]+$/,''),kind};
@@ -1439,7 +1471,7 @@ async function addFiles(files,opt={}){
   if(skipped.length||failed.length){
     const lines=[];
     if(added.length)lines.push(`追加できたファイル: ${added.length}件`);
-    if(failed.length)lines.push(`追加できなかったファイル（${failed.length}件）:\n・`+failed.join('\n・'));
+    if(failed.length)lines.push(`追加できなかったファイル（${failed.length}件）:\n・`+failed.join('\n・')+'\n\n読み込めないファイルは、本番で表示・再生できないため追加していません。別のファイルに差し替えるか、書き出し直したファイルを追加してください。');
     if(skipped.length)lines.push(`未対応のためスキップしたファイル:\n・`+skipped.join('\n・'));
     await infoDialog(failed.length?'一部のファイルを追加できませんでした':'未対応のファイルをスキップしました',lines.join('\n\n'));
   }
@@ -1459,22 +1491,27 @@ function send(m){
 function blackScreen(keep){blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});updateNow()}
 // 暗転: 画面を黒くし、音声も止める
 // 暗転（保持）: 画面を黒にし、止めた動画・音声の位置を覚える（解除で続きから）
-function holdBlack(){notePaused();blackOn=true;send(vPaused?{type:'black',keep:true}:{type:'black'});pauseAudio();updateNow()}
-function sendBlack(keep){blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});stopAudio()}
+function holdBlack(){endBlack=false;notePaused();blackOn=true;send(vPaused?{type:'black',keep:true}:{type:'black'});pauseAudio();updateNow()}
+function sendBlack(keep){endBlack=false;blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});stopAudio()}
 function goTo(i){
   const sc=cues();
   if(i<0||i>=sc.length)return;
   // 「動画を停止」「暗転（B）」で止めた動画を、そのまま同じキューとして再表示するときは、止めた位置から再開する
   const resume=!!(vPaused&&vPaused.idx===i&&sc[i].fileId&&vPaused.id===sc[i].fileId);
-  vPaused=null;
+  vPaused=null;endBlack=false;
   const wasBlack=blackOn;
   idx=i;blackOn=false;
   send(showMsg(sc[i],proj().fade,resume?{resume:true}:null));
   if(wasBlack)resumeAudio(); // 暗転で一時停止した音声は、画面が戻るときに続きから再生
   updateNow();
 }
+let endBlack=false; // 最後のキューの次へ進んだ「終了暗転」（音声は止めない）
 let vPaused=null; // {idx,id}: 止めた動画（再表示で位置を引き継ぐ）
-function notePaused(){const c=cues()[idx];vPaused=(!blackOn&&idx>=0&&c&&c.kind==='video'&&c.fileId)?{idx,id:c.fileId}:null}
+function notePaused(){
+  const c=cues()[idx];
+  vPaused=(!blackOn&&idx>=0&&c&&c.kind==='video'&&c.fileId)?{idx,id:c.fileId}:null;
+  if(vPaused){const v=pvVideo();if(v&&isFinite(v.duration)&&v.duration>0){vPaused.t=v.currentTime;vPaused.d=v.duration}} // 暗転中も時間表示・シークバーに止めた位置を出し続ける
+}
 // キー・画面クリックなどで操作が発動したとき、対応するボタンを一瞬「押された」見た目にする
 function flash(id){
   const el=$(id);if(!el||el.disabled)return;
@@ -1487,7 +1524,7 @@ function next(){
   if(!sc.length)return;
   if(blackOn&&idx>=0){goTo(idx);return} // 暗転中はまず暗転解除（同じキューを再表示）
   // 末尾の先の暗転は「画面を進める操作」なので、音声には触らない（音声は流れ続ける）。動画の位置だけ覚えて、解除で続きから
-  if(idx+1>=sc.length){ if(!blackOn&&idx===sc.length-1){notePaused();blackScreen(!!vPaused)} return }
+  if(idx+1>=sc.length){ if(!blackOn&&idx===sc.length-1){notePaused();endBlack=true;blackScreen(!!vPaused)} return }
   goTo(idx+1);
 }
 function prev(){
@@ -1495,7 +1532,7 @@ function prev(){
   const sc=cues();
   if(!sc.length)return;
   if(blackOn&&idx>=0){goTo(idx);return}
-  if(idx<=0){ if(idx===0){idx=-1;blackScreen()} return } // 1番目で「前へ」= 開始前（何も表示しない暗転）に戻る。音声は止めない
+  if(idx<=0){ if(idx===0){idx=-1;endBlack=false;blackScreen()} return } // 1番目で「前へ」= 開始前（何も表示しない暗転）に戻る。音声は止めない
   goTo(idx-1);
 }
 function toggleBlack(){
@@ -1646,7 +1683,12 @@ function seekTick(){
     if(!vDrag){vs.value=Math.round(v.currentTime/v.duration*1000);$('vTime').textContent=fmtT(v.currentTime)+' / '+fmtT(v.duration)}
     const want=stageOn||outConnected(); // 出力画面・ステージが鳴らしているときはプレビューをミュート（二重に鳴らさない）
     if(lastPvMute!==want){lastPvMute=want;v.muted=want}
-  }else if(!vDrag){vs.value=0;$('vTime').textContent='0:00 / 0:00'}
+  }else if(!vDrag){
+    // 暗転中（B・終了暗転）: 動画は一時的に外れているが、止めた位置は保持されている。表示はその位置のまま（0:00に戻って見せない。再開位置と一致）
+    const c=curVideoCue();
+    if(blackOn&&vPaused&&vPaused.d>0&&c&&vPaused.idx===idx&&vPaused.id===c.fileId){vs.value=Math.round(vPaused.t/vPaused.d*1000);$('vTime').textContent=fmtT(vPaused.t)+' / '+fmtT(vPaused.d)}
+    else{vs.value=0;$('vTime').textContent='0:00 / 0:00'}
+  }
   const as=$('aSeek');
   const t=lAudio?lAudio.currentTime:aProg.t,d=lAudio?lAudio.duration:aProg.d;
   const aok=audioPlaying&&isFinite(d)&&d>0;

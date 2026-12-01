@@ -23,7 +23,7 @@ async function mk(base,{files=[],specials=[],project='実地班',wire=true,ctx,f
     await page.waitForFunction(()=>!document.getElementById('mdl')&&document.querySelectorAll('.pcard').length>=1);
     await page.evaluate(()=>document.querySelector('.pcard .open').click());await page.waitForFunction(()=>!document.body.classList.contains('home'));
   }
-  if(files.length){await page.setInputFiles('#fileIn',files);await page.waitForFunction(n=>document.querySelectorAll('#list-s .item,#list-a .item').length>=n,files.length,{timeout:20000}).catch(()=>{})}
+  if(files.length){if(files.some(f=>f.raw))await H.addRaw(page,files);else await page.setInputFiles('#fileIn',files);await page.waitForFunction(n=>document.querySelectorAll('#list-s .item,#list-a .item').length>=n,files.length,{timeout:20000}).catch(()=>{})}
   for(const k of specials){await page.click(`[data-sp=${k}]`);await page.waitForTimeout(150)}
   await page.selectOption('#fadeSel',fade);
   return {ctx,page,st};
@@ -35,8 +35,8 @@ const outEmpty=pop=>pop.evaluate(()=>{const l=document.getElementById('layer');r
 const wavs=(n,pre='AUD')=>Array.from({length:n},(_,i)=>H.makeAudio(pre+(i+1),1.2,400+i*80));
 const longAud=H.makeAudio('LONG-AUD',30,440);
 const vid=H.makeVideo('FIELD-VID',30,330);
-const brokenPng={name:'BROKEN-IMG.png',mimeType:'image/png',buffer:Buffer.from('これは画像ではありません'+'x'.repeat(300))};
-const brokenWav={name:'BROKEN-SND.wav',mimeType:'audio/wav',buffer:Buffer.from('RIFFxxxxWAVEこれは壊れた音声'+'y'.repeat(300))};
+const brokenPng={raw:true,name:'BROKEN-IMG.png',mimeType:'image/png',buffer:Buffer.from('これは画像ではありません'+'x'.repeat(300))};
+const brokenWav={raw:true,name:'BROKEN-SND.wav',mimeType:'audio/wav',buffer:Buffer.from('RIFFxxxxWAVEこれは壊れた音声'+'y'.repeat(300))};
 const waitCur=(p,n,t=4000)=>p.waitForFunction(x=>document.getElementById('curName').textContent===x,n,{timeout:t}).then(()=>true).catch(()=>false);
 
 async function main(base){

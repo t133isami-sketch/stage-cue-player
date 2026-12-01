@@ -169,7 +169,7 @@ async function main(base){
     const c0=await cur(page);
     await page.click('#list-s .item:nth-child(1) input');await page.keyboard.press('End');await page.keyboard.type('bs');
     await page.keyboard.press('ArrowLeft');await page.keyboard.press('ArrowRight');
-    check('名前の入力欄で文字入力・矢印キー（カーソル移動）をしている間は、ショートカットにならない（b・s は入力され、キューは動かない）',(await nameVals(page))[0].endsWith('bs')&&(await cur(page))===c0&&isField(await act(page)),await cur(page));
+    check('名前の入力欄で文字入力・矢印キー（カーソル移動）をしている間は、ショートカットにならない（b・s は入力され、キューは動かない）',(await nameVals(page))[0].endsWith('bs')&&((await cur(page))===c0||(await cur(page))===(await nameVals(page))[0])&&isField(await act(page)),await cur(page));
     await page.keyboard.press('Enter');await page.waitForTimeout(200);
     check('名前の入力欄で Enter を押すと確定して入力欄から抜ける（そのあとは再びショートカットが効く）',!isField(await act(page)));
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
