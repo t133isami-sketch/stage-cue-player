@@ -238,6 +238,8 @@ body.home #app{min-height:100vh}
 #pvBox{border-color:#4a9}
 #pvDark{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#d8d8d8;font-weight:700;font-size:clamp(14px,2.2vw,22px);letter-spacing:.2em;background:rgba(0,0,0,.35);pointer-events:none}
 #pvBox.dark #pvDark{display:flex}
+#pvNone{position:absolute;left:8px;top:8px;display:none;font-size:12px;color:#9a9a9a;border:1px dashed #777;border-radius:4px;padding:1px 8px;background:rgba(0,0,0,.5);pointer-events:none}
+#pvBox.none #pvNone{display:block}
 #pvLayer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}
 #pvLayer>*{width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}
 /* 押された見た目（:active と同じ。キー・画面クリックで操作が発動したときにも一瞬付ける） */
@@ -626,11 +628,11 @@ document.getElementById('app').innerHTML=`
     <h2>本番操作</h2>
     <div id="outWarn" role="alert"></div>
     <div class="mainops">
-      <button id="go" class="mainBtn"><span class="bl">次へ</span><span class="bk">→</span></button>
+      <button id="prev" class="mainBtn"><span class="bl">前へ</span><span class="bk">←</span></button>
       <button id="goA" class="mainBtn"><span class="bl">音声を再生</span><span class="bk">Enter</span></button>
       <button id="stopA" class="mainBtn"><span class="bl">音声を停止</span><span class="bk">S</span></button>
       <button id="stopV" class="mainBtn"><span class="bl">動画を停止</span></button>
-      <button id="prev" class="mainBtn"><span class="bl">前へ</span><span class="bk">←</span></button>
+      <button id="go" class="mainBtn"><span class="bl">次へ</span><span class="bk">→</span></button>
     </div>
     <div id="keys">
       <div class="small"><b>ショートカット（本番モード・ステージ表示中のみ）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声停止</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
@@ -639,7 +641,7 @@ document.getElementById('app').innerHTML=`
     <h3>画面（前・今・次）</h3>
     <div class="scr">
       <div class="card prv"><div class="lbl">前の画像・動画</div><div class="th" id="prevTh"></div><div class="nm" id="prevName">—</div></div>
-      <div class="card cur"><div class="lbl">今の画面（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div><div id="pvDark">暗転中</div></div>
+      <div class="card cur"><div class="lbl">今の画面（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div><div id="pvDark">暗転中</div><div id="pvNone">無表示</div></div>
         <div class="seek" id="vSeekRow"><span class="tm" id="vTime">0:00 / 0:00</span><input type="range" id="vSeek" min="0" max="1000" value="0" step="1" disabled aria-label="動画の再生位置（ドラッグで移動）"></div>
         <div class="nm" id="curName">—</div></div>
       <div class="card nxt"><div class="lbl">次の画像・動画</div><div class="th" id="nextTh"></div><div class="nm" id="nextName">—</div></div>
@@ -1140,6 +1142,7 @@ function updateNow(){
   setTxt('aPrevName',aidx>0&&ac[aidx-1]?ac[aidx-1].name:'（なし）');
   $('black').classList.toggle('on',blackOn);
   $('pvBox').classList.toggle('dark',blackOn); // 暗転中はプレビューにも「暗転中」と表示
+  $('pvBox').classList.toggle('none',!blackOn&&idx>=0&&!!sc[idx]&&sc[idx].kind==='none'&&!sc[idx].fileId); // 無表示のキュー: スクリーンには何も映さない（プレビューに小さく表示）
   $('stB').classList.toggle('on',blackOn);
   $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;

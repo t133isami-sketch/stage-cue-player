@@ -82,7 +82,7 @@ async function main(base){
     check('スマホ: 下までスクロールしても、操作ボタン（次へ／音声を再生／前へ）が画面の下に固定されて見える',!!bar&&bar.b<=ih2+1&&bar.t>=ih2-140,JSON.stringify({bar,ih2}));
     const last=await R(m.page,'.left>section:nth-of-type(2)');
     check('スマホ: 固定した操作ボタンに隠れないよう余白があり、一番下の欄（音声キュー）まで見える',!!last&&last.b<=bar.t+1,JSON.stringify({last,barTop:bar&&bar.t}));
-    check('スマホ: 固定ボタン5つ（次へ／音声を再生／音声を停止／動画を停止／前へ）の文字が幅に収まる',await m.page.evaluate(()=>['go','goA','stopA','stopV','prev'].every(id=>{const e=document.getElementById(id);return e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1&&e.getBoundingClientRect().left>=-1})));
+    check('スマホ: 固定ボタン5つ（前へ／音声を再生／音声を停止／動画を停止／次へ）の文字が幅に収まる',await m.page.evaluate(()=>['go','goA','stopA','stopV','prev'].every(id=>{const e=document.getElementById(id);return e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1&&e.getBoundingClientRect().left>=-1})));
     await m.page.evaluate(()=>window.scrollTo(0,0));await m.page.waitForTimeout(200);
     const bar0=await R(m.page,'.mainops');
     check('スマホ: 先頭に戻っても同じ位置に固定されている',Math.abs(bar0.t-bar.t)<2);
@@ -347,8 +347,8 @@ async function main(base){
     const unmutedVid=pg=>pg.evaluate(()=>window.__els.some(e=>e.tagName==='VIDEO'&&e.isConnected&&!e.paused&&!e.muted&&e.currentTime>0.1));
     const {ctx,page,st}=await mk(base,{files:[FILES.png1,vlong,alongA],project:'動画音声班'});
     // ボタンの並び
-    const lay=await page.evaluate(()=>['go','goA','stopA','stopV','prev'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {id,l:r.left,r:r.right,t:r.top,b:r.bottom,inMain:!!document.getElementById(id).closest('.mainops')}}));
-    check('本番操作の並び: 次へ／音声を再生／音声を停止／動画を停止／前へ（再生系のすぐ横に停止ボタン）',lay.every((x,i)=>i===0||x.l>=lay[i-1].r-1)&&lay.every(x=>x.inMain&&Math.abs(x.t-lay[0].t)<3),JSON.stringify(lay));
+    const lay=await page.evaluate(()=>['prev','goA','stopA','stopV','go'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {id,l:r.left,r:r.right,t:r.top,b:r.bottom,inMain:!!document.getElementById(id).closest('.mainops')}}));
+    check('本番操作の並び（左から）: 前へ／音声を再生／音声を停止／動画を停止／次へ（再生系のすぐ横に停止ボタン）',lay.every((x,i)=>i===0||x.l>=lay[i-1].r-1)&&lay.every(x=>x.inMain&&Math.abs(x.t-lay[0].t)<3)&&lay.map(x=>x.id).join()==='prev,goA,stopA,stopV,go',JSON.stringify(lay));
     check('音声を停止ボタンは1つだけ（下部の重複は無い）。表示は「音声を停止」とSキー',await page.evaluate(()=>document.querySelectorAll('#stopA').length===1&&document.getElementById('stopA').textContent.includes('音声を停止')&&document.getElementById('stopA').textContent.includes('S')));
     check('動画を停止ボタンの表示',(await H.text(page,'#stopV')).includes('動画を停止'));
     check('何も再生していないとき、停止ボタン（音声・動画）は押せない',await page.evaluate(()=>document.getElementById('stopA').disabled&&document.getElementById('stopV').disabled));
