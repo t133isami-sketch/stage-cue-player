@@ -523,10 +523,12 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
       const black0=await page.evaluate(()=>document.getElementById('black').classList.contains('on'));
       await page.waitForFunction(()=>!document.querySelector('#aCurLbl').textContent.includes('再生中'),null,{timeout:10000});
-      check('32: 自然終了後に「音声を再生」ボタンが有効になる',await page.evaluate(()=>!document.getElementById('goA').disabled));
-      await page.click('#goA');
+      check('32: 最後の音声が自然終了したら「音声を再生」ボタンは無効（次の音声が無い。Enterも何も起きない）',await page.evaluate(()=>document.getElementById('goA').disabled));
+      await page.keyboard.press('Enter');await page.waitForTimeout(300);
+      check('32: 終了後のEnterで最後の音声は繰り返さない',!(await page.evaluate(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'))));
+      await page.click('#list-a .item .ops button:first-child');
       await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
-      check('32: 終了後に再生ボタンでもう一度再生できる',true);
+      check('32: 終了後は一覧の▶でもう一度再生できる',true);
       await page.waitForFunction(()=>!document.querySelector('#aCurLbl').textContent.includes('再生中'),null,{timeout:10000});
       await page.click('#list-a .item .ops button:first-child');
       await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
@@ -535,7 +537,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       // 実マウスクリック（el.click()ではなく座標クリック）で、▶の位置にある要素が▶自身であることも確認
       const hit=await page.evaluate(()=>{const b=document.querySelector('#list-a .item .ops button');const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b});
       check('32: 本番モード中も▶ボタンが最前面にあり、実クリックが▶に届く（main に遮られない）',hit);
-      const locked=await page.evaluate(()=>[...document.querySelectorAll('#list-a .item .ops button')].slice(1).every(b=>b.closest('[inert]'))&&!!document.querySelector('#list-s').closest('[inert]'));
+      const locked=await page.evaluate(()=>[...document.querySelectorAll('#list-a .item .ops button')].slice(1).every(b=>b.closest('[inert]'))&&[...document.querySelectorAll('#list-s .item .ops button')].every(b=>b.closest('[inert]'))&&[...document.querySelectorAll('[data-drop]')].every(d=>d.closest('[inert]')));
       check('32: 本番モード中、▶以外（↑↓削除・画面キュー一覧）は編集不可のまま',locked);
       await s.ctx.close();
     }
