@@ -505,7 +505,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       const s=await prep(base,'音声再生班',[af(short)]);
       const page=s.page;
       await page.click('#startBtn');
-      await page.evaluate(()=>document.querySelector('#list-a .item button').click());
+      await page.click('#list-a .item .ops button:first-child');
       await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
       const black0=await page.evaluate(()=>document.getElementById('black').classList.contains('on'));
       await page.waitForFunction(()=>!document.querySelector('#aCurLbl').textContent.includes('再生中'),null,{timeout:10000});
@@ -514,10 +514,15 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
       check('32: 終了後に再生ボタンでもう一度再生できる',true);
       await page.waitForFunction(()=>!document.querySelector('#aCurLbl').textContent.includes('再生中'),null,{timeout:10000});
-      await page.evaluate(()=>document.querySelector('#list-a .item button').click());
+      await page.click('#list-a .item .ops button:first-child');
       await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
       const black1=await page.evaluate(()=>document.getElementById('black').classList.contains('on'));
       check('32: 本番モード中の音声キュー▶は再生し、暗転状態を変えない',black0===black1,`${black0}->${black1}`);
+      // 実マウスクリック（el.click()ではなく座標クリック）で、▶の位置にある要素が▶自身であることも確認
+      const hit=await page.evaluate(()=>{const b=document.querySelector('#list-a .item .ops button');const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b});
+      check('32: 本番モード中も▶ボタンが最前面にあり、実クリックが▶に届く（main に遮られない）',hit);
+      const locked=await page.evaluate(()=>[...document.querySelectorAll('#list-a .item .ops button')].slice(1).every(b=>b.closest('[inert]'))&&!!document.querySelector('#list-s').closest('[inert]'));
+      check('32: 本番モード中、▶以外（↑↓削除・画面キュー一覧）は編集不可のまま',locked);
       await s.ctx.close();
     }
 

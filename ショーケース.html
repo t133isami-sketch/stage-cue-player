@@ -993,6 +993,7 @@ async function renderList(k){
   list.innerHTML='';
   if(!a.length){list.innerHTML='<div style="color:#666;padding:10px">'+(k==='a'?'音声キューがありません。':'画面キューがありません。')+'ファイルを追加してください。</div>'}
   items.forEach(d=>list.appendChild(d));
+  if(k==='a'&&live)liveLockItems();
   updateMarks();
 }
 async function thumbEl(cue){
@@ -1632,7 +1633,16 @@ $('impBtn').onclick=()=>$('pkgIn').click();
 $('pkgIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importFiles(fs)};
 
 /* ---- 本番モード ---- */
-const LIVE_INERT=['header','.left','#screenCtl']; // 次へ・前へ・暗転・音声再生/停止・終了ボタンは本番モード中も通常どおり使える
+// 次へ・前へ・暗転・音声再生/停止・終了ボタン、および各音声キューの▶は本番モード中も通常どおり使える。
+// .left 全体を inert にすると音声キューの▶へのクリックが背後の main に落ちて「次へ」になるため、▶以外だけを個別に inert にする
+const LIVE_INERT=['header','#screenCtl','.left>section:first-child','.left>section:last-child>h2','.left>section:last-child>.drop'];
+function liveLockItems(){ // 音声キュー一覧: ▶以外（並べ替え・名前・↑↓・削除）を編集不可にする
+  document.querySelectorAll('#list-a .item').forEach(it=>{
+    const jump=it.querySelector('.ops button');
+    [...it.children].forEach(ch=>{if(!ch.classList.contains('ops')){if(live)ch.setAttribute('inert','');else ch.removeAttribute('inert')}});
+    it.querySelectorAll('.ops button').forEach(b=>{if(b!==jump){if(live)b.setAttribute('inert','');else b.removeAttribute('inert')}});
+  });
+}
 function setLive(on){
   if(on===live)return;
   if(!on)flash('endBtn');
@@ -1641,7 +1651,8 @@ function setLive(on){
   if(!on){document.body.classList.add('live-out');clearTimeout(window.__lo);window.__lo=setTimeout(()=>document.body.classList.remove('live-out'),220)}
   else{clearTimeout(window.__lo);document.body.classList.remove('live-out')}
   document.title=on?'【本番中】ショーケース':'ショーケース';
-  LIVE_INERT.forEach(sel=>{const el=document.querySelector(sel);if(on)el.setAttribute('inert','');else el.removeAttribute('inert')});
+  LIVE_INERT.forEach(sel=>{const el=document.querySelector(sel);if(!el)return;if(on)el.setAttribute('inert','');else el.removeAttribute('inert')});
+  liveLockItems();
   if(on&&document.activeElement)document.activeElement.blur();
   updateNow();
   if(!on&&pendingReload)onRemoteChange();
