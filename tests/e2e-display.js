@@ -357,11 +357,11 @@ async function main(base){
   }
   if(want(5)){
   /* ---------------------------------------------------------------- 5. 表示サイズ */
-  head('5. 表示サイズ（1920×1080／1280×720／1024×768）× メディア');
+  head('5. 表示サイズ（1920×1080／1366×768／1280×720／1024×768）× メディア');
   {
     const {ctx,page,st}=await mk(base,[F.imgL,F.imgP,F.imgS,F.vidL,F.vidP].filter(Boolean),{fade:0});
     const pop=await H.openOutput(ctx,page);await pop.bringToFront();
-    const sizes=[[1920,1080],[1280,720],[1024,768]];
+    const sizes=[[1920,1080],[1366,768],[1280,720],[1024,768]];
     let n=0;
     for(const [W,Hh] of sizes){
       await setView(pop,W,Hh);
