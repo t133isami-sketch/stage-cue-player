@@ -232,7 +232,7 @@ async function main(base){
     await page.waitForFunction(()=>!document.body.classList.contains('live'),null,{timeout:4000});
     await page.waitForTimeout(500);
     let st=await page.evaluate(()=>({prev:document.getElementById('prevName').textContent,cur:document.getElementById('curName').textContent,black:document.getElementById('black').classList.contains('on')}));
-    check('暗転のまま終了: 前のキューの名前が残らない（開始前の状態）',st.prev==='（なし）'&&st.cur==='（暗転）',JSON.stringify(st));
+    check('暗転のまま終了: 前のキューの名前が残らない（開始前の状態）',st.prev==='（なし）'&&st.cur==='—',JSON.stringify(st));
     await page.keyboard.press('b');await page.waitForTimeout(500);
     const o1=await outState(pop);
     check('終了後に B を押しても、古い最後のキューが出力画面に戻らない（出力は黒のまま）',o1.n===0||o1.op===0,JSON.stringify(o1));

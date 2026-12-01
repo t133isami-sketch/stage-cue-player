@@ -200,7 +200,7 @@ async function main(base){
     const {ctx,page,st}=await mk(base,[F.imgL,F.imgP,F.imgS],{fade:0});
     const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();
     await page.bringToFront();await page.click('#startBtn');
-    check('2-0: 本番モードに入ると出力画面は暗転のまま（開始前）',await waitOut(pop,{dark:1})&&(await cur(page))==='（暗転）');
+    check('2-0: 本番モードに入ると出力画面は暗転のまま（開始前）',await waitOut(pop,{dark:1})&&(await cur(page))==='—');
     // フェードの様子は、出力画面の #layer に設定される opacity と transition の変化（スタイル属性の変更）を記録して調べる。
     // （裏のウィンドウはタイマーが間引かれるため、不透明度を一定間隔で測る方法は使えない）
     const sampler=()=>pop.evaluate(()=>{
@@ -238,7 +238,7 @@ async function main(base){
       const p2=await waitOut(pop,{img:800},T);
       check(`2-${f}-i: ${tag} 「前へ」で 3→2→1`,p1&&p2);
       await ctlKey(page,'ArrowLeft');
-      check(`2-${f}-j: ${tag} 1番目から「前へ」で開始前（暗転）へ戻る`,await waitOut(pop,{dark:1},T)&&(await cur(page))==='（暗転）');
+      check(`2-${f}-j: ${tag} 1番目から「前へ」で開始前（暗転）へ戻る`,await waitOut(pop,{dark:1},T)&&(await cur(page))==='—');
     }
     errs(st,'2-z: ページエラー・コンソールエラーが無い');
     await ctx.close();
@@ -300,7 +300,7 @@ async function main(base){
     await ctlKey(D.page,'ArrowRight');
     check('3-15: 出力画面なし: 末尾を過ぎると暗転になる',(await cur(D.page))==='（暗転）'&&await D.page.waitForFunction(()=>!document.querySelector('#pvLayer img,#pvLayer video'),null,{timeout:3000}).then(()=>true).catch(()=>false));
     await ctlKey(D.page,'ArrowLeft');await ctlKey(D.page,'ArrowLeft');await ctlKey(D.page,'ArrowLeft');await ctlKey(D.page,'ArrowLeft');
-    check('3-16: 出力画面なし: 「前へ」を重ねると1番目から開始前（暗転）へ戻る',(await cur(D.page))==='（暗転）'&&await D.page.waitForFunction(()=>!document.querySelector('#pvLayer img'),null,{timeout:3000}).then(()=>true).catch(()=>false));
+    check('3-16: 出力画面なし: 「前へ」を重ねると1番目から開始前（暗転）へ戻る',(await cur(D.page))==='—'&&await D.page.waitForFunction(()=>!document.querySelector('#pvLayer img'),null,{timeout:3000}).then(()=>true).catch(()=>false));
     if(hasAud){
       await D.page.click('#goA');
       check('3-17: 出力画面なし: 音声キューは操作画面側で再生される',await D.page.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.1),null,{timeout:8000}).then(()=>true).catch(()=>false));
@@ -347,7 +347,7 @@ async function main(base){
     await pop.mouse.click(300,300,{button:'right'});
     check('4-13: 全画面のまま右クリックで前へ（暗転解除）',await waitOut(pop,{img:600})&&await isFS(pop));
     await pop.keyboard.press('ArrowLeft');await pop.keyboard.press('ArrowLeft');await pop.keyboard.press('ArrowLeft');
-    check('4-14: 全画面のまま←キーで1番目から開始前（暗転）へ戻る',await waitOut(pop,{dark:1})&&await isFS(pop)&&(await cur(page))==='（暗転）');
+    check('4-14: 全画面のまま←キーで1番目から開始前（暗転）へ戻る',await waitOut(pop,{dark:1})&&await isFS(pop)&&(await cur(page))==='—');
     await pop.keyboard.press('f');await pop.waitForTimeout(400);
     check('4-15: 全画面を終了できる',!(await isFS(pop)));
     errs(st,'4-16: ページエラー・コンソールエラーが無い');
@@ -526,7 +526,7 @@ async function main(base){
     check('7-9b: 連打後の出力画面の表示が、操作画面の現在キューと一致する',expName==='（暗転）'?sA.n===0&&sA.op===0:expName==='白画面'?sA.bg==='rgb(255, 255, 255)':sA.w===wOf(expName),JSON.stringify(sA));
     await ctlKey(page,'ArrowLeft');await ctlKey(page,'ArrowLeft');await ctlKey(page,'ArrowLeft');await ctlKey(page,'ArrowLeft');await ctlKey(page,'ArrowLeft');await ctlKey(page,'ArrowLeft');await ctlKey(page,'ArrowLeft');
     await pop.waitForTimeout(600);
-    check('7-10: ←キーの連打で開始前（暗転）まで戻れる（1番目より前へは行かない）',(await cur(page))==='（暗転）'&&await waitOut(pop,{dark:1}));
+    check('7-10: ←キーの連打で開始前（暗転）まで戻れる（1番目より前へは行かない）',(await cur(page))==='—'&&await waitOut(pop,{dark:1}));
     await ctlKey(page,'ArrowRight');
     check('7-11: 開始前から→で1番目が出る',await waitOut(pop,{img:800}));
     // 出力画面の早い連続クリック: 表示と操作画面の状態が食い違わない
@@ -555,7 +555,7 @@ async function main(base){
     check('7-16: 本番中にEscで本番モードを終了できる',await page.waitForFunction(()=>!document.body.classList.contains('live'),null,{timeout:4000}).then(()=>true).catch(()=>false));
     check('7-17: 本番終了後は出力画面が暗転し、音声も止まる（映像が出たまま残らない）',await waitOut(pop,{dark:1},4000));
     await pop.bringToFront();await pop.keyboard.press('ArrowRight');await pop.waitForTimeout(500);
-    check('7-18: 本番終了後は出力画面のキー・クリックでキューが進まない（暗転のまま）',(await cur(page))==='（暗転）'&&await waitOut(pop,{dark:1},2000));
+    check('7-18: 本番終了後は出力画面のキー・クリックでキューが進まない（暗転のまま）',(await cur(page))==='—'&&await waitOut(pop,{dark:1},2000));
     await page.bringToFront();await H.goHome(page);
     check('7-19: ホームへ戻ると出力画面は暗転する（映像・画像が残らない）',await waitOut(pop,{dark:1})&&await centerIs(pop,BLK));
     await H.openProject(page,st,'表示検証班');
@@ -583,7 +583,7 @@ async function main(base){
     check('8-3: 本番中に操作画面を再読み込みするとホームに戻り、出力画面は暗転する',await page.evaluate(()=>document.body.classList.contains('home'))&&await waitOut(pop,{dark:1},12000));
     check('8-4: 再読み込みの後、出力画面が「接続中」に戻る',await H.waitText(page,'#status','t.includes("接続中")',12000));
     await H.openProject(page,st,'表示検証班');
-    check('8-5: 再読み込み後は本番モードが解除されている（暗転・開始前の状態）',!(await page.evaluate(()=>document.body.classList.contains('live')))&&(await cur(page))==='（暗転）');
+    check('8-5: 再読み込み後は本番モードが解除されている（暗転・開始前の状態）',!(await page.evaluate(()=>document.body.classList.contains('live')))&&(await cur(page))==='—');
     await page.click('#startBtn');await ctlKey(page,'ArrowRight');
     check('8-6: 再読み込み後に本番を始め直すと、同じ出力画面に1番目が出る',await waitOut(pop,{img:800}));
     const c=await H.itemCount(page,'s');

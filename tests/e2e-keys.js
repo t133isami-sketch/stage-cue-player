@@ -102,7 +102,7 @@ async function main(base){
     await page.keyboard.press('End');await page.keyboard.type('bsB');
     check('キュー名の入力欄では、文字（b・s・B）を普通に入力できる（編集は妨げない）',(await nameVals(page))[0].endsWith('bsB'));
     await page.keyboard.press('ArrowLeft');await page.keyboard.press('ArrowLeft');
-    check('入力欄の編集中は、矢印キーはカーソル移動（ショートカットで「前へ」にならない）',(await H.text(page,'#curName'))==='（暗転）'&&isField(await act(page)));
+    check('入力欄の編集中は、矢印キーはカーソル移動（ショートカットで「前へ」にならない）',(await H.text(page,'#curName'))==='—'&&isField(await act(page)));
     await page.keyboard.press('Enter');await page.waitForTimeout(400);
     check('入力欄で Enter を押すと、名前が確定して入力欄から抜ける（フォーカスが残らない）',!isField(await act(page)));
     check('Enter で確定した名前が保存されている',(await H.dumpDB(page)).projects[0].cues[0].name===names[0]+'bsB');

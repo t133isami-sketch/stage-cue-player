@@ -107,7 +107,7 @@ async function main(base){
     check('スタートしても位置はリセットされない（1番目の動画が表示されたまま）',(await cur(page))===names[0],await cur(page));
     await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.body.classList.contains('live'));
     await page.waitForTimeout(500);
-    check('本番を終了すると位置は開始前に戻り、出力は暗転',(await H.text(page,'#curName'))==='（暗転）'&&await pop.evaluate(()=>!document.querySelector('#layer video')));
+    check('本番を終了すると位置は開始前に戻り、出力は暗転',(await H.text(page,'#curName'))==='—'&&await pop.evaluate(()=>!document.querySelector('#layer video')));
     await page.click('#startBtn');await page.keyboard.press('ArrowRight');
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000}).catch(()=>{});
     const o2=await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v?{t:v.currentTime}:null});

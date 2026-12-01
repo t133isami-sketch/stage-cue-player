@@ -463,7 +463,7 @@ async function main(base){
     check('シーク後も動画は再生を続ける',await page.evaluate(()=>!document.querySelector('#pvLayer video').paused));
     // シーク後のキーボードショートカットが効く（スライダーにフォーカスが残らない）
     await page.keyboard.press('ArrowLeft');
-    check('シークバーを操作した直後でも、←キーで前のキューへ（ショートカットが効く）',await H.waitText(page,'#curName','t==="（暗転）"',4000));
+    check('シークバーを操作した直後でも、←キーで前のキューへ（ショートカットが効く）',await H.waitText(page,'#curName','t==="—"',4000));
     await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('#pvLayer video'),null,{timeout:8000});
     // 音声
     await page.keyboard.press('Enter');

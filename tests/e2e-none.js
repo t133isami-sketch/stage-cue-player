@@ -60,7 +60,7 @@ async function main(base){
       check(`${tag}: ←キーで ${i+1}番目（${SEQ[i]}）に止まる（飛ばさない）`,s.cur===SEQ[i]&&s.marks===i&&o&&expectOut(SEQ[i],so),JSON.stringify({s,so}));
     }
     await page.keyboard.press('ArrowLeft');
-    check(`${tag}: 1番目から←で開始前（暗転）へ戻る`,(await state(page)).cur==='（暗転）'&&await settle(pop,'（暗転）'));
+    check(`${tag}: 1番目から←で開始前（暗転）へ戻る`,(await state(page)).cur==='—'&&await settle(pop,'（暗転）'));
     // ボタン・出力画面の操作でも同じ
     await page.click('#go');await page.click('#go');
     check(`${tag}: 「次へ」ボタンで 1→2（無表示）に止まる`,(await state(page)).cur==='無表示'&&await settle(pop,'無表示'));
