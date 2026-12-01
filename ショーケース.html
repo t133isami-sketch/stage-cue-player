@@ -35,7 +35,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;p
 .right{position:sticky;top:10px;min-width:0;max-height:calc(100vh - 20px);overflow-x:hidden;overflow-y:auto}
 h3{font-size:13px;color:#aaa;margin:4px 0 8px}
 .sep{border:0;border-top:1px solid #333;margin:14px 0}
-#stopA{background:#4a2a10;border-color:#c73;font-size:16px;padding:10px}
 #audioWarn{color:#fb4;font-size:12px;margin-bottom:8px;min-height:1em}
 section{border:1px solid #333;border-radius:6px;padding:12px;display:flex;flex-direction:column;min-height:0}
 section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
@@ -147,11 +146,11 @@ body.stage.stcur #stage{cursor:default}
   .card .nm{font-size:12px}.card.cur .nm{font-size:15px}.card.nxt .nm{font-size:13px}
   .card .lbl{font-size:10px}.card.cur .lbl{font-size:12px}
   .trio.aud .nm{font-size:13px}.trio.aud .card.cur .nm{font-size:16px}
-  #stopA,#black{min-height:52px}
+  #black{min-height:52px}
   .mainops{gap:6px}
   .mainBtn{min-height:56px;padding:6px 2px}
-  .mainBtn .bl{font-size:17px}
-  .mainBtn .bk{font-size:15px}
+  .mainBtn .bl{font-size:12px}
+  .mainBtn .bk{font-size:12px}
   #keys .big span{font-size:18px}
   #liveBar{flex-wrap:wrap;padding:8px 12px;gap:8px}
 }
@@ -190,12 +189,11 @@ button:disabled{box-shadow:none;border-color:#555}
 #startBtn{border-color:#ff7777}
 #endBtn{box-shadow:0 3px 0 #500}
 #black{border-color:#e55;font-weight:700}
-#stopA{border-color:#e69a50}
 /* メイン操作: 次へ・音声を再生・前へ（文字の下にキー記号）。枠・影・立体感で「押せるボタン」と分かる見た目にし、押すと沈む（グラデーションは使わない） */
-.mainops{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:#000;padding:2px 2px 8px}
+.mainops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:#000;padding:2px 2px 8px}
 .mainBtn{--sh:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 6px;border-radius:10px;border:2px solid rgba(255,255,255,.55);
   box-shadow:0 5px 0 var(--sh),0 7px 6px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.28);transform:translateY(0);cursor:pointer}
-.mainBtn .bl{font-size:21px;font-weight:700;line-height:1.15}
+.mainBtn .bl{font-size:clamp(14px,1.5vw,21px);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 .mainBtn .bk{font-size:16px;font-weight:700;line-height:1;min-width:44px;text-align:center;padding:2px 12px;border:1px solid rgba(255,255,255,.6);border-bottom-width:3px;border-radius:6px;background:rgba(0,0,0,.3)}
 .mainBtn:hover:not(:disabled){filter:brightness(1.18)}
 .mainBtn:active:not(:disabled),.mainBtn.pressed:not(:disabled){transform:translateY(5px);filter:none;box-shadow:0 0 0 var(--sh),0 1px 2px rgba(0,0,0,.7),inset 0 3px 6px rgba(0,0,0,.45)}
@@ -203,6 +201,16 @@ button:disabled{box-shadow:none;border-color:#555}
 #go{--sh:#053d29;background:#0b6b46;border-color:#7ae0b4}#go:hover{background:#0b6b46}
 #goA{--sh:#12305c;background:#1f4a86;border-color:#8fc0ff}#goA:hover{background:#1f4a86}
 #prev{--sh:#1d1d1d;background:#4a4a4a;border-color:#d0d0d0}#prev:hover{background:#4a4a4a}
+#stopA{--sh:#2c1707;background:#7a3d12;border-color:#f0a060}#stopA:hover{background:#7a3d12}
+#stopV{--sh:#3a0d0d;background:#8a1f1f;border-color:#ff9a9a}#stopV:hover{background:#8a1f1f}
+.mainBtn:disabled{opacity:.38;cursor:default}
+/* シークバー（操作画面だけ。出力画面には付けない） */
+.seek{display:flex;align-items:center;gap:8px;margin-top:6px}
+.seek .tm{font-size:12px;color:#bbb;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:5.6em}
+.seek input[type=range]{flex:1;min-width:0;min-height:28px;padding:0;margin:0;accent-color:#4a9;background:transparent;border:0;cursor:pointer}
+.seek input[type=range]:disabled{opacity:.35;cursor:default}
+#aSeekRow{margin-top:8px}
+#aSeekRow input[type=range]{accent-color:#6af}
 @media(hover:none){.mainBtn .bk{display:none}}
 /* ホーム画面 */
 #home{display:none;min-height:100%;padding:28px 20px 48px}
@@ -225,7 +233,7 @@ body.home #app{min-height:100vh}
 .pnew:hover{background:#222}
 #homeEmpty{color:#999;margin:0 0 16px}
 @media(max-width:700px){#home{padding:18px 14px 40px}#home h1{font-size:24px}#pgrid{grid-template-columns:1fr}.pnew{min-height:90px}}
-@media(max-width:700px){.mainops{gap:6px}.mainBtn{min-height:56px;padding:6px 2px}.mainBtn .bl{font-size:17px}.mainBtn .bk{font-size:15px;min-width:36px;padding:2px 8px}}
+@media(max-width:700px){.mainops{gap:4px}.mainBtn{min-height:56px;padding:6px 2px}.mainBtn .bl{font-size:12px}.mainBtn .bk{font-size:12px;min-width:30px;padding:2px 4px}}
 .pvbox{position:relative;aspect-ratio:16/9;background:#000;border:1px solid #666;border-radius:4px;overflow:hidden}
 #pvBox{border-color:#4a9}
 #pvDark{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#d8d8d8;font-weight:700;font-size:clamp(14px,2.2vw,22px);letter-spacing:.2em;background:rgba(0,0,0,.35);pointer-events:none}
@@ -282,6 +290,13 @@ button.pressed:not(:disabled){transform:scale(.94);filter:brightness(1.4);box-sh
 #homeErr{border:1px solid #c33;background:#2a0d0d;color:#ffd0d0;border-radius:8px;padding:12px;margin:0 0 16px;line-height:1.6}
 #homeErr[hidden]{display:none}
 body.home.dropping #home{outline:3px dashed #4a9;outline-offset:-10px}
+/* ドラッグ中: ウィンドウ全体に「ここで離すと追加されます」を表示 */
+#dropOv{display:none;position:fixed;inset:0;z-index:2147483000;pointer-events:none;border:6px dashed #4a9;background:rgba(10,40,30,.72);align-items:center;justify-content:center;text-align:center}
+#dropOv .msg{font-size:clamp(22px,4vw,40px);font-weight:700;color:#bff5dc;padding:20px}
+#dropOv .msg small{display:block;margin-top:10px;font-size:clamp(13px,1.6vw,18px);font-weight:400;color:#9fd9c0}
+#dropOv.lock{border-color:#e55;background:rgba(60,10,10,.78)}
+#dropOv.lock .msg{color:#ffb3b3}
+body.dragfile #dropOv{display:flex}
 /* ===== レイアウト: 横にはみ出さない・枠内スクロールを作らない ===== */
 /* PC（2カラム）: 左のキュー欄が狭いときは、操作ボタンを次の行へ折り返す（名前欄が潰れない） */
 @media(min-width:701px) and (hover:hover){
@@ -303,10 +318,12 @@ body.home.dropping #home{outline:3px dashed #4a9;outline-offset:-10px}
 /* PC（2カラム）: 本番操作を、ウィンドウの高さに合わせてコンパクトにして、スクロールなしで収める */
 @media(min-width:901px){
   .right{padding:8px 12px}
-  .right h2{margin:0 0 6px}
+  .right>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0} /* 見出しは読み上げ用に残し、見た目は省略して縦の場所を節約 */
+  #liveBar{padding:6px 14px}
+  #liveBar button{padding:5px 18px}
   .mainops{margin-bottom:8px;gap:8px}
   .mainBtn{min-height:clamp(56px,8vh,72px);gap:3px;padding:5px 6px}
-  .mainBtn .bl{font-size:clamp(18px,2.6vh,22px)}
+  .mainBtn .bl{font-size:clamp(14px,1.5vw,20px)}
   .mainBtn .bk{font-size:15px;padding:1px 10px}
   #keys{margin-bottom:8px;padding:6px 8px}
   .right h3{margin:2px 0 6px}
@@ -315,7 +332,6 @@ body.home.dropping #home{outline:3px dashed #4a9;outline-offset:-10px}
   .card.cur .nm{font-size:18px}
   .card .nm{margin-top:4px}
   #black{padding:6px;font-size:16px}
-  #stopA{padding:6px;font-size:15px}
   .sep{margin:6px 0}
   .trio.aud .card{padding:6px 8px}
   .row{margin-bottom:8px}
@@ -498,6 +514,10 @@ if(IS_OUTPUT){
     aURL=URL.createObjectURL(rec.blob);
     const a=new Audio(aURL);aEl=a;
     a.onended=()=>bc.postMessage({type:'audioEnded'});
+    // 再生位置を操作画面へ知らせる（操作画面のシークバー用。出力画面には何も表示しない）
+    let lastP=0;
+    const prog=()=>{if(aEl!==a)return;const n=performance.now();if(n-lastP<200)return;lastP=n;bc.postMessage({type:'aprog',t:a.currentTime,d:a.duration})};
+    a.ontimeupdate=prog;a.onloadedmetadata=()=>{lastP=0;prog()};
     a.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(()=>{aPending=true;bc.postMessage({type:'audioBlocked'})});
   }
   // ブロックされた動画・音声の再生を再開する。何かを再開しようとしたら true（そのクリック・操作は「再開専用」）
@@ -519,6 +539,8 @@ if(IS_OUTPUT){
     if(m.type==='show'||m.type==='black')show(m);
     else if(m.type==='audio')playAudio(m.fileId);
     else if(m.type==='audioStop')stopAudio();
+    else if(m.type==='aseek'){if(aEl&&isFinite(aEl.duration))aEl.currentTime=Math.max(0,Math.min(m.t,aEl.duration))}
+    else if(m.type==='vseek'){const v=layer.querySelector('video');if(v&&isFinite(v.duration))v.currentTime=Math.max(0,Math.min(m.t,v.duration))}
     else if(m.type==='ping')dbReady.then(()=>bc.postMessage({type:'pong'}));
     else if(m.type==='hb')bc.postMessage({type:'hbAck',shown:shownKey});
   };
@@ -582,6 +604,7 @@ document.getElementById('app').innerHTML=`
   <span id="status">出力画面: 未接続</span>
 </header>
 <div id="liveFrame"></div>
+<div id="dropOv" aria-hidden="true"><div class="msg"></div></div>
 <div id="liveBar"><span>● 本番モード中</span><span class="tip">左クリック = 次へ ／ 右クリック = 前へ（タッチ: 画面の右側タップ = 次へ ／ 左側 = 前へ）／ 編集はできません（次へ・前へ・暗転・音声・終了ボタンは操作できます）</span><button id="endBtn">終了 (Esc)</button></div>
 <main>
   <div class="left">
@@ -605,6 +628,8 @@ document.getElementById('app').innerHTML=`
     <div class="mainops">
       <button id="go" class="mainBtn"><span class="bl">次へ</span><span class="bk">→</span></button>
       <button id="goA" class="mainBtn"><span class="bl">音声を再生</span><span class="bk">Enter</span></button>
+      <button id="stopA" class="mainBtn"><span class="bl">音声を停止</span><span class="bk">S</span></button>
+      <button id="stopV" class="mainBtn"><span class="bl">動画を停止</span></button>
       <button id="prev" class="mainBtn"><span class="bl">前へ</span><span class="bk">←</span></button>
     </div>
     <div id="keys">
@@ -614,7 +639,9 @@ document.getElementById('app').innerHTML=`
     <h3>画面（前・今・次）</h3>
     <div class="scr">
       <div class="card prv"><div class="lbl">前の画像・動画</div><div class="th" id="prevTh"></div><div class="nm" id="prevName">—</div></div>
-      <div class="card cur"><div class="lbl">今の画面（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div><div id="pvDark">暗転中</div></div><div class="nm" id="curName">—</div></div>
+      <div class="card cur"><div class="lbl">今の画面（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div><div id="pvDark">暗転中</div></div>
+        <div class="seek" id="vSeekRow"><span class="tm" id="vTime">0:00 / 0:00</span><input type="range" id="vSeek" min="0" max="1000" value="0" step="1" disabled aria-label="動画の再生位置（ドラッグで移動）"></div>
+        <div class="nm" id="curName">—</div></div>
       <div class="card nxt"><div class="lbl">次の画像・動画</div><div class="th" id="nextTh"></div><div class="nm" id="nextName">—</div></div>
     </div>
     </div>
@@ -629,8 +656,8 @@ document.getElementById('app').innerHTML=`
       <div class="card cur"><div class="lbl" id="aCurLbl">今の音声</div><div class="nm" id="aCurName">—</div></div>
       <div class="card nxt"><div class="lbl">次の音声</div><div class="nm" id="aNextName">—</div></div>
     </div>
+    <div class="seek" id="aSeekRow"><span class="tm" id="aTime">0:00 / 0:00</span><input type="range" id="aSeek" min="0" max="1000" value="0" step="1" disabled aria-label="音声の再生位置（ドラッグで移動）"></div>
     <div id="audioWarn"></div>
-    <button id="stopA" style="width:100%">■ 音声を停止</button>
     </div>
   </section>
 </main>
@@ -1116,6 +1143,7 @@ function updateNow(){
   $('stB').classList.toggle('on',blackOn);
   $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
+  $('stopV').disabled=!(!blackOn&&idx>=0&&sc[idx]&&sc[idx].kind==='video'); // 動画を表示中だけ押せる
   $('aCurLbl').textContent='今の音声'+(audioPlaying?'（再生中）':'');
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
@@ -1284,7 +1312,7 @@ function playAudio(i){
   const ac=proj().audioCues;
   if(i<0||i>=ac.length)return;
   const c=ac[i];
-  aidx=i;audioPlaying=true;$('audioWarn').textContent='';
+  aidx=i;audioPlaying=true;aProg={t:0,d:0};$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
   if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c)}
   else{
@@ -1300,6 +1328,12 @@ function playNextAudio(){
   if(!ac[aidx+1]&&!audioPlaying&&ac[aidx])playAudio(aidx); // 自然終了後など、次が無ければ現在の音声をもう一度
   else playAudio(aidx+1);
 }
+// 動画を停止: 表示中の画面キューの動画を止め、画面は黒（暗転状態）にする。音声キューの音声は止めない
+function stopVideo(){
+  const c=cues()[idx];
+  if(blackOn||idx<0||!c||c.kind!=='video')return;
+  flash('stopV');blackScreen();
+}
 function userStopAudio(){if(audioPlaying)flash('stopA');stopAudio()}
 function stopAudio(){
   audioPlaying=false;$('audioWarn').textContent='';
@@ -1308,6 +1342,52 @@ function stopAudio(){
   send({type:'audioStop'});
   updateNow();
 }
+
+/* ---- シークバー（操作画面だけ。出力画面にはUIを付けない） ---- */
+const fmtT=t=>{t=Math.max(0,Math.floor(isFinite(t)?t:0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+let vDrag=false,aDrag=false,aProg={t:0,d:0},lastPvMute=null,seekSentAt=0;
+const pvVideo=()=>$('pvLayer').querySelector('video');
+function seekTick(){
+  if(!pid)return;
+  const v=pvVideo(),vs=$('vSeek'),vok=!!v&&isFinite(v.duration)&&v.duration>0;
+  vs.disabled=!vok;
+  if(vok){
+    if(!vDrag){vs.value=Math.round(v.currentTime/v.duration*1000);$('vTime').textContent=fmtT(v.currentTime)+' / '+fmtT(v.duration)}
+    const want=stageOn||outConnected(); // 出力画面・ステージが鳴らしているときはプレビューをミュート（二重に鳴らさない）
+    if(lastPvMute!==want){lastPvMute=want;v.muted=want}
+  }else if(!vDrag){vs.value=0;$('vTime').textContent='0:00 / 0:00'}
+  const as=$('aSeek');
+  const t=lAudio?lAudio.currentTime:aProg.t,d=lAudio?lAudio.duration:aProg.d;
+  const aok=audioPlaying&&isFinite(d)&&d>0;
+  as.disabled=!aok;
+  if(aok){if(!aDrag){as.value=Math.round(t/d*1000);$('aTime').textContent=fmtT(t)+' / '+fmtT(d)}}
+  else if(!aDrag){as.value=0;$('aTime').textContent='0:00 / 0:00'}
+}
+setInterval(seekTick,200);
+$('vSeek').addEventListener('pointerdown',()=>{vDrag=true});
+$('aSeek').addEventListener('pointerdown',()=>{aDrag=true});
+addEventListener('pointerup',()=>{ // 離したら位置の表示を再開し、キーボードのショートカット（←→・Enter）が効くようフォーカスを外す
+  if(!vDrag&&!aDrag)return;
+  vDrag=aDrag=false;
+  const a=document.activeElement;if(a&&a.type==='range')a.blur();
+});
+addEventListener('pointercancel',()=>{vDrag=aDrag=false});
+$('vSeek').addEventListener('input',()=>{
+  const v=pvVideo();if(!v||!(v.duration>0))return;
+  const t=v.duration*$('vSeek').value/1000;
+  v.currentTime=t;$('vTime').textContent=fmtT(t)+' / '+fmtT(v.duration);
+  const sv=$('stLayer').querySelector('video');if(sv&&isFinite(sv.duration))sv.currentTime=Math.min(t,sv.duration);
+  if(Date.now()-seekSentAt>40){seekSentAt=Date.now();send({type:'vseek',t})} // 出力画面の動画も同じ位置へ
+});
+$('vSeek').addEventListener('change',()=>{const v=pvVideo();if(v&&v.duration>0)send({type:'vseek',t:v.duration*$('vSeek').value/1000})});
+$('aSeek').addEventListener('input',()=>{
+  const d=lAudio?lAudio.duration:aProg.d;if(!(d>0))return;
+  const t=d*$('aSeek').value/1000;
+  if(lAudio)lAudio.currentTime=t;
+  else if(Date.now()-seekSentAt>40){seekSentAt=Date.now();send({type:'aseek',t})}
+  aProg.t=t;$('aTime').textContent=fmtT(t)+' / '+fmtT(d);
+});
+$('aSeek').addEventListener('change',()=>{const d=lAudio?lAudio.duration:aProg.d;if(d>0&&!lAudio)send({type:'aseek',t:d*$('aSeek').value/1000})});
 
 /* ---- ステージ表示（同一タブ全画面。スマホ用） ---- */
 const stLayer=$('stLayer'),stBtns=$('stBtns');
@@ -1342,7 +1422,7 @@ function makeRenderer(layer,opts){
     if(el){
       layer.appendChild(el);
       if(el.tagName==='VIDEO'){ // 要素の差し替え後に再生開始（旧映像・音と重ならない）
-        el._go=true;el.currentTime=0;el.muted=!!opts.muted;
+        el._go=true;el.currentTime=0;el.muted=typeof opts.muted==='function'?!!opts.muted():!!opts.muted;
         el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})});
       }
     }
@@ -1353,7 +1433,8 @@ function makeRenderer(layer,opts){
 }
 const stageR=makeRenderer(stLayer,{muted:false});
 const stageRender=m=>stageR.render(m);
-const pvR=makeRenderer($('pvLayer'),{muted:true});
+// プレビューの動画も音をそのまま鳴らす。ただし出力画面（またはステージ表示）が同じ音を鳴らしているときは、二重に鳴らないようミュートする
+const pvR=makeRenderer($('pvLayer'),{muted:()=>stageOn||outConnected()});
 function stShowBtns(){
   stBtns.classList.add('show');
   clearTimeout(stTimer);stTimer=setTimeout(()=>stBtns.classList.remove('show'),3000);
@@ -1406,28 +1487,53 @@ async function addSpecial(kind){
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>addSpecial(b.dataset.sp));
 $('fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 const drops=document.querySelectorAll('[data-drop]');
-const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+// ドラッグ＆ドロップ: ウィンドウのどこに落としてもよい（点線の枠の中だけではない）。他アプリ（エクスプローラー・LINEなど）から
+// ドラッグされたファイルは、ブラウザが「ファイル」として渡すもの（files または kind==='file' の items）をすべて受け付ける。
+const hasFiles=e=>{const dt=e.dataTransfer;return !!dt&&([...(dt.types||[])].includes('Files')||[...(dt.items||[])].some(i=>i.kind==='file'))};
+const dropFiles=dt=>{
+  if(!dt)return [];
+  let fs=[...(dt.files||[])];
+  if(!fs.length&&dt.items)fs=[...dt.items].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);
+  return fs;
+};
 const isPkgFile=f=>/\.zip$/i.test(f.name)||/zip/.test(f.type||'');
+let dragHideT=null;
+function showDropUI(){
+  if(pid){
+    const ov=$('dropOv'),lock=live;
+    ov.classList.toggle('lock',lock);
+    ov.querySelector('.msg').innerHTML=lock?'🔒 本番モード中はファイルを追加できません':'ここで離すと追加されます<small>画像・動画 → 画面キュー ／ 音声 → 音声キュー（自動で振り分け）</small>';
+    document.body.classList.add('dragfile');
+    if(!lock)drops.forEach(d=>d.classList.add('over'));
+  }else document.body.classList.add('dropping');
+}
+function hideDropUI(){clearTimeout(dragHideT);document.body.classList.remove('dragfile','dropping');drops.forEach(d=>d.classList.remove('over'))}
 ['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{
   e.preventDefault();
-  if(dragFrom<0&&hasFiles(e)){if(pid)drops.forEach(d=>d.classList.add('over'));else document.body.classList.add('dropping')}
+  if(dragFrom>=0||!hasFiles(e))return; // 並べ替え中の内部ドラッグは対象外
+  if(e.dataTransfer)e.dataTransfer.dropEffect=(pid&&live)?'none':'copy';
+  showDropUI();
+  clearTimeout(dragHideT);dragHideT=setTimeout(hideDropUI,700); // ドラッグがウィンドウの外へ出る・中断されると dragover が止まるので、自動で消える
 }));
-['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{
+document.addEventListener('dragleave',e=>{
   e.preventDefault();
-  if(ev==='drop'||e.target===document.documentElement){drops.forEach(d=>d.classList.remove('over'));document.body.classList.remove('dropping')}
-}));
+  if(!e.relatedTarget)hideDropUI(); // ウィンドウの外へ出た
+});
+addEventListener('dragend',hideDropUI);addEventListener('blur',hideDropUI);
 document.addEventListener('drop',e=>{
-  drops.forEach(d=>d.classList.remove('over'));document.body.classList.remove('dropping');
-  const fs=e.dataTransfer?[...e.dataTransfer.files]:[];if(!fs.length)return;
+  e.preventDefault();hideDropUI();
+  const fs=dropFiles(e.dataTransfer);if(!fs.length)return;
   if(!pid){ // ホーム画面: 提出ファイルの取り込み
     const pk=fs.filter(isPkgFile);
     if(pk.length)importFiles(pk);else toast('提出ファイル（.zip）をドロップしてください。');
     return;
   }
-  if(!live)addFiles(fs);
+  if(live){toast('本番モード中はファイルを追加できません。');return} // 編集ロック（従来どおり追加しない）
+  addFiles(fs);
 });
 $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
 $('goA').onclick=playNextAudio;$('stopA').onclick=()=>userStopAudio();
+$('stopV').onclick=()=>stopVideo();
 $('fadeSel').onchange=e=>{state.fade=parseFloat(e.target.value);lsSet('scp_fade',e.target.value)};
 $('openOut').onclick=()=>{
   if(noLiveHere.matches)return;
@@ -1792,8 +1898,9 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(stageOn){e
 // 矢印キー=画面キュー、Enter/S=音声キュー（本番モード・ステージ表示中のみ）
 document.addEventListener('keydown',e=>{
   if(!ctlActive())return;
-  const t=e.target.tagName;
-  if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
+  const tg=e.target,t=tg.tagName;
+  // 文字入力中は何もしない。ただしシークバー（range）は文字入力ではないので、フォーカスがあってもショートカットを効かせる
+  if((t==='INPUT'&&tg.type!=='range')||t==='SELECT'||t==='TEXTAREA')return;
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return; // Ctrl+A / Ctrl+S などブラウザ標準操作は妨げない
   if(e.key==='ArrowRight'){e.preventDefault();next()}
   else if(e.key==='ArrowLeft'){e.preventDefault();prev()}
@@ -1849,8 +1956,15 @@ bc.onmessage=e=>{
   }
   else if(m.type==='hbAck')onAck(m);
   else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
-  else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;$('audioWarn').textContent=''}
-  else if(m.type==='audioBlocked'){clearTimeout(audioStartTimer);audioStartTimer=null;$('audioWarn').textContent='出力画面で音が出せません。出力画面を一度クリックしてください。'}
+  else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;$('audioWarn').textContent='';if(lAudio&&!stageOn)localStop()} // 出力画面で鳴り始めたら、代わりに鳴らしていたこの端末の再生は止める
+  else if(m.type==='aprog'){if(audioPlaying)aProg={t:m.t,d:m.d}}
+  else if(m.type==='audioBlocked'){
+    clearTimeout(audioStartTimer);audioStartTimer=null;
+    // 出力画面はまだ一度も操作されておらず、ブラウザが自動再生を止めた。キー・ボタンを押した直後のこの端末で代わりに鳴らす（無音にしない）。
+    $('audioWarn').textContent='出力画面で音が出せません。この端末で再生しています。出力画面を一度クリックすると、出力画面から鳴ります。';
+    const ac=((proj()||{}).audioCues)||[];
+    if(audioPlaying&&!lAudio&&ac[aidx])localPlay(ac[aidx]);
+  }
   else if(m.type==='videoBlocked')warn('video','⚠ 出力画面で動画の自動再生がブロックされました（映像は止まっているか、音が出ていません）。\n出力画面を一度クリックすると再生が始まります（このクリックでは次へ進みません）。');
   else if(m.type==='videoStarted')warn('video','');
   else if(m.type==='videoFailed')warn('video','⚠ 出力画面で動画を再生できません（ファイルが壊れているか、対応していない形式です）。次のキューへ進めます。');

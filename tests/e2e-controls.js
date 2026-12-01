@@ -82,7 +82,7 @@ async function main(base){
     check('スマホ: 下までスクロールしても、操作ボタン（次へ／音声を再生／前へ）が画面の下に固定されて見える',!!bar&&bar.b<=ih2+1&&bar.t>=ih2-140,JSON.stringify({bar,ih2}));
     const last=await R(m.page,'.left>section:nth-of-type(2)');
     check('スマホ: 固定した操作ボタンに隠れないよう余白があり、一番下の欄（音声キュー）まで見える',!!last&&last.b<=bar.t+1,JSON.stringify({last,barTop:bar&&bar.t}));
-    check('スマホ: 固定ボタンの文字（次へ／音声を再生／前へ）が幅に収まる',await m.page.evaluate(()=>['go','goA','prev'].every(id=>{const e=document.getElementById(id);return e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth})));
+    check('スマホ: 固定ボタン5つ（次へ／音声を再生／音声を停止／動画を停止／前へ）の文字が幅に収まる',await m.page.evaluate(()=>['go','goA','stopA','stopV','prev'].every(id=>{const e=document.getElementById(id);return e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1&&e.getBoundingClientRect().left>=-1})));
     await m.page.evaluate(()=>window.scrollTo(0,0));await m.page.waitForTimeout(200);
     const bar0=await R(m.page,'.mainops');
     check('スマホ: 先頭に戻っても同じ位置に固定されている',Math.abs(bar0.t-bar.t)<2);
@@ -273,6 +273,202 @@ async function main(base){
     check('PC: 出力画面でも、音声キューの動画は音だけが鳴り、画面（直前の画像）はそのまま・映像は出ない',outAudio&&scr.img===1&&scr.vid===0,JSON.stringify(scr));
     check('ページエラー・コンソールエラーが無い（音声キューの動画）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
+  }
+
+  /* ================= ドラッグ＆ドロップ（ウィンドウ全体） ================= */
+  head('ドラッグ＆ドロップ: ウィンドウのどこに落としてもよい・全体にフィードバック・本番中は追加しない');
+  const B64=b=>b.toString('base64');
+  const dragEv=(page,target,type,files,opt={})=>page.evaluate(([sel,type,files,opt])=>{
+    const el=document.querySelector(sel);
+    const dt=new DataTransfer();
+    if(opt.text)dt.setData('text/plain','hello');
+    for(const f of files){const bin=Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0));dt.items.add(new File([bin],f.name,{type:f.type}))}
+    const ev=new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:dt,relatedTarget:opt.leaveWindow?null:undefined});
+    el.dispatchEvent(ev);return ev.defaultPrevented;
+  },[target,type,files,opt]);
+  const FL=n=>({name:n.name,type:n.mimeType,b64:B64(n.buffer)});
+  const ovShown=page=>page.evaluate(()=>({show:getComputedStyle(document.getElementById('dropOv')).display!=='none',lock:document.getElementById('dropOv').classList.contains('lock'),text:document.getElementById('dropOv').textContent}));
+  {
+    const {ctx,page,st}=await mk(base,{files:[FILES.png1],project:'ドロップ班'});
+    const png2=FL(FILES.png2),wav=FL(FILES.wav);
+    // 点線の枠の外（ヘッダー・右の本番操作欄）でも、ドラッグ中は全体にフィードバックが出る
+    for(const [tgt,nm] of [['header','ヘッダー'],['.right h2','本番操作の欄'],['#list-s .item','キューの行'],['body','本文']]){
+      await dragEv(page,tgt,'dragenter',[png2]);await dragEv(page,tgt,'dragover',[png2]);
+      const o=await ovShown(page);
+      check(`ドラッグ中（${nm}の上）: ウィンドウ全体に「ここで離すと追加されます」が出る`,o.show&&!o.lock&&/ここで離すと追加されます/.test(o.text),JSON.stringify(o));
+      await dragEv(page,tgt,'dragleave',[png2],{leaveWindow:true});
+      check(`ドラッグがウィンドウの外へ出ると表示が消える（${nm}）`,!(await ovShown(page)).show);
+    }
+    await dragEv(page,'body','dragover',[png2]);
+    check('ドラッグ中は点線の枠も強調される',await page.evaluate(()=>document.querySelectorAll('[data-drop].over').length===2));
+    await page.waitForTimeout(900);
+    check('ドラッグが止まれば（ウィンドウの中で中断など）表示は自動で消える',!(await ovShown(page)).show);
+    await dragEv(page,'body','dragover',[],{text:true});
+    check('ファイル以外（文字列など）のドラッグでは表示しない',!(await ovShown(page)).show);
+    // 点線の枠の外へのドロップで追加され、種類で自動振り分け
+    const prevented=await dragEv(page,'.right h2','drop',[png2,wav]);
+    await page.waitForFunction(()=>document.querySelectorAll('#list-s .item').length===2&&document.querySelectorAll('#list-a .item').length===1,null,{timeout:8000}).catch(()=>{});
+    check('点線の枠の外（本番操作の欄）にドロップしても追加される',(await H.itemCount(page,'s'))===2&&(await H.itemCount(page,'a'))===1);
+    check('ドロップで自動振り分け: 画像→画面キュー、音声→音声キュー',await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].some(i=>i.value==='PLAINPNG-two')&&[...document.querySelectorAll('#list-a .item input')].some(i=>i.value==='SND-BETA')));
+    check('ドロップ後はフィードバックが消え、ブラウザ標準の動作（ファイルを開く）は止められている',prevented&&!(await ovShown(page)).show);
+    await dragEv(page,'header','drop',[FL({...FILES.png1,name:'HDR.png'})]);
+    await page.waitForFunction(()=>document.querySelectorAll('#list-s .item').length===3,null,{timeout:8000}).catch(()=>{});
+    check('ヘッダーの上にドロップしても追加される',(await H.itemCount(page,'s'))===3);
+    // 他アプリからのドラッグ: files が空でも items の kind==="file" を受け付ける
+    await page.evaluate(([f])=>{
+      const bin=Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0));const file=new File([bin],'FromOtherApp.png',{type:'image/png'});
+      const ev=new Event('drop',{bubbles:true,cancelable:true});
+      Object.defineProperty(ev,'dataTransfer',{value:{types:['Files'],files:[],items:[{kind:'file',getAsFile:()=>file}]}});
+      document.body.dispatchEvent(ev);
+    },[FL(FILES.png1)]);
+    await page.waitForFunction(()=>document.querySelectorAll('#list-s .item').length===4,null,{timeout:8000}).catch(()=>{});
+    check('他アプリ（エクスプローラー・LINEなど）が items だけでファイルを渡した場合も受け付ける',(await H.itemCount(page,'s'))===4);
+    // 本番モード中: 追加しない（編集ロック）。ロックの表示は出す
+    await page.click('#startBtn');
+    await dragEv(page,'.right h2','dragover',[png2]);
+    const lo=await ovShown(page);
+    check('本番モード中: ドラッグすると「追加できません」のロック表示になる（追加されると誤解させない）',lo.show&&lo.lock&&/本番モード中/.test(lo.text),JSON.stringify(lo));
+    await dragEv(page,'.right h2','drop',[png2,wav]);await page.waitForTimeout(500);
+    check('本番モード中のドロップでは追加されない（編集ロック維持）',(await H.itemCount(page,'s'))===4&&(await H.itemCount(page,'a'))===1&&!(await ovShown(page)).show);
+    check('本番モード中のドロップでは、追加できない旨が通知される',(await H.toastText(page)).includes('本番モード中'));
+    await page.click('#endBtn');
+    // ホーム画面: 提出ファイルの取り込みは従来どおり（ドロップ表示はホーム用）
+    await H.goHome(page);
+    await dragEv(page,'body','dragover',[FL({name:'x.zip',mimeType:'application/zip',buffer:Buffer.from('PK')})]);
+    check('ホーム画面: ドラッグ中は従来どおりホーム用の表示（プロジェクト用の全体表示は出さない）',await page.evaluate(()=>document.body.classList.contains('dropping')&&getComputedStyle(document.getElementById('dropOv')).display==='none'));
+    check('ページエラー・コンソールエラーが無い（ドロップ）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
+  /* ================= 動画の音声・停止ボタン・シークバー ================= */
+  head('動画の音声（そのまま鳴る）／音声・動画の停止ボタン（再生系の横）／シークバー（操作画面のみ）');
+  const vlong=H.makeVideo('SEEK-VID',20,330),alongA=H.makeAudio('SEEK-AUD',20,523);
+  if(vlong&&alongA){
+    const unmutedVid=pg=>pg.evaluate(()=>window.__els.some(e=>e.tagName==='VIDEO'&&e.isConnected&&!e.paused&&!e.muted&&e.currentTime>0.1));
+    const {ctx,page,st}=await mk(base,{files:[FILES.png1,vlong,alongA],project:'動画音声班'});
+    // ボタンの並び
+    const lay=await page.evaluate(()=>['go','goA','stopA','stopV','prev'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {id,l:r.left,r:r.right,t:r.top,b:r.bottom,inMain:!!document.getElementById(id).closest('.mainops')}}));
+    check('本番操作の並び: 次へ／音声を再生／音声を停止／動画を停止／前へ（再生系のすぐ横に停止ボタン）',lay.every((x,i)=>i===0||x.l>=lay[i-1].r-1)&&lay.every(x=>x.inMain&&Math.abs(x.t-lay[0].t)<3),JSON.stringify(lay));
+    check('音声を停止ボタンは1つだけ（下部の重複は無い）。表示は「音声を停止」とSキー',await page.evaluate(()=>document.querySelectorAll('#stopA').length===1&&document.getElementById('stopA').textContent.includes('音声を停止')&&document.getElementById('stopA').textContent.includes('S')));
+    check('動画を停止ボタンの表示',(await H.text(page,'#stopV')).includes('動画を停止'));
+    check('何も再生していないとき、停止ボタン（音声・動画）は押せない',await page.evaluate(()=>document.getElementById('stopA').disabled&&document.getElementById('stopV').disabled));
+    const pop=await H.openOutput(ctx,page);await pop.bringToFront();
+    await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight'); // 1: 画像
+    await pop.waitForSelector('#layer img',{timeout:8000});
+    check('画像の表示中は「動画を停止」は押せない',await page.evaluate(()=>document.getElementById('stopV').disabled));
+    await page.keyboard.press('ArrowRight'); // 2: 動画
+    await pop.waitForSelector('#layer video',{timeout:8000});
+    await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime>0.2},null,{timeout:8000});
+    check('出力画面: 動画の音声がミュートされずに再生される（動画の音がそのまま流れる）',await unmutedVid(pop)&&await pop.evaluate(()=>!document.querySelector('#layer video').muted&&document.querySelector('#layer video').volume>0));
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>0.2},null,{timeout:8000});
+    check('動画の表示中は「動画を停止」が押せる',await page.evaluate(()=>!document.getElementById('stopV').disabled));
+    check('プレビュー: 出力画面が同じ音を鳴らしている間は二重に鳴らないようミュート（映像は再生）',await page.evaluate(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.muted}));
+    // 音声キューと別々に重ねて鳴らせる
+    await page.keyboard.press('Enter');
+    await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.1),null,{timeout:8000});
+    check('音声キューの音声は動画の音と別に、重ねて鳴る（従来の仕様）',await unmutedVid(pop)&&await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused)));
+    // 動画を停止: 動画が止まり画面は暗転、音声キューの音声はそのまま
+    await page.click('#stopV');
+    check('動画を停止: 出力画面の動画が止まり、画面は暗転になる',await pop.waitForFunction(()=>!document.querySelector('#layer video')&&getComputedStyle(document.getElementById('layer')).opacity==='0',null,{timeout:6000}).then(()=>true).catch(()=>false)&&!(await unmutedVid(pop)));
+    check('動画を停止: 音声キューの音声は止まらずに流れ続ける',await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended)));
+    check('動画を停止: 操作画面は暗転状態（暗転中・プレビューに「暗転中」）になり、停止ボタンは押せなくなる',await page.evaluate(()=>document.getElementById('black').classList.contains('on')&&document.getElementById('pvBox').classList.contains('dark')&&document.getElementById('stopV').disabled&&!document.querySelector('#pvLayer video')));
+    check('動画を停止: 音声の停止ボタンはまだ押せる（音声は再生中）',await page.evaluate(()=>!document.getElementById('stopA').disabled));
+    // 暗転から次へ → 同じ動画が再表示（音ごと）
+    await page.keyboard.press('ArrowRight');
+    check('停止後に「次へ」: 同じ動画が再表示され、音声つきで再生される',await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted&&v.currentTime>0.4},null,{timeout:8000}).then(()=>true).catch(()=>false));
+    // 音声を停止: 音声だけ止まり、動画は流れ続ける（ボタン・Sキー）
+    await page.click('#stopA');
+    {const stopped=await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended),null,{timeout:5000}).then(()=>true).catch(()=>false);
+    const dbg=await pop.evaluate(()=>window.__els.map(e=>[e.tagName,e.paused,+e.currentTime.toFixed(1),e.muted,e.isConnected]));
+    check('音声を停止（ボタン）: 音声キューの音声だけが止まり、動画は流れ続ける',stopped&&await unmutedVid(pop),JSON.stringify(dbg));}
+    await page.keyboard.press('Enter');
+    await pop.waitForFunction(()=>window.__els.filter(e=>e.tagName==='AUDIO').some(e=>!e.paused&&e.currentTime>0.05),null,{timeout:8000}).catch(()=>{});
+    await page.keyboard.press('s');
+    check('Sキーでも音声を停止できる（従来どおり）',await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended),null,{timeout:5000}).then(()=>true).catch(()=>false));
+    // キューを進める・戻す・暗転で動画は映像と一緒に止まる
+    await page.keyboard.press('ArrowLeft'); // 画像へ戻る
+    check('前へ: 動画の映像と音が一緒に止まる（画像に切り替わる）',await pop.waitForSelector('#layer img',{timeout:6000}).then(()=>true).catch(()=>false)&&!(await unmutedVid(pop)));
+    await page.keyboard.press('ArrowRight');
+    await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime>0.1},null,{timeout:8000});
+    await page.keyboard.press('b');
+    check('暗転（B）: 動画の映像と音が一緒に止まる',await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:6000}).then(()=>true).catch(()=>false)&&!(await unmutedVid(pop)));
+    await page.keyboard.press('b');
+    await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime>0.1},null,{timeout:8000});
+    await page.keyboard.press('ArrowRight'); // 末尾を過ぎて暗転
+    check('末尾を過ぎて暗転: 動画の映像と音が止まる',await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:6000}).then(()=>true).catch(()=>false)&&!(await unmutedVid(pop)));
+    check('ページエラー・コンソールエラーが無い（動画音声・停止ボタン）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+
+    // 出力画面なし: プレビューが動画の音を鳴らす
+    const n=await mk(base,{files:[vlong],project:'動画音声班2'});
+    await n.page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
+    await n.page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>0.2},null,{timeout:10000});
+    check('出力画面が無いとき: プレビューの動画が音声つき（ミュートなし）で再生される',await n.page.evaluate(()=>{const v=document.querySelector('#pvLayer video');return !v.muted&&v.volume>0}));
+    await n.page.click('#stopV');
+    check('出力画面が無いとき: 動画を停止でプレビューの動画が止まり暗転表示になる',await n.page.waitForFunction(()=>!document.querySelector('#pvLayer video')&&document.getElementById('pvBox').classList.contains('dark'),null,{timeout:5000}).then(()=>true).catch(()=>false));
+    await n.ctx.close();
+  }
+
+  head('シークバー（操作画面のみ）: 動画（プレビュー）と音声にドラッグでシーク、現在位置／総時間');
+  if(vlong&&alongA){
+    const drag=async(page,sel,from,to)=>{
+      const b=await page.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return {l:r.left,t:r.top,w:r.width,h:r.height}},sel);
+      const y=b.t+b.h/2;await page.mouse.move(b.l+b.w*from,y);await page.mouse.down();
+      await page.mouse.move(b.l+b.w*((from+to)/2),y,{steps:4});await page.mouse.move(b.l+b.w*to,y,{steps:4});await page.mouse.up();
+    };
+    const {ctx,page,st}=await mk(base,{files:[vlong,alongA],project:'シーク班'});
+    check('動画シークバー: 動画を表示していないときは操作できず、時間は 0:00 / 0:00',await page.evaluate(()=>document.getElementById('vSeek').disabled&&document.getElementById('vTime').textContent==='0:00 / 0:00'));
+    check('音声シークバー: 再生していないときは操作できない',await page.evaluate(()=>document.getElementById('aSeek').disabled));
+    check('シークバーは操作画面の「今の画面」（プレビューの下）と音声キュー欄にある',await page.evaluate(()=>{const v=document.getElementById('vSeek').getBoundingClientRect(),p=document.getElementById('pvBox').getBoundingClientRect(),a=document.getElementById('aSeek').getBoundingClientRect(),c=document.getElementById('aCurName').getBoundingClientRect();const vt=document.getElementById('vTime').getBoundingClientRect();return v.top>=p.bottom-1&&Math.abs(vt.left-p.left)<12&&a.top>=c.bottom-1}));
+    const pop=await H.openOutput(ctx,page);await pop.bringToFront();
+    check('出力画面にはシークバー等のUIが無い（従来どおり）',await pop.evaluate(()=>!document.querySelector('input,button,[controls]')&&!document.querySelector('video[controls]')));
+    await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight'); // 動画
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&v.duration>0&&v.currentTime>0.2},null,{timeout:10000});
+    await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&v.duration>0&&v.currentTime>0.2},null,{timeout:10000});
+    check('動画シークバー: 表示中は操作でき、「現在位置 / 総時間」が表示される（総時間は約0:20）',await page.evaluate(()=>!document.getElementById('vSeek').disabled&&/^\d+:\d\d \/ 0:(19|20|21)$/.test(document.getElementById('vTime').textContent)),await H.text(page,'#vTime'));
+    await page.waitForTimeout(600);
+    const t1=await page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);
+    await page.waitForTimeout(800);
+    const t2=await page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);
+    check('動画シークバー: 再生に合わせて現在位置が進む（バーの位置・時間表示）',t2>t1&&await page.evaluate(()=>+document.getElementById('vSeek').value>0),`${t1}→${t2}`);
+    await drag(page,'#vSeek',0.05,0.7);
+    await page.waitForTimeout(500);
+    const vd=await page.evaluate(()=>({t:document.querySelector('#pvLayer video').currentTime,d:document.querySelector('#pvLayer video').duration,txt:document.getElementById('vTime').textContent,val:+document.getElementById('vSeek').value}));
+    check('動画シークバー: ドラッグした位置（約70%）へ動画が移動し、時間表示も更新される',vd.t/vd.d>0.6&&vd.t/vd.d<0.85&&/^0:1[3-9] \/ 0:(19|20|21)$/.test(vd.txt),JSON.stringify(vd));
+    const ot=await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v.currentTime/v.duration});
+    check('動画シークバー: 出力画面の動画も同じ位置へ追随する（出力画面にUIは無いまま）',ot>0.6&&ot<0.9,String(ot));
+    check('シーク後も動画は再生を続ける',await page.evaluate(()=>!document.querySelector('#pvLayer video').paused));
+    // シーク後のキーボードショートカットが効く（スライダーにフォーカスが残らない）
+    await page.keyboard.press('ArrowLeft');
+    check('シークバーを操作した直後でも、←キーで前のキューへ（ショートカットが効く）',await H.waitText(page,'#curName','t==="（暗転）"',4000));
+    await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('#pvLayer video'),null,{timeout:8000});
+    // 音声
+    await page.keyboard.press('Enter');
+    await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.2),null,{timeout:10000});
+    await page.waitForFunction(()=>!document.getElementById('aSeek').disabled&&/ \/ 0:(19|20|21)$/.test(document.getElementById('aTime').textContent),null,{timeout:8000}).catch(()=>{});
+    check('音声シークバー: 再生中は操作でき、「現在位置 / 総時間」が表示される（総時間は約0:20）',await page.evaluate(()=>!document.getElementById('aSeek').disabled&&/^\d+:\d\d \/ 0:(19|20|21)$/.test(document.getElementById('aTime').textContent)),await H.text(page,'#aTime'));
+    await page.waitForTimeout(1200);
+    check('音声シークバー: 再生に合わせて現在位置が進む',await page.evaluate(()=>+document.getElementById('aSeek').value>0&&!/^0:00 \//.test(document.getElementById('aTime').textContent)),await H.text(page,'#aTime'));
+    await drag(page,'#aSeek',0.03,0.6);
+    await page.waitForTimeout(700);
+    const ao=await pop.evaluate(()=>{const l=window.__els.filter(e=>e.tagName==='AUDIO');const a=l.filter(e=>e.duration>0).pop()||l.pop();return {r:a.currentTime/a.duration,p:a.paused,n:l.length,vis:document.getElementById&&0}});
+    const at=await H.text(page,'#aTime');
+    check('音声シークバー: ドラッグした位置（約60%）へ出力画面の音声が移動し、再生を続ける',ao.r>0.5&&ao.r<0.75&&!ao.p,JSON.stringify({...ao,seek:await page.evaluate(()=>{const r=document.getElementById('aSeek').getBoundingClientRect();return [r.top,r.bottom,innerHeight,document.getElementById('aSeek').disabled,document.getElementById('aSeek').value]})}));
+    check('音声シークバー: 時間表示が移動後の位置に更新される',/^0:1[1-4] \/ 0:(19|20|21)$/.test(at),at);
+    await page.keyboard.press('s');
+    check('音声を停止するとシークバーは操作できなくなり 0:00 / 0:00 に戻る',await page.waitForFunction(()=>document.getElementById('aSeek').disabled&&document.getElementById('aTime').textContent==='0:00 / 0:00',null,{timeout:4000}).then(()=>true).catch(()=>false));
+    check('ページエラー・コンソールエラーが無い（シークバー）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+    // 出力画面なし: この端末で再生している音声もシークできる
+    const n=await mk(base,{files:[alongA],project:'シーク班2'});
+    await n.page.click('#startBtn');await n.page.keyboard.press('Enter');
+    await n.page.waitForFunction(()=>!document.getElementById('aSeek').disabled,null,{timeout:10000}).catch(()=>{});
+    await drag(n.page,'#aSeek',0.03,0.5);await n.page.waitForTimeout(500);
+    const lr=await n.page.evaluate(()=>{const a=window.__els.filter(e=>e.tagName==='AUDIO').pop();return a.currentTime/a.duration});
+    check('出力画面なし: この端末で再生中の音声もドラッグでシークできる（約50%）',lr>0.4&&lr<0.65,String(lr));
+    await n.ctx.close();
   }
   {
     // PC版のファイル選択は従来どおり（画像・動画・音声をまとめて選べる）

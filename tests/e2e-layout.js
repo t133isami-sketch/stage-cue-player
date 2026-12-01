@@ -69,9 +69,17 @@ async function main(base){
   await page.evaluate(()=>window.scrollTo(0,600));await page.waitForTimeout(200);
   const sticky=await page.evaluate(()=>{const b=document.querySelector('.right').getBoundingClientRect();return {t:b.top,b:b.bottom,ih:innerHeight}});
   check('縦にスクロールしても、右の本番操作は画面内に残る（付いてくる）',sticky.t>=0&&sticky.t<=40,JSON.stringify(sticky));
-  // 本番モード中も横にはみ出さない
+  // 本番モード（赤いバーあり）でも、主要サイズで本番操作・シークバー・停止ボタンがスクロールなしで画面内に収まる
   await page.evaluate(()=>window.scrollTo(0,0));
-  await page.click('#startBtn');await page.waitForTimeout(400);
+  await page.click('#startBtn');await page.waitForTimeout(300);
+  for(const [w,h] of [[1920,1080],[1536,864],[1366,768]]){
+    await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250);
+    const q=await page.evaluate(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {t:b.top,b:b.bottom}};const right=document.querySelector('.right');return {ih:innerHeight,rightInner:right.scrollHeight>right.clientHeight+1,ids:['#go','#goA','#stopA','#stopV','#prev','#black','#pvBox','#vSeek','#aSeek','#curName'].map(s=>[s,r(s)])}});
+    check(`本番モード中 ${w}×${h}: 本番操作・停止ボタン・シークバー・今の画面がスクロールなしで画面内に収まる`,!q.rightInner&&q.ids.every(([s,r])=>r.t>=0&&r.b<=q.ih),JSON.stringify({ih:q.ih,over:q.ids.filter(([s,r])=>r.b>q.ih||r.t<0)}));
+  }
+  await page.setViewportSize({width:1366,height:768});await page.waitForTimeout(200);
+  // 本番モード中も横にはみ出さない
+  await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(300);
   const live=await measure(page);
   check('本番モード中も横にはみ出さない・横スクロールできない',live.docW<=live.cw&&live.out.length===0&&live.sx===0,JSON.stringify({docW:live.docW,cw:live.cw,out:live.out}));
   check('ページエラー・コンソールエラーが無い（PC）',st.errors.length===0,st.errors.join(' | '));
