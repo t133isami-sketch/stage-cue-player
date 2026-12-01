@@ -479,6 +479,48 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await ctx.close();
     }
 
+    /* ---------- 31: DB接続が閉じられていても最初の操作が失敗しない ---------- */
+    head('31: IndexedDB接続が閉じられた直後でも、プロジェクト作成・ファイル追加が成功する');
+    {
+      const s=await session(base);
+      await s.page.evaluate(()=>{ // 接続を閉じる（SW更新直後などの再現）。close() 後の transaction() は InvalidStateError
+        const op=indexedDB.open;let last=null;
+        indexedDB.open=function(){const r=op.apply(this,arguments);r.addEventListener('success',()=>{last=r.result;window.__dbs=(window.__dbs||[]).concat([r.result])});return r};
+      });
+      await s.page.reload();await s.page.waitForSelector('#pgrid',{state:'attached'});
+      await s.page.evaluate(()=>{(window.__dbs||[]).forEach(d=>d.close())});
+      await H.newProject(s.page,s.st,'接続切断班');
+      await H.openProject(s.page,s.st,'接続切断班');
+      await s.page.evaluate(()=>{(window.__dbs||[]).forEach(d=>d.close())});
+      await H.addFiles(s.page,[af(longAudio)]);
+      const ps=await readProjects(s.page);
+      check('31: 接続を閉じた後でもプロジェクト作成・音声追加が成功する',ps.length===1&&ps[0].audioCues.length===1,JSON.stringify(ps.map(p=>p.name)));
+      await s.ctx.close();
+    }
+
+    /* ---------- 32: 音声の自然終了後の再再生・本番モードのキュー▶ボタン ---------- */
+    head('32: 音声が自然終了したら再再生でき、本番モード中の音声キュー▶は再生する（次へにならない）');
+    {
+      const short=H.makeAudio('SHORT',1,440);
+      const s=await prep(base,'音声再生班',[af(short)]);
+      const page=s.page;
+      await page.click('#startBtn');
+      await page.evaluate(()=>document.querySelector('#list-a .item button').click());
+      await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
+      const black0=await page.evaluate(()=>document.getElementById('black').classList.contains('on'));
+      await page.waitForFunction(()=>!document.querySelector('#aCurLbl').textContent.includes('再生中'),null,{timeout:10000});
+      check('32: 自然終了後に「音声を再生」ボタンが有効になる',await page.evaluate(()=>!document.getElementById('goA').disabled));
+      await page.click('#goA');
+      await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
+      check('32: 終了後に再生ボタンでもう一度再生できる',true);
+      await page.waitForFunction(()=>!document.querySelector('#aCurLbl').textContent.includes('再生中'),null,{timeout:10000});
+      await page.evaluate(()=>document.querySelector('#list-a .item button').click());
+      await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
+      const black1=await page.evaluate(()=>document.getElementById('black').classList.contains('on'));
+      check('32: 本番モード中の音声キュー▶は再生し、暗転状態を変えない',black0===black1,`${black0}->${black1}`);
+      await s.ctx.close();
+    }
+
     /* ---------- 14・17: Service Worker ---------- */
     head('14・17: Service Worker（1ファイルの失敗で全体を失敗させない・正常応答のみキャッシュ・版の更新漏れ検出）');
     {

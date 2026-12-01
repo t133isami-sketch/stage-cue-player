@@ -316,23 +316,37 @@ function openDB(){
       d.createObjectStore('projects',{keyPath:'id'});
       d.createObjectStore('files',{keyPath:'id'});
     };
-    r.onsuccess=()=>res(r.result);
+    r.onsuccess=()=>{
+      const d=r.result;
+      // 他タブ/Service Worker更新などで接続が閉じられたら、次の操作で開き直す
+      d.onversionchange=()=>{try{d.close()}catch(e){}};
+      d.onclose=()=>{};
+      res(d);
+    };
     r.onerror=()=>rej(r.error||new Error('データベースを開けませんでした'));
     r.onblocked=()=>rej(new Error('データベースが他のタブで使用中のため開けません'));
   });
 }
+// 接続が閉じられていて transaction() 自体が失敗した場合（副作用なし）に限り、DBを開き直して1回だけ再試行する
+async function dbRun(fn){
+  try{return await fn()}
+  catch(e){
+    if(e&&e.name==='InvalidStateError'&&window.indexedDB){db=await openDB();return await fn()}
+    throw e;
+  }
+}
 function tx(store,mode,fn){
-  return new Promise((res,rej)=>{
+  return dbRun(()=>new Promise((res,rej)=>{
     const t=db.transaction(store,mode);
     const s=t.objectStore(store);
     const out=fn(s);
     t.oncomplete=()=>res(out&&out.result!==undefined?out.result:undefined);
     t.onerror=e=>rej((e&&e.target&&e.target.error)||t.error);
     t.onabort=()=>rej(t.error||new Error('保存に失敗しました'));
-  });
+  }));
 }
-const dbGetAll=s=>new Promise((res,rej)=>{const r=db.transaction(s).objectStore(s).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-const dbGet=(s,k)=>new Promise((res,rej)=>{const r=db.transaction(s).objectStore(s).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbGetAll=s=>dbRun(()=>new Promise((res,rej)=>{const r=db.transaction(s).objectStore(s).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const dbGet=(s,k)=>dbRun(()=>new Promise((res,rej)=>{const r=db.transaction(s).objectStore(s).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
 // プロジェクトは常に {id,name,cues,audioCues} だけを書く（読み込み専用の状態フラグ等を混ぜない）
 const dbPut=(s,v)=>{
   if(s==='projects'){
@@ -633,7 +647,7 @@ async function sweepOrphans(){
     else for(const c of [...p.cues,...p.audioCues])if(c.fileId)keep.add(c.fileId);
   }
   const now=Date.now();
-  const dead=await new Promise((res,rej)=>{
+  const dead=await dbRun(()=>new Promise((res,rej)=>{
     const out=[],r=db.transaction('files').objectStore('files').openCursor();
     r.onsuccess=()=>{
       const c=r.result;if(!c){res(out);return}
@@ -642,7 +656,7 @@ async function sweepOrphans(){
       c.continue();
     };
     r.onerror=()=>rej(r.error);
-  });
+  }));
   for(const id of dead){try{await dbDel('files',id)}catch(e){console.warn(e)}}
   return dead.length;
 }
@@ -752,7 +766,7 @@ function showBusy(msg,withProgress){
 // 変換は「新しいファイルを全部書く → 検証 → 1トランザクションでプロジェクトを差し替え → 古い暗号ファイルを削除」の順。
 // 失敗・スキップしたプロジェクトのデータは一切消さずにそのまま残す。
 function commitProject(rec,requiredIds){ // 必要なファイルが全部あることを確認してから、同一トランザクションでプロジェクトを差し替える
-  return new Promise((res,rej)=>{
+  return dbRun(()=>new Promise((res,rej)=>{
     const t=db.transaction(['files','projects'],'readwrite');
     let missing=false,left=requiredIds.length;
     const fin=()=>{if(missing){try{t.abort()}catch(e){}return}t.objectStore('projects').put({id:rec.id,name:rec.name,cues:rec.cues,audioCues:rec.audioCues})};
@@ -761,14 +775,14 @@ function commitProject(rec,requiredIds){ // 必要なファイルが全部ある
     t.oncomplete=()=>res();
     t.onabort=()=>rej(t.error||new Error('保存先のファイルが見つからないため中止しました'));
     t.onerror=e=>rej((e&&e.target&&e.target.error)||t.error);
-  });
+  }));
 }
 async function fileIdsByProject(projectId){
-  return new Promise((res,rej)=>{
+  return dbRun(()=>new Promise((res,rej)=>{
     const out=[],r=db.transaction('files').objectStore('files').openCursor();
     r.onsuccess=()=>{const c=r.result;if(!c){res(out);return}if(c.value.projectId===projectId)out.push(c.value.id);c.continue()};
     r.onerror=()=>rej(r.error);
-  });
+  }));
 }
 async function convertLegacy(p,key,data,onProgress){
   const created=[];
@@ -1036,7 +1050,7 @@ function updateNow(){
   $('aCurLbl').textContent='今の音声'+(audioPlaying?'（再生中）':'');
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
-  $('goA').disabled=!ac[aidx+1];
+  $('goA').disabled=!(ac[aidx+1]||(!audioPlaying&&ac[aidx])); // 次が無くても、止まっている現在の音声は再再生できる
   $('stopA').disabled=!audioPlaying;
   updateMarks();
 }
@@ -1209,7 +1223,12 @@ function playAudio(i){
   }
   updateNow();
 }
-function playNextAudio(){flash('goA');playAudio(aidx+1)}
+function playNextAudio(){
+  const ac=(proj()||{}).audioCues||[];
+  flash('goA');
+  if(!ac[aidx+1]&&!audioPlaying&&ac[aidx])playAudio(aidx); // 自然終了後など、次が無ければ現在の音声をもう一度
+  else playAudio(aidx+1);
+}
 function userStopAudio(){if(audioPlaying)flash('stopA');stopAudio()}
 function stopAudio(){
   audioPlaying=false;$('audioWarn').textContent='';
@@ -1634,7 +1653,7 @@ const ctlActive=()=>!!pid&&(live||stageOn);
 // 本番モード中: 終了・音声ボタン以外の左クリックは「次へ」、右クリックは「前へ」
 const coarse=matchMedia('(pointer:coarse)');
 document.addEventListener('click',e=>{
-  if(!live||stageOn||e.target.closest('#endBtn,#goA,#stopA,#go,#prev,#black'))return; // これらのボタン上ではラベル通りの動作
+  if(!live||stageOn||e.target.closest('button,input,select,textarea,a,label,#endBtn,#goA,#stopA,#go,#prev,#black'))return; // ボタン等の上ではラベル通りの動作（何もない場所だけが次へ）
   e.preventDefault();e.stopPropagation();
   const touch=e.pointerType==='touch'||(e.pointerType===undefined&&coarse.matches);
   if(touch&&e.clientX<innerWidth/2)prev();else next(); // タッチ: 左側=前へ / 右側=次へ
