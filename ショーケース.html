@@ -484,7 +484,7 @@ const dbGet=(s,k)=>dbRun(()=>new Promise((res,rej)=>{const r=db.transaction(s).o
 const dbPut=(s,v)=>{
   if(s==='projects'){
     if(!v||v.locked||v.broken)return Promise.reject(new Error('このプロジェクトは保存できません'));
-    v={id:v.id,name:v.name,cues:v.cues,audioCues:v.audioCues};
+    v={id:v.id,name:v.name,fade:v.fade,cues:v.cues,audioCues:v.audioCues};
   }
   return tx(s,'readwrite',o=>o.put(v));
 };
@@ -726,7 +726,7 @@ document.getElementById('app').innerHTML=`
   <button id="projDel" class="danger">削除</button>
   <button id="exportBtn" title="このプロジェクトを提出用ファイル（zip）に書き出す">📤 書き出し</button>
   <span class="sp"></span>
-  <label>フェード <select id="fadeSel">
+  <label title="このプロジェクトのフェード設定（プロジェクトごとに保存され、書き出しZIPにも含まれます）">フェード <select id="fadeSel">
     <option value="0">なし</option><option value="0.2">0.2秒</option>
     <option value="0.5" selected>0.5秒</option><option value="1">1秒</option></select></label>
   <button id="openOut" title="投影用の別ウィンドウを開きます（押すたびに新しいウィンドウ。プロジェクター・別モニター用）">出力画面を開く</button>
@@ -798,7 +798,9 @@ document.getElementById('app').innerHTML=`
 const $=id=>document.getElementById(id);
 let live=false,projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWins=[],byeAt=0,allClosedAt=0,outSeq=0,lastAck=0,stageOn=false,stFS=false,lastSendAt=0,dbFail=null,busyOp=false,graceUntil=0;
 const thumbCache=new Map(); // fileId -> objectURL（サムネイル・ステージ表示・ローカル音声で共用）
-const state={fade:0.5};
+const FADES=[0,0.2,0.5,1];
+// 旧版の「アプリ全体のフェード設定」（localStorage の scp_fade）。プロジェクトごとの設定へ移行する際の初期値にだけ使う。
+function legacyFade(){const f=parseFloat(lsGet('scp_fade'));return FADES.includes(f)?f:0.5}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
@@ -850,7 +852,9 @@ function normalizeRecord(rec){
   }
   const err=SCPPkg.validateProjectData({cues,audioCues:audio});
   if(err)return bad(err);
-  return {id,name,cues,audioCues:audio,migrated};
+  let fade=rec.fade;
+  if(!FADES.includes(fade)){fade=legacyFade();migrated=true} // フェード未設定（旧データ）は、これまでの全体設定の値を初期値として引き継ぐ
+  return {id,name,cues,audioCues:audio,fade,migrated};
 }
 function normalizeAll(recs){
   return recs.map(rec=>{try{return normalizeRecord(rec)}catch(e){return {id:(rec&&rec.id)||('bad-'+uid()),name:'（名前不明）',broken:true,reason:String(e&&e.message||e)}}});
@@ -899,7 +903,7 @@ function notifyChanged(p){try{sync.postMessage({type:'changed',tab:TAB,pid:p||nu
 function saveProj(){
   const p=proj();
   if(!p)return Promise.resolve(true);
-  const snap={id:p.id,name:p.name,cues:JSON.parse(JSON.stringify(p.cues)),audioCues:JSON.parse(JSON.stringify(p.audioCues))};
+  const snap={id:p.id,name:p.name,fade:p.fade,cues:JSON.parse(JSON.stringify(p.cues)),audioCues:JSON.parse(JSON.stringify(p.audioCues))};
   const run=async()=>{
     try{await dbPut('projects',snap);notifyChanged(p.id);return true}
     catch(e){
@@ -917,7 +921,7 @@ async function resyncCurrent(){
   try{
     const rec=await dbGet('projects',p.id);if(!rec)return;
     const n=normalizeRecord(rec);if(n.broken||n.locked)return;
-    p.name=n.name;p.cues=n.cues;p.audioCues=n.audioCues;
+    p.name=n.name;p.cues=n.cues;p.audioCues=n.audioCues;p.fade=n.fade;
     if(idx>=p.cues.length){idx=-1;blackOn=true}
     if(aidx>=p.audioCues.length)aidx=-1;
     renderProjSel();await render();
@@ -995,7 +999,7 @@ function commitProject(rec,requiredIds){ // 必要なファイルが全部ある
   return dbRun(()=>new Promise((res,rej)=>{
     const t=db.transaction(['files','projects'],'readwrite');
     let missing=false,left=requiredIds.length;
-    const fin=()=>{if(missing){try{t.abort()}catch(e){}return}t.objectStore('projects').put({id:rec.id,name:rec.name,cues:rec.cues,audioCues:rec.audioCues})};
+    const fin=()=>{if(missing){try{t.abort()}catch(e){}return}t.objectStore('projects').put({id:rec.id,name:rec.name,fade:rec.fade,cues:rec.cues,audioCues:rec.audioCues})};
     if(!left)fin();
     requiredIds.forEach(id=>{const g=t.objectStore('files').getKey(id);g.onsuccess=()=>{if(g.result===undefined)missing=true;if(--left===0)fin()}});
     t.oncomplete=()=>res();
@@ -1119,8 +1123,8 @@ async function reloadFromDB(){
     forceHome();return;
   }
   let changed=false;
-  if(mine&&cur&&JSON.stringify([mine.name,mine.cues,mine.audioCues])!==JSON.stringify([cur.name,cur.cues,cur.audioCues])){
-    mine.name=cur.name;mine.cues=cur.cues;mine.audioCues=cur.audioCues;changed=true;
+  if(mine&&cur&&JSON.stringify([mine.name,mine.cues,mine.audioCues,mine.fade])!==JSON.stringify([cur.name,cur.cues,cur.audioCues,cur.fade])){
+    mine.name=cur.name;mine.cues=cur.cues;mine.audioCues=cur.audioCues;mine.fade=cur.fade;changed=true;
   }
   projects=list.map(p=>p.id===pid?mine:p);
   if(pid){
@@ -1157,6 +1161,7 @@ function renderProjSel(){
   const ok=projects.filter(p=>!p.locked&&!p.broken);
   $('projSel').innerHTML=ok.map(p=>{const dup=ok.filter(x=>x.name===p.name).length>1,t=createdOf(p);return `<option value="${esc(p.id)}">${esc(p.name)}${dup?'（'+(t?'作成 '+esc(fmtDT(t))+'・':'')+esc(dupTag(p))+'）':''}</option>`}).join('');
   $('projSel').value=pid;
+  const cp=proj();if(cp)$('fadeSel').value=String(cp.fade); // フェード欄は開いているプロジェクトの設定を表示
 }
 
 async function switchProject(id){
@@ -1447,7 +1452,7 @@ function goTo(i){
   vPaused=null;
   const wasBlack=blackOn;
   idx=i;blackOn=false;
-  send(showMsg(sc[i],state.fade,resume?{resume:true}:null));
+  send(showMsg(sc[i],proj().fade,resume?{resume:true}:null));
   if(wasBlack)resumeAudio(); // 暗転で一時停止した音声は、画面が戻るときに続きから再生
   updateNow();
 }
@@ -1804,7 +1809,8 @@ document.addEventListener('drop',e=>{
 $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
 $('goA').onclick=playNextAudio;$('stopA').onclick=()=>userStopAudio();
 $('stopV').onclick=()=>stopVideo();
-$('fadeSel').onchange=e=>{state.fade=parseFloat(e.target.value);lsSet('scp_fade',e.target.value)};
+// フェードは「いま開いているプロジェクト」の設定（プロジェクトごとに保存・書き出しZIPにも含める）
+$('fadeSel').onchange=e=>{const p=proj();if(!p)return;p.fade=parseFloat(e.target.value);saveProj()};
 $('openOut').onclick=async()=>{
   if(noLiveHere.matches)return;
   warn('popup','');
@@ -1834,7 +1840,7 @@ async function askName(msg,def){
 async function createProject(){
   const name=await askName('新しいプロジェクト名','プロジェクト'+(projects.length+1));
   if(!name)return null;
-  const p={id:uid(),name,cues:[],audioCues:[]};
+  const p={id:uid(),name,fade:legacyFade(),cues:[],audioCues:[]};
   const dupN=sameNameCount(name,p.id);
   try{await dbPut('projects',p)}catch(e){toast('プロジェクトを作成できませんでした。\n理由: '+errMsg(e));return null}
   projects.push(p);notifyChanged(p.id);
@@ -2006,7 +2012,7 @@ async function exportProject(p){
   let blob,missing=[],nfiles=0,pr_cues=0,pr_aud=0;
   try{
     await flushSaves();
-    const pr={id:p.id,name:p.name,cues:p.cues.map(c=>({...c})),audioCues:p.audioCues.map(c=>({...c}))};
+    const pr={id:p.id,name:p.name,fade:p.fade,cues:p.cues.map(c=>({...c})),audioCues:p.audioCues.map(c=>({...c}))};
     const files=new Map(),gone=new Set();
     for(const c of [...pr.cues,...pr.audioCues]){
       if(!c.fileId||files.has(c.fileId)||gone.has(c.fileId))continue;
@@ -2085,7 +2091,7 @@ async function commitPackage(pkg,mode,onProgress){
       }
       c.fileId=nid;
     }
-    const rec={id:newPid,name,cues:cs,audioCues:as};
+    const rec={id:newPid,name,fade:FADES.includes(m.fade)?m.fade:legacyFade(),cues:cs,audioCues:as}; // 古いZIP（フェード記載なし）はこの端末の従来の全体設定値（未設定なら0.5秒）で取り込む
     const verr=SCPPkg.validateProjectData(rec);if(verr)throw new Error(verr);
     const oldIds=exist&&!copy?[...new Set([...(exist.cues?[...exist.cues,...exist.audioCues].map(c=>c.fileId).filter(Boolean):[]),...await fileIdsByProject(exist.id)])]:[];
     await commitProject(rec,created);
@@ -2414,8 +2420,6 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 /* ---- 起動 ---- */
 (async()=>{
-  const f=lsGet('scp_fade');
-  if(f!==null&&!isNaN(parseFloat(f))){state.fade=parseFloat(f);$('fadeSel').value=f}
   try{db=await openDB()}catch(e){dbFail=e;console.error('DBを開けません',e)}
   if(db){
     // データの永続化を要求（ストレージ逼迫時にブラウザが勝手に消さないようにする）

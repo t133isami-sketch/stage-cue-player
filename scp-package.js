@@ -11,6 +11,7 @@
 'use strict';
 const FORMAT='showcase-cue-package',VERSION=1;
 const CHUNK=4*1024*1024,LIMIT=0xFFFFFFFF-1024*1024,MAX_ENTRIES=20000,MAX_MANIFEST=32*1024*1024;
+const FADES=[0,0.2,0.5,1]; // フェード秒数（プロジェクトごとの設定）。古いパッケージには無い（任意項目）
 const MEDIA_KINDS=['video','image','audio'],SPECIAL_KINDS=['black','white','none'];
 
 class PkgError extends Error{constructor(code,msg){super(msg);this.name='PkgError';this.code=code}}
@@ -59,6 +60,7 @@ function validateProjectData(d){
   if(!d||typeof d!=='object')return 'プロジェクト情報がありません';
   if(!Array.isArray(d.cues))return '画面キューの一覧がありません';
   if(!Array.isArray(d.audioCues))return '音声キューの一覧がありません';
+  if(d.fade!==undefined&&!FADES.includes(d.fade))return 'フェードの設定が不正です';
   if(d.cues.length>5000||d.audioCues.length>5000)return 'キューの数が多すぎます';
   const ids=new Set();
   for(let i=0;i<d.cues.length;i++){const e=validateCue(d.cues[i],false,`画面キュー${i+1}`);if(e)return e;ids.add(d.cues[i].id)}
@@ -87,7 +89,7 @@ function centralHeader(nameBytes,crc,size,tm,dt,offset){
 }
 
 /* ---------- 書き出し ---------- */
-// project: {id,name,cues,audioCues}  files: [{id,name,kind,type,blob}]（cues が参照する実体）
+// project: {id,name,fade?,cues,audioCues}  files: [{id,name,kind,type,blob}]（cues が参照する実体）
 // 戻り値: ZIP の Blob。onProgress(0〜1, 説明) で進捗通知。
 async function buildPackage(project,files,opt){
   const onProgress=(opt&&opt.onProgress)||(()=>{});
@@ -109,7 +111,7 @@ async function buildPackage(project,files,opt){
     metas.push({id:f.id,entry:'files/f'+String(i+1).padStart(4,'0')+'.bin',name:f.name,kind:f.kind,type:f.blob.type||f.type||'',size:f.blob.size,crc32:crc});
   }
   const manifest={format:FORMAT,version:VERSION,createdAt:new Date().toISOString(),
-    project:{id:project.id,name:project.name,cues:project.cues,audioCues:project.audioCues},files:metas};
+    project:{id:project.id,name:project.name,...(project.fade!==undefined?{fade:project.fade}:{}),cues:project.cues,audioCues:project.audioCues},files:metas};
   const mBytes=te.encode(JSON.stringify(manifest,null,1));
   // 2) ZIP を組み立て（実体は Blob 参照のまま連結）
   const [tm,dt]=dosDateTime(new Date());
@@ -226,7 +228,7 @@ async function readPackage(blob,opt){
   return {manifest,files,byId,slice:id=>{const f=byId.get(id);return blob.slice(f.start,f.end,f.type||'application/octet-stream')}};
 }
 
-const api={FORMAT,VERSION,PkgError,crcUpdate,crcBlob,validateProjectData,buildPackage,readPackage};
+const api={FADES,FORMAT,VERSION,PkgError,crcUpdate,crcBlob,validateProjectData,buildPackage,readPackage};
 root.SCPPkg=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
