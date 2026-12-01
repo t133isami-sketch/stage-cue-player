@@ -463,9 +463,9 @@ function errMsg(e){
 /* ---------- 出力画面 ---------- */
 if(IS_OUTPUT){
   document.title='ショーケース（出力）';
-  document.getElementById('app').innerHTML='<style>html,body{background:#000;cursor:none;overflow:hidden;user-select:none;-webkit-user-select:none}body.showcur,body.showcur #out{cursor:default}#out{position:fixed;inset:0;background:#000}#layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:1}#layer>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;outline:none}</style><div id="out"><div id="layer"></div></div>';
+  document.getElementById('app').innerHTML='<style>html,body{background:#000;cursor:none;overflow:hidden;user-select:none;-webkit-user-select:none}body.showcur,body.showcur #out{cursor:default}#out{position:fixed;inset:0;background:#000}#layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}#layer>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;outline:none}</style><div id="out"><div id="layer"></div></div>';
   const layer=document.getElementById('layer');
-  let token=0,curURL=null,shownKey='b',pendingVideo=null;
+  let token=0,curURL=null,shownKey='b',pendingVideo=null,resumeAt=null; // resumeAt: 「動画を停止」した位置（同じ動画を続けて表示するとき、そこから再開する）
   // DBの準備が終わってから接続を知らせる（準備前に届いた再同期要求が消えて黒のままになるのを防ぐ）
   const dbReady=openDB().then(d=>{db=d;return d}).catch(e=>{console.warn('出力画面: DBを開けません',e);return null});
   dbReady.then(()=>bc.postMessage({type:'pong'}));
@@ -489,12 +489,19 @@ if(IS_OUTPUT){
     if(curURL){URL.revokeObjectURL(curURL);curURL=null}
   }
   async function show(msg){
+    // 再同期（resync）の再送が、すでに表示中（または切り替え中）の内容と同じなら何もしない。
+    // 切り替えのフェードを途中で打ち切ったり、再生中の動画を頭から再生し直したりしないため。
+    if(msg.resync&&shownKey===(msg.type==='black'?'b':msg.special?'s:'+msg.special:'f:'+msg.fileId))return;
     const my=++token;
     const ms=(msg.fade||0)*1000;
     if(msg.type==='black'){
+      const v=layer.querySelector('video');
+      resumeAt=(msg.keep&&v&&/^f:/.test(shownKey)&&isFinite(v.duration))?{key:shownKey,t:v.currentTime,d:v.duration}:null; // 停止した位置を覚える
       shownKey='b';await fade(0,0);clearMedia();return;
     }
     shownKey=msg.special?'s:'+msg.special:'f:'+msg.fileId;
+    const ra=(msg.resume&&resumeAt&&resumeAt.key===shownKey&&resumeAt.t<resumeAt.d-0.3)?resumeAt:null;
+    resumeAt=null;
     await fade(0,ms/2);
     if(my!==token)return;
     clearMedia();
@@ -511,6 +518,7 @@ if(IS_OUTPUT){
     let el;
     if(rec.kind==='video'){
       el=document.createElement('video');el.src=curURL;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
+      if(ra)el.currentTime=ra.t; // 停止した位置から再開
       // 壊れた・対応外の動画: 壊れた要素を画面に残さず、再開待ち（クリックが「再開専用」になる状態）にもしない
       el.onerror=()=>{if(pendingVideo===el)pendingVideo=null;el.remove();bc.postMessage({type:'videoFailed'})};
       layer.appendChild(el);
@@ -1244,7 +1252,8 @@ async function removeCue(k,i){
 async function putFile(id,kind,f){await dbPut('files',{id,projectId:pid,kind,blob:f,name:f.name,added:Date.now()})}
 // opt.audioQueue: 音声キューの「ファイルを追加」から。動画は映像を使わず音声だけを音声キューへ（元の動画ファイル名のまま。再生は音だけで、画面には出ない）
 async function addFiles(files,opt={}){
-  if(live||!pid)return;
+  if(!pid)return;
+  if(live){toast('本番モード中はファイルを追加できません。本番モードを終了してから追加してください。');return} // 編集ロック（黙って無視しない）
   const skipped=[],failed=[],added=[];
   for(const f of files){
     let kind=kindOf(f);
@@ -1283,16 +1292,21 @@ function send(m){
   }
 }
 // 画面だけ黒くする（音声は止めない）
-function blackScreen(){blackOn=true;send({type:'black'});updateNow()}
+function blackScreen(keep){blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});updateNow()}
 // 暗転: 画面を黒くし、音声も止める
-function sendBlack(){blackOn=true;send({type:'black'});stopAudio()}
+function sendBlack(keep){blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});stopAudio()}
 function goTo(i){
   const sc=cues();
   if(i<0||i>=sc.length)return;
+  // 「動画を停止」「暗転（B）」で止めた動画を、そのまま同じキューとして再表示するときは、止めた位置から再開する
+  const resume=!!(vPaused&&vPaused.idx===i&&sc[i].fileId&&vPaused.id===sc[i].fileId);
+  vPaused=null;
   idx=i;blackOn=false;
-  send(showMsg(sc[i],state.fade));
+  send(showMsg(sc[i],state.fade,resume?{resume:true}:null));
   updateNow();
 }
+let vPaused=null; // {idx,id}: 止めた動画（再表示で位置を引き継ぐ）
+function notePaused(){const c=cues()[idx];vPaused=(!blackOn&&idx>=0&&c&&c.kind==='video'&&c.fileId)?{idx,id:c.fileId}:null}
 // キー・画面クリックなどで操作が発動したとき、対応するボタンを一瞬「押された」見た目にする
 function flash(id){
   const el=$(id);if(!el||el.disabled)return;
@@ -1318,7 +1332,7 @@ function prev(){
 function toggleBlack(){
   flash('black');
   if(blackOn){ if(idx>=0)goTo(idx); } // 表示するキューが無ければ状態を切り替えない
-  else sendBlack();
+  else{notePaused();sendBlack(!!vPaused)}
 }
 // 音声: 出力画面が接続中ならそちらで再生（開始通知が来なければこの端末で再生）。ステージ表示中・出力画面が無いとき（スマホ等）はこの端末で再生。
 let lAudio=null,lTok=0,audioStartTimer=null;
@@ -1361,7 +1375,7 @@ function playNextAudio(){
 function stopVideo(){
   const c=cues()[idx];
   if(blackOn||idx<0||!c||c.kind!=='video')return;
-  flash('stopV');blackScreen();
+  flash('stopV');notePaused();blackScreen(true);
 }
 function userStopAudio(){if(audioPlaying)flash('stopA');stopAudio()}
 function stopAudio(){
@@ -1424,11 +1438,18 @@ let stTimer=null;
 // 画面の描画（出力画面と同じ: 黒背景いっぱいにメディア。切り替えは「黒を挟むフェード」）。ステージ表示とプレビューで共用。
 // 動画は、要素を差し替える（フェードアウトが終わり旧映像を消した）瞬間に初めて音ありで再生を始める。
 function makeRenderer(layer,opts){
-  let tok=0;
+  let tok=0,curId=null,resume=null; // resume: 「動画を停止」した位置
+
   const clear=()=>{layer.querySelectorAll('video').forEach(v=>v.pause());layer.innerHTML=''};
   async function render(m){
     const my=++tok,ms=(m.fade||0)*1000;
-    if(m.type==='black'){layer.style.transition='none';layer.style.opacity=0;clear();return}
+    if(m.type==='black'){
+      const v=layer.querySelector('video');
+      resume=(m.keep&&v&&curId&&isFinite(v.duration))?{id:curId,t:v.currentTime,d:v.duration}:null;
+      curId=null;layer.style.transition='none';layer.style.opacity=0;clear();return;
+    }
+    const ra=(m.resume&&resume&&resume.id===m.fileId&&resume.t<resume.d-0.3)?resume:null;
+    resume=null;curId=m.special?null:m.fileId;
     const cue=m.special||!pid?null:cues().find(c=>c.fileId===m.fileId),url=m.special?null:thumbCache.get(m.fileId);
     let el=null;
     if(m.special){if(m.special!=='none')el=fillEl(m.special)}
@@ -1451,7 +1472,7 @@ function makeRenderer(layer,opts){
     if(el){
       layer.appendChild(el);
       if(el.tagName==='VIDEO'){ // 要素の差し替え後に再生開始（旧映像・音と重ならない）
-        el._go=true;el.currentTime=0;el.muted=typeof opts.muted==='function'?!!opts.muted():!!opts.muted;
+        el._go=true;el.currentTime=ra?ra.t:0;el.muted=typeof opts.muted==='function'?!!opts.muted():!!opts.muted;
         el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})});
       }
     }
@@ -1520,8 +1541,13 @@ document.addEventListener('touchstart',()=>{},{passive:true}); // iOS Safari で
 // パソコンは従来どおり（画像・動画・音声をまとめて選べて、自動で振り分け）。
 if(noLiveHere.matches)$('fileIn').accept='image/*,video/*';
 // 音声キューの「ファイルを追加」: 音声ファイルに加えて動画も選べる（動画は音声だけを使い、画面には出ない）
-$('fileInA').onchange=e=>{addFiles([...e.target.files],{audioQueue:true});e.target.value=''};
-document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>$(b.dataset.add==='a'?'fileInA':'fileIn').click());
+// 選んだファイルは先に配列へ控えてから入力欄をリセットする（同じファイルをもう一度選んでも change が確実に発火する）
+const pickFiles=(inp,opt)=>{const fs=[...inp.files];inp.value='';addFiles(fs,opt)};
+$('fileInA').onchange=e=>pickFiles(e.target,{audioQueue:true});
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
+  if(live){toast('本番モード中はファイルを追加できません。本番モードを終了してから追加してください。');return}
+  $(b.dataset.add==='a'?'fileInA':'fileIn').click();
+});
 // 特殊キュー: 同じ種類を何度でも・いくつでも追加できる（個数制限なし）
 async function addSpecial(kind){
   if(live||!pid)return;
@@ -1529,7 +1555,7 @@ async function addSpecial(kind){
   await saveProj();await render();
 }
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>addSpecial(b.dataset.sp));
-$('fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+$('fileIn').onchange=e=>pickFiles(e.target);
 const drops=document.querySelectorAll('[data-drop]');
 // ドラッグ＆ドロップ: ウィンドウのどこに落としてもよい（点線の枠の中だけではない）。他アプリ（エクスプローラー・LINEなど）から
 // ドラッグされたファイルは、ブラウザが「ファイル」として渡すもの（files または kind==='file' の items）をすべて受け付ける。
@@ -1892,7 +1918,7 @@ $('pkgIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.len
 /* ---- 本番モード ---- */
 // 次へ・前へ・暗転・音声再生/停止・終了ボタン、および各音声キューの▶は本番モード中も通常どおり使える。
 // .left 全体を inert にすると音声キューの▶へのクリックが背後の main に落ちて「次へ」になるため、▶以外だけを個別に inert にする
-const LIVE_INERT=['header','.left>section:first-child','.left>section:last-child>h2','.left>section:last-child>.drop'];
+const LIVE_INERT=['header','.left>section:first-child','.left>section:nth-of-type(2)>h2','.left>section:nth-of-type(2)>.drop'];
 function liveLockItems(){ // 音声キュー一覧: ▶以外（並べ替え・名前・↑↓・削除）を編集不可にする
   document.querySelectorAll('#list-a .item').forEach(it=>{
     const jump=it.querySelector('.ops button');

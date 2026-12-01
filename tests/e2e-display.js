@@ -71,6 +71,7 @@ const profiles=[];
 // 動画の自動再生ブロックの再現（ユーザー操作があるまで音あり再生を拒否）と、再生要素の記録
 const SPY=opt=>{
   window.__els=[];window.__ug=!opt.block;
+  window.__bclog=[];{const o=BroadcastChannel.prototype.postMessage;BroadcastChannel.prototype.postMessage=function(m){try{if(m&&['show','black','hb','hbAck','pong','ping','next','prev','audio','audioStop'].includes(m.type))window.__bclog.push([Math.round(performance.now()),m.type,m.fade,m.resync?'R':'',m.shown])}catch(e){}return o.apply(this,arguments)}}
   const op=HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play=function(){
     window.__els.push(this);
@@ -138,6 +139,7 @@ const isFS=pop=>pop.evaluate(()=>!!document.fullscreenElement);
 const clearToasts=page=>page.evaluate(()=>{const t=document.getElementById('toasts');if(t)t.innerHTML=''});
 const errs=(st,name)=>check(name,st.errors.length===0,st.errors.join(' | '));
 
+const want=n=>!process.env.ONLY||process.env.ONLY.split(',').includes(String(n));
 async function main(base){
   const hasVid=!!(F.vidL&&F.vidP),hasAud=!!(F.aud&&F.aud2);
   check('準備: テスト用の動画・音声（ffmpeg）を生成できた',hasVid&&hasAud);
@@ -145,6 +147,7 @@ async function main(base){
   // 画面キュー: 1 IMG-L / 2 IMG-P / 3 IMG-S / 4 VID-L / 5 VID-P / 6 黒画面 / 7 白画面 / 8 無表示 、音声キュー: AUD-ONLY
   const SPEC=['black','white','none'];
 
+  if(want(1)){
   /* ---------------------------------------------------------------- 1. メディアの種類 */
   head('1. メディアの種類（画像 横長・縦長・正方形／動画 横長・縦長／特殊キュー／音声のみ）');
   {
@@ -188,6 +191,8 @@ async function main(base){
     await ctx.close();
   }
 
+  }
+  if(want(2)){
   /* ---------------------------------------------------------------- 2. 遷移パターン × フェード4種 */
   head('2. 遷移パターン × フェード設定4種（なし／0.2秒／0.5秒／1秒）');
   {
@@ -215,7 +220,7 @@ async function main(base){
       const half=Math.round(parseFloat(f)*500);
       const iOut=lg.findIndex(e=>e.op==='0'),iIn=lg.findIndex((e,i)=>i>iOut&&e.op==='1');
       check(`2-${f}-c: ${tag} 切り替えは${f==='0'?'即時（フェードの時間なし）':`「黒を挟むフェード」（${half}msで黒へ→切り替え→${half}msで戻る）`}`,
-        f==='0'?lg.length>0&&lg.every(e=>e.tr==='none'):iOut>=0&&iIn>iOut&&lg[iOut].tr.includes(half+'ms')&&lg[iIn].tr.includes(half+'ms'),JSON.stringify(lg));
+        f==='0'?lg.length>0&&lg.every(e=>e.tr==='none'):iOut>=0&&iIn>iOut&&lg[iOut].tr.includes(half+'ms')&&lg[iIn].tr.includes(half+'ms'),JSON.stringify(lg)+' CTL='+JSON.stringify(await page.evaluate(()=>window.__bclog.slice(-10)))+' OUT='+JSON.stringify(await pop.evaluate(()=>window.__bclog.slice(-6))));
       await ctlKey(page,'ArrowRight');
       check(`2-${f}-d: ${tag} 順送り 2→3（IMG-S）`,await waitOut(pop,{img:600},T));
       await ctlKey(page,'ArrowRight');
@@ -238,6 +243,8 @@ async function main(base){
     await ctx.close();
   }
 
+  }
+  if(want(3)){
   /* ---------------------------------------------------------------- 3. 出力画面の開閉 */
   head('3. 出力画面の開閉（本番前に開く／本番中に開く／本番中に閉じて開き直す／出力画面なし）');
   {
@@ -300,6 +307,8 @@ async function main(base){
     await D.ctx.close();
   }
 
+  }
+  if(want(4)){
   /* ---------------------------------------------------------------- 4. 全画面 */
   head('4. 全画面（ダブルクリック・Fキー・全画面のまま進行・クリックの進行）');
   {
@@ -343,6 +352,8 @@ async function main(base){
     await ctx.close();
   }
 
+  }
+  if(want(5)){
   /* ---------------------------------------------------------------- 5. 表示サイズ */
   head('5. 表示サイズ（1920×1080／1280×720／1024×768）× メディア');
   {
@@ -372,6 +383,8 @@ async function main(base){
     await ctx.close();
   }
 
+  }
+  if(want(6)){
   /* ---------------------------------------------------------------- 6. 異常系 */
   head('6. 異常系（壊れたメディア・対応外の形式・読み込み失敗・自動再生ブロック）');
   {
@@ -470,6 +483,8 @@ async function main(base){
     await ctx.close();
   }
 
+  }
+  if(want(7)){
   /* ---------------------------------------------------------------- 7. 操作の混在 */
   head('7. 操作の混在（早い連続クリック・キーとクリック・Esc・ホームへ戻る）');
   {
@@ -549,6 +564,8 @@ async function main(base){
     await ctx.close();
   }
 
+  }
+  if(want(8)){
   /* ---------------------------------------------------------------- 8. 状態の再現性 */
   head('8. 状態の再現性（本番中の再読み込み・出力画面の再読み込み・Service Worker更新後）');
   {
@@ -606,6 +623,140 @@ async function main(base){
     check('8-14: 更新後も「次へ」「前へ」が出力画面で効く',await waitOut(pop,{img:450})&&await (async()=>{await ctlKey(page,'ArrowLeft');return waitOut(pop,{img:800})})());
     errs(st,'8-15: ページエラー・コンソールエラーが無い（SW更新後）');
     await ctx.close();sv.srv.close();fs.rmSync(swRoot,{recursive:true,force:true});
+  }
+  }
+
+  /* ---------------------------------------------------------------- 9. 同期・新機能との組み合わせ */
+  if(want(9)){
+  head('9. 同期の安定性・新機能（停止ボタン・無表示・プレビュー統合）との組み合わせ');
+  {
+    // 9-A: 出力画面とプレビューの一致（全8種のキュー）
+    const {ctx,page,st}=await mk(base,ALL,{specials:SPEC,fade:0});
+    const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();await page.bringToFront();
+    const kinds=['img','img','img','vid','vid','blackdiv','white','none'];
+    const wants=[{img:800},{img:450},{img:600},{vid:320},{vid:180},{blackdiv:1},{white:1},{none:1}];
+    const pv=()=>page.evaluate(()=>{const l=document.getElementById('pvLayer'),m=l.querySelector('img,video'),d=l.querySelector(':scope>div'),b=document.getElementById('pvBox');return {tag:m?m.tagName:(d?'DIV':''),bg:d?getComputedStyle(d).backgroundColor:'',none:b.classList.contains('none'),dark:b.classList.contains('dark')}});
+    for(let i=0;i<8;i++){
+      await jump(page,i+1);
+      const o=await waitOut(pop,wants[i]);
+      await page.waitForTimeout(600);
+      const p=await pv();
+      const okPv=kinds[i]==='img'?p.tag==='IMG'&&!p.none&&!p.dark:kinds[i]==='vid'?p.tag==='VIDEO'&&!p.none&&!p.dark:kinds[i]==='blackdiv'?p.tag==='DIV'&&p.bg==='rgb(0, 0, 0)'&&!p.dark:kinds[i]==='white'?p.tag==='DIV'&&p.bg==='rgb(255, 255, 255)':p.tag===''&&p.none&&!p.dark;
+      check(`9-A${i+1}: キュー${i+1}（${['IMG-L','IMG-P','IMG-S','VID-L','VID-P','黒画面','白画面','無表示'][i]}）: 出力画面の表示と、操作画面のプレビューの表示が一致する`,o&&okPv,JSON.stringify(p));
+    }
+    errs(st,'9-A9: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
+  if(hasVid){
+    // 9-B: resync（再送）が再生中の動画を頭から再生し直さない
+    const {ctx,page,st}=await mk(base,[F.vidL,F.imgL],{fade:0});
+    const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();await page.bringToFront();
+    await page.click('#startBtn');await ctlKey(page,'ArrowRight');
+    await waitOut(pop,{vid:320});
+    const times=[];
+    for(let i=0;i<30;i++){await pop.waitForTimeout(250);times.push(await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v?v.currentTime:-1}))}
+    const back=times.some((t,i)=>i>0&&t<times[i-1]-0.05);
+    check('9-B1: 7秒以上の再生中（ハートビート・再同期が何度も走る間）、動画が巻き戻らず頭から再生し直されない',!back&&times[times.length-1]>5,times.map(t=>t.toFixed(1)).join(','));
+    check('9-B2: 同じ間、出力画面の動画は音ありで再生され続ける',await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted}));
+    // 9-C: 動画を停止 → 出力画面を閉じて開き直す → 暗転のまま／次へで同じ動画が再表示
+    await page.bringToFront();await page.click('#stopV');
+    check('9-C1: 動画を停止すると出力画面は暗転になる',await waitOut(pop,{dark:1}));
+    await pop.close();
+    await page.waitForFunction(()=>document.getElementById('status').textContent.includes('未接続'),null,{timeout:10000}).catch(()=>{});
+    const [pop2]=await Promise.all([ctx.waitForEvent('page'),page.evaluate(()=>document.getElementById('openOut').click())]);
+    await pop2.waitForLoadState();await setView(pop2,1280,720);
+    await page.waitForTimeout(2500);
+    check('9-C2: 停止（暗転）のまま出力画面を開き直しても、暗転のまま（動画は再開しない）',await waitOut(pop2,{dark:1},8000));
+    await ctlKey(page,'ArrowRight');
+    check('9-C3: 開き直した出力画面で「次へ」を押すと、停止した動画が再表示され、音ありで再生される',await waitOut(pop2,{vid:320},10000)&&await pop2.evaluate(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted}));
+    errs(st,'9-C4: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
+  {
+    // 9-D: 無表示が今のキューのとき、出力画面を閉じて開き直しても「無表示」のまま（暗転と取り違えない）
+    const {ctx,page,st}=await mk(base,[F.imgL,F.imgP],{specials:['none'],fade:0});
+    const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();await page.bringToFront();
+    await page.click('#startBtn');await ctlKey(page,'ArrowRight');await ctlKey(page,'ArrowRight');await ctlKey(page,'ArrowRight');
+    check('9-D1: 無表示（3番目）: 出力画面は何も映さない（不透明・空）',await waitOut(pop,{none:1})&&(await cur(page))==='無表示');
+    await pop.close();
+    await page.waitForFunction(()=>document.getElementById('status').textContent.includes('未接続'),null,{timeout:10000}).catch(()=>{});
+    const [pop2]=await Promise.all([ctx.waitForEvent('page'),page.evaluate(()=>document.getElementById('openOut').click())]);
+    await pop2.waitForLoadState();await setView(pop2,1280,720);
+    check('9-D2: 無表示のまま出力画面を開き直すと、無表示の状態が再現される（暗転にならない）',await waitOut(pop2,{none:1},10000));
+    await ctlKey(page,'ArrowLeft');
+    check('9-D3: 無表示から「前へ」で2番目の画像に戻る（無表示の前後に止まる）',await waitOut(pop2,{img:450},8000));
+    errs(st,'9-D4: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
+  {
+    // 9-E: 出力画面を開いた直後（800ms以内に走る初回の再同期）に操作しても、切り替えのフェードが打ち切られない
+    const {ctx,page,st}=await mk(base,[F.imgL,F.imgP],{fade:1});
+    await page.click('#startBtn');
+    const [pop]=await Promise.all([ctx.waitForEvent('page'),page.evaluate(()=>document.getElementById('openOut').click())]);
+    await pop.waitForLoadState();await setView(pop,1280,720);
+    await pop.evaluate(()=>{window.__ops=[];const l=document.getElementById('layer');new MutationObserver(()=>window.__ops.push({op:l.style.opacity,tr:l.style.transition})).observe(l,{attributes:true,attributeFilter:['style']})});
+    await ctlKey(page,'ArrowRight');
+    check('9-E1: 出力画面を開いた直後に「次へ」: 1番目が1秒フェードで正しく出る',await waitOut(pop,{img:800},12000));
+    const lg=await pop.evaluate(()=>window.__ops);
+    check('9-E2: 開いた直後の再同期（ping/pong）がフェードを途中で打ち切らない（黒へ→戻る の2段だけ。フェードなしの割り込みが無い）',lg.every(e=>e.tr!=='none')||lg.filter(e=>e.tr==='none').length===0,JSON.stringify(lg));
+    errs(st,'9-E3: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
+  }
+
+  /* ---------------------------------------------------------------- 10. 追加観点: 動画の終了・カーソル・メニュー・音声との独立 */
+  if(want(10)){
+  head('10. 追加観点: 動画の再生終了後の表示・カーソルの自動非表示・右クリックメニュー無し・画面と音声の独立');
+  const shortVid=hasVid?H.makeVideo('SHORT-VID',2,330):null;
+  if(shortVid){
+    const {ctx,page,st}=await mk(base,[shortVid,F.imgL],{fade:0});
+    const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();await page.bringToFront();
+    await page.click('#startBtn');await ctlKey(page,'ArrowRight');
+    await waitOut(pop,{vid:160});
+    await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&v.ended},null,{timeout:10000}).catch(()=>{});
+    const e=await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v?{ended:v.ended,paused:v.paused,op:+getComputedStyle(document.getElementById('layer')).opacity}:null});
+    check('10-1: 動画が最後まで再生されたあとも、最後のフレームが出力画面に残る（黒に消えたり要素が無くなったりしない）',!!e&&e.ended&&e.op===1,JSON.stringify(e));
+    const sh=await shot(pop);
+    check('10-2: 再生終了後の最後のフレームも、欠けず黒帯つきで中央に収まっている（中央が映像の色・左右が黒）',!near(sh.at(4,360),YEL,40)&&near(sh.at(4,360),BLK,30)&&!near(sh.at(640,360),BLK,25));
+    await ctlKey(page,'ArrowRight');
+    check('10-3: 動画の終了後に「次へ」で次の画像（IMG-L）へ進める',await waitOut(pop,{img:800}));
+    errs(st,'10-4: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
+  {
+    const {ctx,page,st}=await mk(base,[F.imgL],{fade:0});
+    const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();
+    const cur0=await pop.evaluate(()=>getComputedStyle(document.getElementById('out')).cursor);
+    check('10-5: 出力画面のマウスカーソルは普段は非表示',cur0==='none',cur0);
+    await pop.mouse.move(300,300);await pop.mouse.move(320,310);
+    const cur1=await pop.evaluate(()=>({show:document.body.classList.contains('showcur'),c:getComputedStyle(document.getElementById('out')).cursor}));
+    check('10-6: マウスを動かすとカーソルが表示される',cur1.show&&cur1.c!=='none',JSON.stringify(cur1));
+    await pop.waitForTimeout(2500);
+    check('10-7: 動かさないまま約2秒たつとカーソルが再び自動で隠れる',await pop.evaluate(()=>!document.body.classList.contains('showcur')&&getComputedStyle(document.getElementById('out')).cursor==='none'));
+    const pd=await pop.evaluate(()=>{const e=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});document.getElementById('out').dispatchEvent(e);const d=new Event('dragstart',{bubbles:true,cancelable:true});document.getElementById('out').dispatchEvent(d);return [e.defaultPrevented,d.defaultPrevented]});
+    check('10-8: 出力画面ではブラウザの右クリックメニュー・ドラッグ開始が出ない（スライドショーの操作を妨げない）',pd[0]&&pd[1],JSON.stringify(pd));
+    check('10-9: 出力画面には操作用のボタン・入力欄・スクロールバーが一切ない',await pop.evaluate(()=>!document.querySelector('button,input,select,textarea,a')&&document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight));
+    errs(st,'10-10: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
+  if(hasAud){
+    // 画面と音声の独立（音声キューは画面の進行・「前へ（開始前）」では止まらず、暗転(B)では止まる＝従来の仕様）
+    const {ctx,page,st}=await mk(base,[F.imgL,F.imgP,F.aud],{fade:0});
+    const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();await page.bringToFront();
+    await page.click('#startBtn');await ctlKey(page,'ArrowRight');await waitOut(pop,{img:800});
+    await ctlKey(page,'Enter');
+    const ap=()=>pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended&&e.currentTime>0));
+    await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.1),null,{timeout:8000});
+    await ctlKey(page,'ArrowRight');await waitOut(pop,{img:450});
+    check('10-11: 音声の再生中に画面キューを進めても、音声は止まらない（画面と音声は独立）',await ap());
+    await ctlKey(page,'ArrowLeft');await ctlKey(page,'ArrowLeft');
+    check('10-12: 1番目から「前へ」（開始前の暗転）に戻っても、音声は止まらない',await waitOut(pop,{dark:1})&&await ap());
+    await ctlKey(page,'ArrowRight');await waitOut(pop,{img:800});
+    await ctlKey(page,'b');
+    check('10-13: 暗転（B）では画面と一緒に音声も止まる（従来の仕様）',await waitOut(pop,{dark:1})&&await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended),null,{timeout:4000}).then(()=>true).catch(()=>false));
+    errs(st,'10-14: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
   }
 }
 
