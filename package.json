@@ -1,0 +1,10 @@
+{
+  "name": "showcase-cue-player",
+  "private": true,
+  "description": "ショーケース（キュー再生アプリ）。テスト用の設定のみ。アプリ本体は ショーケース.html（ビルド不要）。",
+  "scripts": {
+    "test:crypto": "node --test tests/crypto.test.js",
+    "test:e2e": "node tests/e2e.js",
+    "test": "npm run test:crypto && npm run test:e2e"
+  }
+}

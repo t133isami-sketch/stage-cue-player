@@ -1,9 +1,9 @@
 /* ショーケース Service Worker
  * アプリ本体（HTML・アイコン等）だけをキャッシュしてオフラインでも開けるようにする。
  * ユーザーのデータ（IndexedDB）には触れず、外部サーバーへの通信も一切行わない。 */
-const CACHE='showcase-v1';
+const CACHE='showcase-v2';
 const APP='ショーケース.html';
-const SHELL=['./',APP,'index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const SHELL=['./',APP,'index.html','scp-crypto.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
