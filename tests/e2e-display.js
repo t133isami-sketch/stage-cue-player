@@ -89,7 +89,7 @@ async function mk(base,files,opt={}){
   await H.newProject(page,st,'表示検証班');await H.openProject(page,st,'表示検証班');
   const nS=files.filter(f=>!/^AUD/.test(f.name)).length,nA=files.length-nS;
   if(files.length){
-    await page.setInputFiles('#fileIn',files);
+    if(files.some(f=>f.raw))await H.addRaw(page,files);else await page.setInputFiles('#fileIn',files); // raw: 追加時の検証を通らない壊れたファイル（追加後に壊れた場合の本番警告を検証）
     await page.waitForFunction(([s,a])=>document.querySelectorAll('#list-s .item').length>=s&&document.querySelectorAll('#list-a .item').length>=a,[nS,nA],{timeout:20000}).catch(()=>{});
   }
   for(const k of (opt.specials||[])){await page.click(`[data-sp=${k}]`);await page.waitForTimeout(150)}
@@ -390,12 +390,12 @@ async function main(base){
   /* ---------------------------------------------------------------- 6. 異常系 */
   head('6. 異常系（壊れたメディア・対応外の形式・読み込み失敗・自動再生ブロック）');
   {
-    const brokenPng={name:'BROKEN.png',mimeType:'image/png',buffer:Buffer.from('これはPNGではありません'+'x'.repeat(300))};
-    const brokenWebm={name:'BROKEN.webm',mimeType:'video/webm',buffer:Buffer.alloc(4000,7)};
+    const brokenPng={raw:true,name:'BROKEN.png',mimeType:'image/png',buffer:Buffer.from('これはPNGではありません'+'x'.repeat(300))};
+    const brokenWebm={raw:true,name:'BROKEN.webm',mimeType:'video/webm',buffer:Buffer.alloc(4000,7)};
     const {ctx,page,st}=await mk(base,[brokenPng,F.imgL,brokenWebm,F.imgP],{fade:0});
     st.ignoreConsole=/Failed|ERR_|decode|Media|media|ファイル|読み込|NotSupported/;
     const nq=await H.itemCount(page,'s');
-    check('6-0: 壊れた画像・壊れた動画も（拡張子が正しければ）キューには入る',nq===4,String(nq));
+    check('6-0: （追加後に壊れた想定）壊れた画像・壊れた動画がキューにあっても、そのまま扱える',nq===4,String(nq));
     const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();
     await page.bringToFront();await page.click('#startBtn');
     await ctlKey(page,'ArrowRight'); // 1: 壊れたPNG

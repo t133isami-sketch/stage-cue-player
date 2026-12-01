@@ -174,6 +174,19 @@ async function seedLegacy(page,base,spec){
   },spec);
 }
 const b64=f=>f.buffer.toString('base64');
+// 追加時の検証（読み込めないファイルは追加されない）を通さずに、キューへ直接追加する（「壊れたファイルが入ってしまった後」の本番での警告を検証するため）
+async function addRaw(page,files){
+  for(const f of files){
+    await page.evaluate(async({name,mime,b64})=>{
+      const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+      const file=new File([u],name,{type:mime});
+      const kind=kindOf(file),id=uid();
+      await putFile(id,kind,file);
+      arr(kind==='audio'?'a':'s').push({id:uid(),fileId:id,name:name.replace(/\.[^.]+$/,''),kind});
+      await saveProj();await render();
+    },{name:f.name,mime:f.mimeType,b64:f.buffer.toString('base64')});
+  }
+}
 // 任意のレコードをDBへ直接書き込む（壊れたレコード・孤児ファイル等の再現用）。files[].b64 は Blob 化される
 async function seedRaw(page,base,{projects=[],files=[]}){
   await page.goto(base+'tests/helpers/blank.html');
@@ -186,4 +199,4 @@ async function seedRaw(page,base,{projects=[],files=[]}){
     db.close();
   },{projects,files});
 }
-module.exports={chromium,http,fs,path,os,cp,ROOT,APPFILE,results,check,head,info,summary,FILES,M,makeVideo,makeAudio,makePng,makeWav,sha,serve,launch,tmpProfile,wire,appUrl,boot,newProject,openCard,waitProjectOpen,openProject,addFiles,itemCount,text,goHome,waitText,dumpDB,blobBuf,openOutput,dlgText,closeDlg,toastText,seedLegacy,b64,seedRaw};
+module.exports={addRaw,chromium,http,fs,path,os,cp,ROOT,APPFILE,results,check,head,info,summary,FILES,M,makeVideo,makeAudio,makePng,makeWav,sha,serve,launch,tmpProfile,wire,appUrl,boot,newProject,openCard,waitProjectOpen,openProject,addFiles,itemCount,text,goHome,waitText,dumpDB,blobBuf,openOutput,dlgText,closeDlg,toastText,seedLegacy,b64,seedRaw};

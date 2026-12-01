@@ -141,7 +141,8 @@ async function readRange(blob,a,b){return new Uint8Array(await blob.slice(a,b).a
 async function readPackage(blob,opt){
   const onProgress=(opt&&opt.onProgress)||(()=>{});
   const size=blob.size;
-  if(size<22)throw new PkgError('NOT_ZIP','ZIPファイルではありません（小さすぎます）。提出用ファイルを選んでください。');
+  const NOT_ZIP_MSG='ZIPファイルではありません。書き出しで作った提出ファイルを選んでください。';
+  if(size<22)throw new PkgError('NOT_ZIP',NOT_ZIP_MSG);
   // 末尾から EOCD を探す
   const tailLen=Math.min(size,22+65535);
   const tail=await readRange(blob,size-tailLen,size),tv=new DataView(tail.buffer);
@@ -149,7 +150,13 @@ async function readPackage(blob,opt){
   for(let i=tail.length-22;i>=0;i--){
     if(u32(tv,i)===0x06054b50&&i+22+u16(tv,i+20)===tail.length){e=i;break}
   }
-  if(e<0)throw new PkgError('NOT_ZIP','ZIPファイルとして読めません（末尾の情報がありません）。ファイルが途中で切れている可能性があります。');
+  if(e<0){
+    // ZIPの先頭の印（PK）があるのに末尾の情報が無い＝途中で切れたZIP。印が無ければ、そもそもZIPではない（画像など別のファイル）
+    const head=await readRange(blob,0,4);
+    const looksZip=head.length>=4&&head[0]===0x50&&head[1]===0x4b&&(head[2]===3||head[2]===5)&&(head[3]===4||head[3]===6);
+    if(looksZip)throw new PkgError('NOT_ZIP','ZIPファイルとして最後まで読めません（末尾の情報がありません）。ファイルが途中で切れている可能性があります。もう一度書き出し・送信してください。');
+    throw new PkgError('NOT_ZIP',NOT_ZIP_MSG);
+  }
   const count=u16(tv,e+10),cdSize=u32(tv,e+12),cdOff=u32(tv,e+16);
   if(u16(tv,e+4)!==0||u16(tv,e+6)!==0)throw new PkgError('UNSUPPORTED','分割ZIPには対応していません。');
   if(count===0xFFFF||cdSize===0xFFFFFFFF||cdOff===0xFFFFFFFF)throw new PkgError('UNSUPPORTED','4GBを超えるZIP（ZIP64）には対応していません。');

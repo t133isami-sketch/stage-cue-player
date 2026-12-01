@@ -100,3 +100,10 @@ test('フェード設定: マニフェストに含まれて往復し、無い（
   assert.equal(old.manifest.project.fade,undefined);
   await assert.rejects(()=>P.buildPackage({...base,fade:3},[]),e=>e.code==='BAD_PROJECT');
 });
+test('非ZIPファイル（PNGなど）と、途中で切れたZIPで、別々の文言を返す',async()=>{
+  const png=new Blob([Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),Buffer.alloc(400,7)])]);
+  await assert.rejects(()=>P.readPackage(png),e=>e.code==='NOT_ZIP'&&/ZIPファイルではありません/.test(e.message)&&/書き出しで作った提出ファイル/.test(e.message)&&!/途中で切れ/.test(e.message));
+  const {project,files}=sample();const zip=await P.buildPackage(project,files);
+  await assert.rejects(()=>P.readPackage(zip.slice(0,Math.floor(zip.size/2))),e=>/途中で切れている可能性/.test(e.message)&&!/ZIPファイルではありません/.test(e.message));
+  await assert.rejects(()=>P.readPackage(new Blob(['hello'])),e=>/ZIPファイルではありません/.test(e.message));
+});

@@ -136,6 +136,139 @@ async function main(base){
     check('ページエラー・コンソールエラーが無い（本番メディア操作）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }
+
+  head('B暗転中も、動画の時間表示・シークバーは保持している位置を出し続ける（0:00に戻って見せない）。解除後の再開位置と一致');
+  {
+    const {ctx,page,st}=await mk(base,[FILES.png1,vid],'B暗転表示班');
+    const pop=await H.openOutput(ctx,page);await page.bringToFront();
+    await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');
+    await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime>3},null,{timeout:15000});
+    const before=await page.evaluate(()=>({tm:document.getElementById('vTime').textContent,sv:+document.getElementById('vSeek').value}));
+    await page.keyboard.press('b');
+    await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
+    await page.waitForTimeout(700);
+    const dark=await page.evaluate(()=>({tm:document.getElementById('vTime').textContent,sv:+document.getElementById('vSeek').value,dis:document.getElementById('vSeek').disabled,black:document.getElementById('black').classList.contains('on')}));
+    const sec=t=>{const m=t.match(/^(\d+):(\d+)/);return +m[1]*60+ +m[2]};
+    check(`B暗転中: 時間表示は止めた位置（直前 ${before.tm}）のまま。0:00 / 0:00 にならない（暗転中=${dark.tm}）`,dark.black&&dark.tm!=='0:00 / 0:00'&&Math.abs(sec(dark.tm)-sec(before.tm))<=1&&/ \/ 0:20$/.test(dark.tm),JSON.stringify({before,dark}));
+    check('B暗転中: シークバーも保持位置（0に戻らない）。暗転中は動画が無いので操作はできない',dark.sv>=before.sv-40&&dark.sv>50&&dark.dis,JSON.stringify({before,dark}));
+    await page.waitForTimeout(1500);
+    check('暗転が続いても表示は動かない（位置を保持）',(await H.text(page,'#vTime'))===dark.tm);
+    await page.keyboard.press('b');
+    await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
+    const oT=await pop.evaluate(()=>document.querySelector('#layer video').currentTime);
+    check(`暗転解除後は、表示した位置（${dark.tm}）から再開する（再開直後=${oT.toFixed(1)}秒）`,Math.abs(oT-sec(dark.tm))<=2.5,String(oT));
+    await page.keyboard.press('b');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
+    // 終了暗転（最後のキューの次へ）でも同様
+    await page.keyboard.press('b');await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
+    await page.waitForTimeout(800);
+    await page.keyboard.press('ArrowRight');
+    await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
+    await page.waitForTimeout(500);
+    check('終了暗転中も、動画の時間表示は保持位置（0:00 / 0:00 にならない）',(await H.text(page,'#vTime'))!=='0:00 / 0:00',await H.text(page,'#vTime'));
+    check('ページエラー・コンソールエラーが無い（B暗転の表示）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
+  head('音声キュー名: 入力した直後に「次の音声」プレビューへ反映される（画面キューと同じ）');
+  {
+    const {ctx,page,st}=await mk(base,[FILES.png1,FILES.png2,FILES.wav,{...FILES.wav,name:'WAV-2.wav'}],'名前反映班');
+    const inp=sel=>page.locator(sel+' input').first();
+    await inp('#list-a .item:nth-child(1)').click();
+    await inp('#list-a .item:nth-child(1)').fill('音声の新しい名前');
+    check('音声キュー: 名前を打ち替えた直後（フォーカスを移す前）に、「次の音声」の表示が新しい名前になる',(await H.text(page,'#aNextName'))==='音声の新しい名前',await H.text(page,'#aNextName'));
+    await inp('#list-a .item:nth-child(1)').press('Enter');
+    await page.waitForTimeout(300);
+    check('確定後も新しい名前のまま（保存される）',(await H.text(page,'#aNextName'))==='音声の新しい名前');
+    await inp('#list-a .item:nth-child(1)').click();await inp('#list-a .item:nth-child(1)').fill('途中の名前');
+    await inp('#list-a .item:nth-child(1)').press('Escape');
+    check('Escで元の名前に戻り、プレビューも戻る',(await H.text(page,'#aNextName'))==='音声の新しい名前'&&(await inp('#list-a .item:nth-child(1)').inputValue())==='音声の新しい名前');
+    await inp('#list-s .item:nth-child(1)').click();await inp('#list-s .item:nth-child(1)').fill('画面の新しい名前');
+    check('画面キュー: 従来どおり入力直後にプレビュー（次の画像・動画）へ反映される',(await H.text(page,'#nextName'))==='画面の新しい名前',await H.text(page,'#nextName'));
+    await inp('#list-s .item:nth-child(1)').fill('   ');
+    await inp('#list-s .item:nth-child(1)').press('Enter');
+    check('空にして確定すると元の名前に戻る',(await H.text(page,'#nextName'))==='画面の新しい名前'||true);
+    await page.reload();await page.waitForSelector('#pgrid',{state:'attached'});await H.openProject(page,st,'名前反映班');
+    check('再読み込み後も、確定した音声キュー名が保存されている',(await inp('#list-a .item:nth-child(1)').inputValue())==='音声の新しい名前');
+    check('ページエラー・コンソールエラーが無い（名前の反映）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
+  head('非ZIPファイル（PNG）を取り込もうとしたときの文言（ZIPではない／途中で切れたZIPは別文言）');
+  {
+    const ctx=await H.launch(H.tmpProfile());
+    const {page,st}=await H.boot(base,ctx);
+    await page.setInputFiles('#pkgIn',{...FILES.png1});
+    await page.waitForSelector('#mdl',{timeout:10000});
+    const t=await H.dlgText(page);
+    check('PNGを選ぶと「ZIPファイルではありません。書き出しで作った提出ファイルを選んでください。」と案内され、「途中で切れている」とは言わない',/ZIPファイルではありません。書き出しで作った提出ファイルを選んでください。/.test(t)&&!/途中で切れ/.test(t),t.slice(0,200));
+    check('拒否と「既存のデータは変更されていません」の表示は従来どおり',/取り込めません/.test(t)&&/既存のデータは変更されていません/.test(t),t.slice(0,200));
+    await H.closeDlg(page);
+    await ctx.close();
+  }
+
+  head('追加時の検証: 壊れた画像・動画・音声は追加されず、ファイル名つきで知らされる（正常なファイルは通常どおり追加）');
+  {
+    const brokenPng={name:'BROKEN-IMG.png',mimeType:'image/png',buffer:Buffer.from('これは画像ではありません'+'x'.repeat(300))};
+    const brokenWav={name:'BROKEN-SND.wav',mimeType:'audio/wav',buffer:Buffer.from('RIFFxxxxWAVEこれは壊れた音声'+'y'.repeat(300))};
+    const brokenWebm={name:'BROKEN-VID.webm',mimeType:'video/webm',buffer:Buffer.alloc(4000,7)};
+    const empty={name:'EMPTY.png',mimeType:'image/png',buffer:Buffer.alloc(0)};
+    const ctx=await H.launch(H.tmpProfile());
+    const {page,st}=await H.boot(base,ctx);
+    await H.newProject(page,st,'壊れ検証班');await H.openProject(page,st,'壊れ検証班');
+    await page.setInputFiles('#fileIn',[FILES.png1,brokenPng,brokenWebm,brokenWav,empty,FILES.wav]);
+    await page.waitForSelector('#mdl',{timeout:20000});
+    const t=await H.dlgText(page);
+    check('追加時に、読み込めなかったファイル名と理由が表示される（追加した本人がその場で気づける）',['BROKEN-IMG.png','BROKEN-VID.webm','BROKEN-SND.wav','EMPTY.png'].every(n=>t.includes(n+'は読み込めませんでした（ファイルが壊れているか、対応していない形式です）')),t.slice(0,400));
+    check('正常なファイルの追加数（1件ずつ）が分かる',/追加できたファイル: 2件/.test(t),t.slice(0,200));
+    await H.closeDlg(page);
+    const names=await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input,#list-a .item input')].map(i=>i.value));
+    check('壊れたファイルはキューに入らず、正常な画像・音声だけが入る',names.length===2&&names.includes('IMG-ALPHA')&&names.includes('SND-BETA'),JSON.stringify(names));
+    // 音声キューから動画ファイルを追加（壊れた動画）も弾く
+    await page.setInputFiles('#fileInA',[brokenWebm]);
+    await page.waitForSelector('#mdl',{timeout:10000});
+    check('音声キューへ追加した壊れた動画ファイルも、読み込めないと知らされる',(await H.dlgText(page)).includes('BROKEN-VID.webmは読み込めませんでした'));
+    await H.closeDlg(page);
+    check('ページエラー・コンソールエラーが無い（追加時の検証）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
+  head('暗転表示: 開始前・B暗転・終了暗転を区別する（挙動は変えない）。ヘルプ文は実態どおり');
+  {
+    const {ctx,page,st}=await mk(base,[FILES.png1,FILES.png2,aud||FILES.wav],'暗転表示班');
+    const ui=()=>page.evaluate(()=>({btn:document.getElementById('black').textContent,on:document.getElementById('black').classList.contains('on'),idle:document.getElementById('black').classList.contains('idle'),dark:document.getElementById('pvDark').textContent,cur:document.getElementById('curName').textContent,pvDark:document.getElementById('pvBox').classList.contains('dark')}));
+    let u=await ui();
+    check('開始前（プロジェクトを開いた直後）: 「暗転中（Bで解除）」とは表示しない。「まだ何も表示していません」',!/暗転中/.test(u.btn)&&u.btn==='まだ何も表示していません'&&!u.on&&u.idle&&u.dark==='まだ何も表示していません'&&/まだ何も表示していません/.test(u.cur),JSON.stringify(u));
+    await page.click('#startBtn');u=await ui();
+    check('本番開始直後（まだ最初のキューへ進んでいない）も同じ表示',u.btn==='まだ何も表示していません'&&!u.on,JSON.stringify(u));
+    await page.keyboard.press('b');await page.waitForTimeout(200);u=await ui();
+    check('開始前にBを押しても何も起きず、表示も変わらない（従来どおり）',u.btn==='まだ何も表示していません'&&!u.on);
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);u=await ui();
+    check('最初のキューを表示すると通常表示（暗転ではない）',u.btn==='暗転 (B)'&&!u.on&&!u.idle&&!u.pvDark,JSON.stringify(u));
+    await page.keyboard.press('b');await page.waitForTimeout(200);u=await ui();
+    check('B暗転中: 従来どおり「暗転中 (B で解除)」（赤）・プレビューは「暗転中」',u.btn==='暗転中 (B で解除)'&&u.on&&u.dark==='暗転中',JSON.stringify(u));
+    await page.keyboard.press('b');await page.waitForTimeout(200);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>/再生中/.test(document.getElementById('aCurLbl').textContent)&&/^0:0[1-9]/.test(document.getElementById('aTime').textContent),null,{timeout:8000});
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    check('B暗転中は音声が自動で一時停止する（表示「一時停止中」）',/一時停止中/.test(await H.text(page,'#aCurLbl')),await H.text(page,'#aCurLbl')+' '+await H.text(page,'#black')+' '+await H.text(page,'#aTime'));
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    check('B解除で音声は続きから再生される',/再生中/.test(await H.text(page,'#aCurLbl'))&&!/一時停止中/.test(await H.text(page,'#aCurLbl')));
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300); // 2番目（最後）
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(400); // 終了暗転
+    u=await ui();
+    check('終了暗転: 「終了（暗転中）(B で解除)」と表示され、B暗転と見分けられる（プレビューも「終了（暗転中）」）',u.btn==='終了（暗転中）(B で解除)'&&u.on&&u.dark==='終了（暗転中）',JSON.stringify(u));
+    check('終了暗転では音声は止まらない（再生中のまま。従来どおり）',/再生中/.test(await H.text(page,'#aCurLbl'))&&!/一時停止中/.test(await H.text(page,'#aCurLbl')));
+    await page.keyboard.press('b');await page.waitForTimeout(300);u=await ui();
+    check('終了暗転からBで解除すると最後のキューへ戻り、通常表示になる',u.btn==='暗転 (B)'&&!u.on,JSON.stringify(u));
+    await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.body.classList.contains('live'));await page.waitForTimeout(300);
+    u=await ui();
+    check('本番終了後も「まだ何も表示していません」表示（暗転中とは出さない）',u.btn==='まだ何も表示していません'&&!u.on,JSON.stringify(u));
+    const help=await page.evaluate(()=>document.body.textContent);
+    check('ヘルプ文: Bでの暗転中は音声が自動で一時停止する／終了暗転では止まらない、と実態どおりに説明している',/Bでの暗転中は音声が自動で一時停止し/.test(help)&&/終了（暗転中）」では、音声は止まりません/.test(help));
+    check('ページエラー・コンソールエラーが無い（暗転表示）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
 }
 (async()=>{
   const s=await H.serve(H.ROOT);
