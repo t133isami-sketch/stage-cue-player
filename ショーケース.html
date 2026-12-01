@@ -230,6 +230,18 @@ body.home header,body.home main,body.home #liveBar,body.home #liveFrame{display:
 /* 押された見た目（:active と同じ。キー・画面クリックで操作が発動したときにも一瞬付ける） */
 button.pressed:not(:disabled){transform:scale(.94);filter:brightness(1.4);box-shadow:0 1px 0 #0a0a0a,inset 0 1px 0 rgba(255,255,255,.12)}
 .mainBtn.pressed:not(:disabled){transform:translateY(2px) scale(.975);box-shadow:0 1px 0 #0a0a0a,inset 0 1px 0 rgba(255,255,255,.15)}
+/* 特殊キュー（黒画面・白画面・無表示） */
+.sw{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#bbb;border-radius:2px}
+.sw.black{background:#000;border:1px solid #555}
+.sw.white{background:#fff}
+.sw.none{background:#0c0c0c;border:1px dashed #999;color:#ccc}
+.card .th .sw{font-size:13px}
+#pvNext>.sw{font-size:10px}
+#pvNext>.sw.white{background:#fff}
+#pvNext>.sw.none{background:#0c0c0c}
+.spbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.spbtns .splbl{font-size:12px;color:#999;width:100%}
+.spbtns button{flex:1;min-width:96px}
 @media(prefers-reduced-motion:reduce){
   *:not(.fadeLayer),*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   button:active:not(:disabled),button.pressed:not(:disabled){transform:none!important}
@@ -299,6 +311,12 @@ if(IS_OUTPUT){
     await fade(0,ms/2);
     if(my!==token)return;
     clearMedia();
+    if(msg.special){ // 特殊キュー（ファイルなし）: 黒画面・白画面・無表示
+      if(msg.special==='white'||msg.special==='black'){
+        const d=document.createElement('div');d.style.background=msg.special==='white'?'#fff':'#000';layer.appendChild(d);
+      }
+      await fade(1,ms/2);return;
+    }
     const rec=await dbGet('files',msg.fileId);
     if(!rec||my!==token)return;
     curURL=URL.createObjectURL(rec.blob);
@@ -389,6 +407,7 @@ document.getElementById('app').innerHTML=`
     <section>
       <h2>画面キュー（画像・動画）</h2>
       <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（音声は自動で音声キューへ）<button data-add>ファイルを追加</button></div>
+      <div class="spbtns"><span class="splbl">ファイルなしのキュー（何個でも追加可）:</span><button data-sp="black">＋ 黒画面</button><button data-sp="white">＋ 白画面</button><button data-sp="none">＋ 無表示</button></div>
       <div class="list" id="list-s"></div>
     </section>
     <section>
@@ -444,7 +463,13 @@ const thumbCache=new Map(); // fileId -> objectURL（サムネイル・ステー
 const outConnected=()=>Date.now()-lastAck<6000;
 const state={fade:0.5};
 
-const KINDLABEL={video:'動画',image:'画像',audio:'音声'};
+const KINDLABEL={video:'動画',image:'画像',audio:'音声',black:'黒画面',white:'白画面',none:'無表示'};
+const SPNAME={black:'黒画面',white:'白画面',none:'無表示'};
+const isSpecial=c=>!c.fileId&&!!SPNAME[c.kind];
+const swatchHtml=k=>`<div class="sw ${k}">${k==='none'?'無表示':''}</div>`;
+function fillEl(kind){const d=document.createElement('div');d.style.background=kind==='white'?'#fff':'#000';return d}
+const showMsg=(cue,fade,extra)=>Object.assign({type:'show',fade},cue.fileId?{fileId:cue.fileId}:{special:cue.kind},extra||{});
+const delFile=c=>c.fileId?dbDel('files',c.fileId):Promise.resolve();
 function kindOf(f){
   if(f.type.startsWith('video/'))return 'video';
   if(f.type.startsWith('image/'))return 'image';
@@ -502,11 +527,12 @@ async function renderList(k){
   const frag=document.createDocumentFragment();
   for(let i=0;i<a.length;i++){
     const c=a[i];
-    const rec=await dbGet('files',c.fileId);
+    const rec=c.fileId?await dbGet('files',c.fileId):null;
     const div=document.createElement('div');
     div.className='item';
     let th='?';
-    if(rec){
+    if(isSpecial(c))th=swatchHtml(c.kind);
+    else if(rec){
       let url=thumbCache.get(c.fileId);
       if(!url){url=URL.createObjectURL(rec.blob);thumbCache.set(c.fileId,url)}
       if(rec.kind==='audio')th='♪';
@@ -532,6 +558,7 @@ async function renderList(k){
 }
 async function thumbEl(cue){
   if(!cue)return null;
+  if(isSpecial(cue)){const d=document.createElement('div');d.className='sw '+cue.kind;if(cue.kind==='none')d.textContent='無表示';return d}
   let url=thumbCache.get(cue.fileId);
   if(!url){
     const rec=await dbGet('files',cue.fileId);
@@ -551,7 +578,7 @@ async function renderCards(){
   const els=await Promise.all(targets.map(t=>thumbEl(t[1])));
   if(my!==cardTok)return;
   targets.forEach((t,i)=>{
-    const box=$(t[0]),key=t[1]?t[1].fileId:'t:'+t[2];
+    const box=$(t[0]),key=t[1]?(t[1].fileId||t[1].id):'t:'+t[2];
     if(box.dataset.k===key)return; // 内容が変わったときだけ差し替えてアニメーション
     box.dataset.k=key;box.innerHTML='';
     if(els[i])box.appendChild(els[i]);else box.textContent=t[2];
@@ -632,7 +659,7 @@ async function removeCue(k,i){
   if(!confirm(`「${c.name}」を削除しますか？`))return;
   const cur=getIdx(k)>=0?a[getIdx(k)]:null;
   a.splice(i,1);
-  await dbDel('files',c.fileId);
+  await delFile(c);
   {const u=thumbCache.get(c.fileId);if(u){URL.revokeObjectURL(u);thumbCache.delete(c.fileId)}}
   if(cur===c){
     if(k==='a'){stopAudio();aidx=-1}else{idx=-1;sendBlack()}
@@ -669,7 +696,7 @@ function goTo(i){
   const sc=cues();
   if(i<0||i>=sc.length)return;
   idx=i;blackOn=false;
-  send({type:'show',fileId:sc[i].fileId,fade:state.fade});
+  send(showMsg(sc[i],state.fade));
   updateNow();showPreview();
 }
 // キー・画面クリックなどで操作が発動したとき、対応するボタンを一瞬「押された」見た目にする
@@ -737,9 +764,10 @@ function makeRenderer(layer,opts){
   async function render(m){
     const my=++tok,ms=(m.fade||0)*1000;
     if(m.type==='black'){layer.style.transition='none';layer.style.opacity=0;clear();return}
-    const cue=cues().find(c=>c.fileId===m.fileId),url=thumbCache.get(m.fileId);
+    const cue=m.special?null:cues().find(c=>c.fileId===m.fileId),url=m.special?null:thumbCache.get(m.fileId);
     let el=null;
-    if(cue&&url){
+    if(m.special){if(m.special!=='none')el=fillEl(m.special)}
+    else if(cue&&url){
       // タップ操作の中で同期的に要素を作る（モバイルで動画再生が許可されるように）
       el=document.createElement(cue.kind==='video'?'video':'img');
       el.src=url;el.draggable=false;
@@ -776,7 +804,7 @@ function enterStage(){
   stageOn=true;document.body.classList.add('stage');
   $('stB').classList.toggle('on',blackOn);
   const sc=cues();
-  if(!blackOn&&idx>=0&&sc[idx])stageRender({type:'show',fileId:sc[idx].fileId,fade:0});else stageRender({type:'black'});
+  if(!blackOn&&idx>=0&&sc[idx])stageRender(showMsg(sc[idx],0));else stageRender({type:'black'});
   stShowBtns();
   const r=$('stage').requestFullscreen&&$('stage').requestFullscreen();
   if(r&&r.then)r.then(()=>{stFS=true}).catch(()=>{});
@@ -804,6 +832,13 @@ $('stage').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;
 
 /* ---- イベント ---- */
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>$('fileIn').click());
+// 特殊キュー: 同じ種類を何度でも・いくつでも追加できる（個数制限なし）
+async function addSpecial(kind){
+  if(live)return;
+  arr('s').push({id:uid(),fileId:null,name:SPNAME[kind],kind});
+  await saveProj();await render();
+}
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>addSpecial(b.dataset.sp));
 $('fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 const drops=document.querySelectorAll('[data-drop]');
 const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
@@ -833,7 +868,7 @@ $('projDel').onclick=async()=>{
   if(projects.length<=1){alert('最後のプロジェクトは削除できません。');return}
   if(!confirm(`プロジェクト「${proj().name}」とそのファイルをすべて削除しますか？`))return;
   const p=proj();
-  for(const c of [...p.cues,...p.audioCues])await dbDel('files',c.fileId);
+  for(const c of [...p.cues,...p.audioCues])await delFile(c);
   await dbDel('projects',p.id);
   projects=projects.filter(x=>x.id!==p.id);
   await switchProject(projects[0].id);
@@ -854,7 +889,7 @@ function renderHome(){
     };
     c.querySelector('.del').onclick=async()=>{
       if(!confirm(`プロジェクト「${p.name}」とそのファイルをすべて削除しますか？`))return;
-      for(const q of [...p.cues,...p.audioCues])await dbDel('files',q.fileId);
+      for(const q of [...p.cues,...p.audioCues])await delFile(q);
       await dbDel('projects',p.id);
       projects=projects.filter(x=>x.id!==p.id);renderHome();
     };
@@ -948,7 +983,7 @@ bc.onmessage=e=>{
     lastAck=Date.now();
     // 画面の現在状態を再送（音声は再送しない）
     const sc=cues();
-    if(blackOn)send({type:'black',resync:true});else if(idx>=0&&sc[idx])send({type:'show',fileId:sc[idx].fileId,fade:0,resync:true});
+    if(blackOn)send({type:'black',resync:true});else if(idx>=0&&sc[idx])send(showMsg(sc[idx],0,{resync:true}));
   }
 };
 
