@@ -112,6 +112,8 @@ async function main(base){
     check('並べ替え: 無表示キューも↓で動かせる（2→3番目）',(await names(page))[2]==='休憩（何も映さない）'&&(await names(page))[1]==='PLAINPNG-two');
     // 並べ替え後の移動
     await page.click('#startBtn');
+    // 本番を終えると暗転しているので、再スタート後の最初の←は、中断した位置のキュー（休憩）の再表示になる
+    await page.keyboard.press('ArrowLeft');await page.waitForTimeout(250);
     await page.keyboard.press('ArrowLeft');await page.waitForFunction(()=>document.getElementById('curName').textContent==='PLAINPNG-two',null,{timeout:4000}).catch(()=>{});
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(()=>document.getElementById('curName').textContent==='休憩（何も映さない）',null,{timeout:4000}).catch(()=>{});

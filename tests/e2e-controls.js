@@ -420,7 +420,7 @@ async function main(base){
     const {ctx,page,st}=await mk(base,{files:[vlong,alongA],project:'シーク班'});
     check('動画シークバー: 動画を表示していないときは操作できず、時間は 0:00 / 0:00',await page.evaluate(()=>document.getElementById('vSeek').disabled&&document.getElementById('vTime').textContent==='0:00 / 0:00'));
     check('音声シークバー: 再生していないときは操作できない',await page.evaluate(()=>document.getElementById('aSeek').disabled));
-    check('シークバーは操作画面の「今の画面」（プレビューの下）と音声キュー欄にある',await page.evaluate(()=>{const v=document.getElementById('vSeek').getBoundingClientRect(),p=document.getElementById('pvBox').getBoundingClientRect(),a=document.getElementById('aSeek').getBoundingClientRect(),c=document.getElementById('aCurName').getBoundingClientRect();const vt=document.getElementById('vTime').getBoundingClientRect();return v.top>=p.bottom-1&&Math.abs(vt.left-p.left)<12&&a.top>=c.bottom-1}));
+    check('シークバーは操作画面の「今の画面」（プレビューの下）と音声キュー欄にある',await page.evaluate(()=>{const v=document.getElementById('vSeek').getBoundingClientRect(),p=document.getElementById('pvBox').getBoundingClientRect(),a=document.getElementById('aSeek').getBoundingClientRect(),c=document.getElementById('aCurName').getBoundingClientRect();const vt=document.getElementById('vPlay').getBoundingClientRect();return v.top>=p.bottom-1&&Math.abs(vt.left-p.left)<12&&a.top>=c.bottom-1}));
     const pop=await H.openOutput(ctx,page);await pop.bringToFront();
     check('出力画面にはシークバー等のUIが無い（従来どおり）',await pop.evaluate(()=>!document.querySelector('input,button,[controls]')&&!document.querySelector('video[controls]')));
     await page.bringToFront();await page.click('#startBtn');

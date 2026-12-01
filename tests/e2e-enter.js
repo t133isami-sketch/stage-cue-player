@@ -80,7 +80,7 @@ async function main(base){
       check(`${seq[i]} が終わると「再生中」の表示が消える`,ended);
     }
     await page.keyboard.press('Enter');await page.waitForTimeout(600);
-    check('最後の音声が終わったあとにEnter: 4番目は無いので、最後の音声（AUD3）をもう一度再生する',(await aName(page))==='AUD3'&&(await aLbl(page)).includes('再生中'),await aName(page)+' '+await aLbl(page));
+    check('最後の音声が終わったあとにEnter: 次の音声は無いので何も起きない（最後の音声のリピートにならない。終了状態のまま）',(await aName(page))==='AUD3'&&!(await aLbl(page)).includes('再生中')&&await page.evaluate(()=>document.getElementById('goA').disabled),await aName(page)+' '+await aLbl(page));
     await page.keyboard.press('s');await page.waitForTimeout(300);
     // 再生中にEnter: すぐ次へ（途中で切り替わる）
     await page.click('#goA').catch(()=>{});
