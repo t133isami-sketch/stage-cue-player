@@ -37,6 +37,38 @@ async function regression(base){
   await page.keyboard.press('ArrowLeft');
   await page.waitForFunction(()=>document.getElementById('curName').textContent===(document.querySelector('#list-s .item input').value));
   check('本番モード中は←キーで前のキューへ',true);
+  // 1番目で「前へ」→ 開始前（暗転）へ戻り、「次へ」で1番目が出る（←キー・右クリック・「前へ」ボタン）
+  const firstName=await page.evaluate(()=>document.querySelector('#list-s .item input').value);
+  const backToStart=async how=>{
+    await how();
+    await page.waitForFunction(()=>document.getElementById('curName').textContent==='（暗転）',null,{timeout:3000}).catch(()=>{});
+    const dark=(await H.text(page,'#curName'))==='（暗転）';
+    const outDark=await popup.waitForFunction(()=>!document.querySelector('#layer img,#layer video'),null,{timeout:3000}).then(()=>true).catch(()=>false);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(n=>document.getElementById('curName').textContent===n,firstName,{timeout:3000}).catch(()=>{});
+    return dark&&outDark&&(await H.text(page,'#curName'))===firstName;
+  };
+  check('1番目で←キー: 開始前（暗転）に戻り、次へで1番目が出る',await backToStart(()=>page.keyboard.press('ArrowLeft')));
+  check('1番目で右クリック: 開始前（暗転）に戻り、次へで1番目が出る',await backToStart(()=>page.mouse.click(300,400,{button:'right'})));
+  check('1番目で「前へ」ボタン: 開始前（暗転）に戻り、次へで1番目が出る',await backToStart(()=>page.click('#prev')));
+  // 出力画面の全画面: F キーとダブルクリックで開始・終了（出力ウィンドウ自身の document）
+  await popup.bringToFront();
+  const popFS=()=>popup.evaluate(()=>!!document.fullscreenElement);
+  const nameNow=()=>H.text(page,'#curName');
+  await popup.keyboard.press('f');await popup.waitForTimeout(400);
+  check('出力画面: Fキーで全画面に入る',await popFS());
+  await popup.keyboard.press('f');await popup.waitForTimeout(400);
+  check('出力画面: もう一度Fキーで全画面を終了',!(await popFS()));
+  const n0=await nameNow();
+  await popup.mouse.dblclick(300,300);await popup.waitForTimeout(500);
+  check('出力画面: ダブルクリックで全画面に入る',await popFS());
+  await popup.mouse.dblclick(300,300);await popup.waitForTimeout(500);
+  check('出力画面: もう一度ダブルクリックで全画面を終了',!(await popFS()));
+  check('出力画面: ダブルクリック2回でキューが進むのは各1つまで（計2以内）',await (async()=>{const names=await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value));const d=names.indexOf(await nameNow())-names.indexOf(n0);return d<=2&&d>=-names.length})());
+  await page.bringToFront();
+  await page.keyboard.press('Home').catch(()=>{});
+  await page.evaluate(()=>{const i=document.querySelectorAll('#list-s .item .ops button')[0];i&&i.click()}); // 先頭キューへジャンプして以降の流れを元の状態に戻す
+  await page.waitForFunction(n=>document.getElementById('curName').textContent===n,firstName,{timeout:3000}).catch(()=>{});
   await page.keyboard.press('b');
   check('Bキーで暗転',await page.evaluate(()=>document.getElementById('black').classList.contains('on')));
   await page.keyboard.press('b');

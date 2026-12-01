@@ -473,13 +473,19 @@ if(IS_OUTPUT){
     else if(e.key==='b'||e.key==='B'){bc.postMessage({type:'blackReq'})}
     else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)bc.postMessage({type:'audioNextReq'})}
     else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){bc.postMessage({type:'audioStopReq'})}
-    else if(e.key==='f'||e.key==='F'){toggleFS()}
+    else if((e.code==='KeyF'||e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)toggleFS()} // IME（日本語入力）オンでも e.code で拾う
   });
-  function toggleFS(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
+  // 全画面: この出力ウィンドウ自身の document に対して、キー・ダブルクリック（ユーザー操作）の中で要求する
+  function toggleFS(){
+    const d=document;
+    if(d.fullscreenElement){if(d.exitFullscreen)d.exitFullscreen().catch(()=>{})}
+    else if(d.documentElement.requestFullscreen)d.documentElement.requestFullscreen().catch(()=>{});
+  }
+  document.addEventListener('dblclick',e=>{e.preventDefault();toggleFS()});
   // スライドショー: 左クリック=次へ、右クリック=前へ（メニューなし）。ただしブロックされた再生の復旧に使ったクリックは「再開専用」で、次へは進めない。
   document.addEventListener('contextmenu',e=>{e.preventDefault();if(resumeBlocked())return;bc.postMessage({type:'prev'})});
   document.addEventListener('dragstart',e=>e.preventDefault());
-  document.addEventListener('click',()=>{if(resumeBlocked())return;bc.postMessage({type:'next'})});
+  document.addEventListener('click',e=>{if(e.detail>=2)return; /* ダブルクリック(全画面)の2回目は「次へ」にしない */ if(resumeBlocked())return;bc.postMessage({type:'next'})});
   addEventListener('pagehide',()=>{try{bc.postMessage({type:'bye'})}catch(e){}});
   // カーソルは数秒無操作で自動的に隠す
   let curT=null;
@@ -1186,7 +1192,7 @@ function prev(){
   const sc=cues();
   if(!sc.length)return;
   if(blackOn&&idx>=0){goTo(idx);return}
-  if(idx<=0){ if(idx===0)goTo(0); return }
+  if(idx<=0){ if(idx===0){idx=-1;blackScreen()} return } // 1番目で「前へ」= 開始前（何も表示しない暗転）に戻る。音声は止めない
   goTo(idx-1);
 }
 function toggleBlack(){
