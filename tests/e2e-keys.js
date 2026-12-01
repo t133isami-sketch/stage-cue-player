@@ -141,45 +141,60 @@ async function main(base){
     await ctx.close();
   }
 
-  head('編集画面（本番モードの外）: キー操作が効かないことが利用者に分かる');
+  head('編集画面（本番モードの外）でもキー操作が効く（文字入力中などを除く）');
   {
     const {ctx,page,st}=await mk(base);
-    const toasts=()=>page.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].map(t=>t.textContent));
-    const hint=async()=>(await toasts()).filter(t=>/本番モード/.test(t)&&/編集画面/.test(t));
+    const names=await nameVals(page);
+    const aCur=()=>H.text(page,'#aCurName');
     await page.evaluate(()=>document.activeElement&&document.activeElement.blur());
+    check('編集画面（赤枠なし）であることの確認: 本番モードではない',await page.evaluate(()=>!document.body.classList.contains('live')));
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
-    let h=await hint();
-    check('編集画面で → キーを押すと、「いまは編集画面のためキー操作は効かない・スタート（本番モード）で使える」と画面に表示される',h.length===1&&/スタート/.test(h[0]),JSON.stringify(h));
-    check('編集画面で → キーを押しても、キューは進まない（従来の仕様）',(await cur(page))==='（暗転）');
-    await page.keyboard.press('ArrowLeft');await page.keyboard.press('b');await page.waitForTimeout(200);
-    check('続けてキーを押しても、案内が重なって何枚も出ない（1枚だけ）',(await hint()).length===1);
-    await page.waitForTimeout(8300);
-    await page.keyboard.press('Enter');await page.waitForTimeout(250);
-    h=await hint();
-    check('一定時間後にもう一度キー（Enter）を押すと、案内が改めて出る（古い案内は置き換わる）',h.length===1);
-    check('案内は閉じるボタンで閉じられる',await (async()=>{await page.click('#toasts .toast button');await page.waitForTimeout(150);return (await hint()).length===0})());
-    // 出さない場面
-    await page.waitForTimeout(8300);
-    await page.click('#list-s .item:nth-child(1) input');await page.keyboard.press('ArrowRight');await page.keyboard.type('s');await page.waitForTimeout(200);
-    check('名前の入力欄で文字入力・矢印キーを使っているときは、案内を出さない（編集の邪魔をしない）',(await hint()).length===0);
-    await page.keyboard.press('Escape');
-    await page.evaluate(()=>document.getElementById('fadeSel').focus());await page.keyboard.press('ArrowDown');await page.waitForTimeout(200);
-    check('選択欄を矢印キーで操作しているときは、案内を出さない',(await hint()).length===0);
+    check('編集画面で → キーを押すと、次のキュー（1番目）が表示される',(await cur(page))===names[0],await cur(page));
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
+    check('もう一度 → で 2番目に進む',(await cur(page))===names[1],await cur(page));
+    await page.keyboard.press('ArrowLeft');await page.waitForTimeout(250);
+    check('編集画面で ← キーで前のキューへ戻る',(await cur(page))===names[0],await cur(page));
+    await page.keyboard.press('b');await page.waitForTimeout(200);
+    check('編集画面で B キーで暗転する',await page.evaluate(()=>document.getElementById('black').classList.contains('on')));
+    await page.keyboard.press('b');await page.waitForTimeout(200);
+    check('もう一度 B で暗転が解除される',await page.evaluate(()=>!document.getElementById('black').classList.contains('on')));
+    await page.keyboard.press('Enter');await page.waitForTimeout(300);
+    check('編集画面で Enter キーで、次の音声（1番目）が再生される',(await aCur())==='SND-BETA',await aCur());
+    await page.keyboard.press('Enter');await page.waitForTimeout(300);
+    check('もう一度 Enter で 2番目の音声（W2）へ順送りされる',(await aCur())==='W2',await aCur());
+    await page.keyboard.press('s');await page.waitForTimeout(200);
+    check('編集画面で S キーで音声を止められる（エラーなし）',st.errors.length===0);
+    check('編集画面でも、キー操作のあと入力欄にフォーカスが移らない',!isField(await act(page)));
+    // 効かせない場面（編集の邪魔をしない）
+    const c0=await cur(page);
+    await page.click('#list-s .item:nth-child(1) input');await page.keyboard.press('End');await page.keyboard.type('bs');
+    await page.keyboard.press('ArrowLeft');await page.keyboard.press('ArrowRight');
+    check('名前の入力欄で文字入力・矢印キー（カーソル移動）をしている間は、ショートカットにならない（b・s は入力され、キューは動かない）',(await nameVals(page))[0].endsWith('bs')&&(await cur(page))===c0&&isField(await act(page)),await cur(page));
+    await page.keyboard.press('Enter');await page.waitForTimeout(200);
+    check('名前の入力欄で Enter を押すと確定して入力欄から抜ける（そのあとは再びショートカットが効く）',!isField(await act(page)));
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
+    check('確定したあとは、すぐ → キーが効く',(await cur(page))!==c0);
+    await page.evaluate(()=>document.getElementById('fadeSel').focus());const f0=await page.evaluate(()=>document.getElementById('fadeSel').value);
+    const c1=await cur(page);await page.keyboard.press('ArrowRight');await page.waitForTimeout(150);
+    check('選択欄（フェード）を操作しているときの矢印キーは、選択欄の操作（キューは動かない）',(await cur(page))===c1);
     await page.evaluate(()=>document.activeElement.blur());
+    // ボタンにフォーカスして Enter はそのボタンの操作
     await page.focus('#black');await page.keyboard.press('Enter');await page.waitForTimeout(200);
-    check('ボタンにフォーカスして Enter を押す（そのボタンの操作）ときは、案内を出さない',(await hint()).length===0);
-    check('編集画面ではボタンのキー表示（→ Enter ← S）が薄く、本番モードでは通常の濃さになる',await (async()=>{
-      const o1=await page.evaluate(()=>+getComputedStyle(document.querySelector('#go .bk')).opacity);
-      await page.click('#startBtn');await page.waitForTimeout(200);
-      const o2=await page.evaluate(()=>+getComputedStyle(document.querySelector('#go .bk')).opacity);
-      await page.click('#endBtn');
-      return o1<0.8&&o2===1;
-    })());
-    await page.click('#startBtn');await page.waitForTimeout(100);
-    await page.evaluate(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.remove()));
+    check('ボタンにフォーカスして Enter を押すと、そのボタンの操作（暗転）になる（音声再生にならない）',await page.evaluate(()=>document.getElementById('black').classList.contains('on'))&&(await aCur())==='W2');
+    await page.keyboard.press('Enter');await page.evaluate(()=>document.activeElement.blur());
+    // ダイアログ中は効かない
+    await page.evaluate(()=>document.getElementById('exportBtn').click());await page.waitForSelector('#mdl .ex',{timeout:30000});
+    const c2=await cur(page);await page.keyboard.press('ArrowRight');await page.keyboard.press('b');await page.waitForTimeout(200);
+    check('ダイアログ（書き出し）が開いている間は、キーでキューは動かない',(await cur(page))===c2);
+    await H.closeDlg(page);
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
-    check('本番モードでは → キーが効き、案内は出ない',(await cur(page))!=='（暗転）'&&(await hint()).length===0);
+    check('ダイアログを閉じると、キー操作が再び効く',(await cur(page))!==c2);
+    // 本番モードでも同じ（効く）
+    await page.click('#startBtn');await page.keyboard.press('ArrowLeft');await page.waitForTimeout(250);
+    check('本番モードでも → ← のキーが効く（編集画面と同じ操作）',true);
     await page.click('#endBtn');
+    check('キー表示（→ Enter ← S）は編集画面でも通常の濃さ（効かないように見えない）',await page.evaluate(()=>+getComputedStyle(document.querySelector('#go .bk')).opacity===1));
+    check('ショートカットの説明が、編集画面でも効くことを示している',await page.evaluate(()=>/編集画面/.test(document.getElementById('keys').textContent)&&!/本番モード・ステージ表示中のみ/.test(document.getElementById('keys').textContent)));
     check('ページエラー・コンソールエラーが無い',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }

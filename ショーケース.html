@@ -205,6 +205,7 @@ button:disabled{box-shadow:none;border-color:#555}
 #prev{--sh:#1d1d1d;background:#4a4a4a;border-color:#d0d0d0}#prev:hover{background:#4a4a4a}
 #stopA{--sh:#2c1707;background:#7a3d12;border-color:#f0a060}#stopA:hover{background:#7a3d12}
 #stopV{--sh:#3a0d0d;background:#8a1f1f;border-color:#ff9a9a}#stopV:hover{background:#8a1f1f}
+#stopV.resume{--sh:#053d29;background:#0b6b46;border-color:#7ae0b4}#stopV.resume:hover{background:#0b6b46}
 .mainBtn:disabled{opacity:.38;cursor:default}
 /* シークバー（操作画面だけ。出力画面には付けない） */
 .seek{display:flex;align-items:center;gap:8px;margin-top:6px}
@@ -214,7 +215,6 @@ button:disabled{box-shadow:none;border-color:#555}
 #aSeekRow{margin-top:8px}
 #aSeekRow input[type=range]{accent-color:#6af}
 @media(hover:none) and (any-hover:none){.mainBtn .bk{display:none}}
-body:not(.live) .mainBtn .bk{opacity:.45} /* キー操作は本番モード中だけ。編集画面ではキー表示を薄くする */
 /* ホーム画面 */
 #home{display:none;min-height:100%;padding:28px 20px 48px}
 body.home #home{display:block;animation:swap .3s ease-out}
@@ -689,7 +689,7 @@ document.getElementById('app').innerHTML=`
       <button id="go" class="mainBtn"><span class="bl">次へ</span><span class="bk">→</span></button>
     </div>
     <div id="keys">
-      <div class="small"><b>ショートカット（本番モード・ステージ表示中のみ）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声停止</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
+      <div class="small"><b>ショートカット（編集画面・本番モード中とも。文字入力中を除く）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声停止</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
     </div>
     <div id="screenCtl">
     <h3>画面（前・今・次）</h3>
@@ -1205,7 +1205,12 @@ function updateNow(){
   $('stB').classList.toggle('on',blackOn);
   $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
-  $('stopV').disabled=!(!blackOn&&idx>=0&&sc[idx]&&sc[idx].kind==='video'); // 動画を表示中だけ押せる
+  // 「動画を停止」: 動画を表示中に押せる。停止した（暗転になった）あとは同じボタンが「動画を再生」に変わり、止めた位置から再開できる
+  const canResume=!!(vPaused&&blackOn&&idx>=0&&vPaused.idx===idx&&sc[idx]&&sc[idx].fileId===vPaused.id);
+  $('stopV').disabled=!(canResume||(!blackOn&&idx>=0&&sc[idx]&&sc[idx].kind==='video'));
+  const sv=$('stopV'),lbl=sv.querySelector('.bl'),want=canResume?'動画を再生':'動画を停止';
+  if(lbl.textContent!==want)lbl.textContent=want;
+  sv.classList.toggle('resume',canResume);
   $('aCurLbl').textContent='今の音声'+(audioPlaying?'（再生中）':'');
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
@@ -1406,6 +1411,7 @@ function playNextAudio(){
 // 動画を停止: 表示中の画面キューの動画を止め、画面は黒（暗転状態）にする。音声キューの音声は止めない
 function stopVideo(){
   const c=cues()[idx];
+  if(blackOn&&vPaused&&idx>=0&&vPaused.idx===idx&&c&&c.fileId===vPaused.id){flash('stopV');goTo(idx);return} // 停止中なら、止めた位置から再開
   if(blackOn||idx<0||!c||c.kind!=='video')return;
   flash('stopV');notePaused();blackScreen(true);
 }
@@ -2017,23 +2023,18 @@ document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button');
   if(b&&e.detail>0&&!b.closest('#mdl'))setTimeout(()=>{if(document.activeElement===b)b.blur()},0);
 });
-// 編集画面（本番モードの外）でショートカットキーを押したときは、「いまは効かない」ことと、効かせる方法を知らせる（無反応に見えないように）
-let keyHintAt=0;
-function editKeyHint(e){
-  if(!pid||live||stageOn||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.repeat)return;
-  if(!['ArrowRight','ArrowLeft','Enter','b','B','s','S'].includes(e.key))return;
-  const tg=e.target;
-  if(isTextField(tg)||(tg.closest&&tg.closest('#mdl'))||(tg.tagName==='INPUT'&&tg.type==='range'))return; // 入力中・ダイアログ中・シークバーの操作では出さない
-  if(e.key==='Enter'&&tg.closest&&tg.closest('button,a'))return; // ボタンの Enter は、そのボタンの操作
-  if(Date.now()-keyHintAt<8000)return;
-  keyHintAt=Date.now();
-  document.querySelectorAll('#toasts .toast.khint').forEach(t=>t.remove());
-  const t=toast('いまは編集画面のため、キー操作（→ ← Enter S B）は効きません。\n「スタート（本番モード）」を押すと使えます。',true);
-  t.classList.add('khint');
-}
-// 矢印キー=画面キュー、Enter/S=音声キュー（本番モード・ステージ表示中のみ）
+// 矢印キー=画面キュー、Enter/S=音声キュー、B=暗転。本番モード・ステージ表示中は常に効く。編集画面でも、文字を入力しているとき・
+// 選択欄やシークバーを操作しているとき・ダイアログの中・ボタンにフォーカスして Enter を押したとき（そのボタンの操作）を除き、同じように効く。
 document.addEventListener('keydown',e=>{
-  if(!ctlActive()){editKeyHint(e);return}
+  if(!pid)return;
+  if(!ctlActive()){
+    if(live||stageOn)return;
+    const t=e.target;
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    if(isTextField(t)||document.getElementById('mdl')||(t.closest&&t.closest('#mdl')))return; // 入力中・ダイアログ中は触らない
+    if(t.tagName==='INPUT'&&t.type==='range'&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))return; // シークバーの矢印キーはバーの操作
+    if(e.key==='Enter'&&t.closest&&t.closest('button,a'))return; // ボタンの Enter は、そのボタンの操作
+  }
   const tg=e.target;
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return; // Ctrl+A / Ctrl+S などブラウザ標準操作は妨げない
   if(!['ArrowRight','ArrowLeft','Enter','b','B','s','S'].includes(e.key))return;

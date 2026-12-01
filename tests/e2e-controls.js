@@ -372,7 +372,7 @@ async function main(base){
     await page.click('#stopV');
     check('動画を停止: 出力画面の動画が止まり、画面は暗転になる',await pop.waitForFunction(()=>!document.querySelector('#layer video')&&getComputedStyle(document.getElementById('layer')).opacity==='0',null,{timeout:6000}).then(()=>true).catch(()=>false)&&!(await unmutedVid(pop)));
     check('動画を停止: 音声キューの音声は止まらずに流れ続ける',await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended)));
-    check('動画を停止: 操作画面は暗転状態（暗転中・プレビューに「暗転中」）になり、停止ボタンは押せなくなる',await page.evaluate(()=>document.getElementById('black').classList.contains('on')&&document.getElementById('pvBox').classList.contains('dark')&&document.getElementById('stopV').disabled&&!document.querySelector('#pvLayer video')));
+    check('動画を停止: 操作画面は暗転状態（暗転中・プレビューに「暗転中」）になり、同じボタンが「動画を再生」に変わる',await page.evaluate(()=>document.getElementById('black').classList.contains('on')&&document.getElementById('pvBox').classList.contains('dark')&&!document.getElementById('stopV').disabled&&document.getElementById('stopV').textContent.includes('動画を再生')&&document.getElementById('stopV').classList.contains('resume')&&!document.querySelector('#pvLayer video')));
     check('動画を停止: 音声の停止ボタンはまだ押せる（音声は再生中）',await page.evaluate(()=>!document.getElementById('stopA').disabled));
     // 暗転から次へ → 同じ動画が再表示（音ごと）
     await page.keyboard.press('ArrowRight');

@@ -27,8 +27,11 @@ async function regression(base){
   check('プレビューにも同じ画像が出る',await page.waitForSelector('#pvLayer img',{timeout:5000}).then(()=>true).catch(()=>false));
   check('今の画面の名前が表示される',(await H.text(page,'#curName'))===M.pngName);
   // ショートカット・出力画面クリックは本番モード中のみ有効（#16）
+  // 編集画面でも→・←キーは効く（文字入力中などを除く）。出力画面のクリック・キーは本番モード中のみ
   await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
-  check('本番モード外では→キーは何もしない',(await H.text(page,'#curName'))===M.pngName);
+  check('編集画面でも→キーで次のキューへ進む',(await H.text(page,'#curName'))==='PLAINPNG-two');
+  await page.keyboard.press('ArrowLeft');await page.waitForTimeout(300);
+  check('編集画面でも←キーで前のキューへ戻る',(await H.text(page,'#curName'))===M.pngName);
   await page.click('#startBtn');
   check('本番モードに入る（赤い枠・バー）',await page.evaluate(()=>document.body.classList.contains('live')));
   await page.keyboard.press('ArrowRight');

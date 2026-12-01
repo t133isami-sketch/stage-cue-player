@@ -162,6 +162,29 @@ async function main(base){
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     const o3=await outT();
     check(`再開: 暗転（B）→解除でも、止まった位置（${tOut3.toFixed(1)}秒）から続く（再開直後=${o3.toFixed(1)}秒）`,o3>=tOut3-0.3&&o3<=tOut3+2.5&&o3>5,`stop=${tOut3} resume=${o3}`);
+    // 停止ボタンの再開: 停止すると同じボタンが「動画を再生」に変わり、押すと止めた位置から再開する
+    await pop.waitForTimeout(1500);
+    const tStop=await outT();
+    const lbl0=await H.text(page,'#stopV');
+    await page.click('#stopV');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
+    const lbl1=await H.text(page,'#stopV'),dis1=await page.evaluate(()=>document.getElementById('stopV').disabled);
+    check('停止ボタン: 動画の表示中は「動画を停止」、停止すると同じボタンが「動画を再生」（押せる）に変わる',lbl0.includes('動画を停止')&&lbl1.includes('動画を再生')&&!dis1,lbl0+' → '+lbl1);
+    await page.waitForTimeout(1200);
+    await page.click('#stopV'); // 「動画を再生」
+    await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
+    const oR=await outT();
+    check(`停止ボタン: 「動画を再生」を押すと、止めた位置（${tStop.toFixed(1)}秒）から再開する（再開直後=${oR.toFixed(1)}秒）`,oR>=tStop-0.3&&oR<=tStop+2.5&&oR>3,`stop=${tStop} resume=${oR}`);
+    check('停止ボタン: 再開すると、ボタンは「動画を停止」に戻る',(await H.text(page,'#stopV')).includes('動画を停止'));
+    check('停止ボタン: 再開後の動画は音ありで再生される',await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted}));
+    // 停止したあと別のキューへ移ると、ボタンは「動画を停止」（押せない）に戻る
+    await page.click('#stopV');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
+    await page.keyboard.press('ArrowRight');await pop.waitForSelector('#layer img',{timeout:6000}).catch(()=>{});
+    // ↑「次へ」は暗転解除（同じ動画の再表示）。もう一度「次へ」で画像へ
+    await page.waitForFunction(()=>document.querySelector('#pvLayer video'),null,{timeout:6000}).catch(()=>{});
+    await page.keyboard.press('ArrowRight');await pop.waitForSelector('#layer img',{timeout:6000});
+    check('停止ボタン: 画像など動画以外のキューへ移ると「動画を停止」（押せない）に戻る',await page.evaluate(()=>{const b=document.getElementById('stopV');return b.disabled&&b.textContent.includes('動画を停止')&&!b.classList.contains('resume')}));
+    await page.keyboard.press('ArrowLeft');
+    await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     // 別のキューへ移ってから戻ると、最初から（再開位置は「停止→すぐ再表示」のときだけ）
     await page.keyboard.press('ArrowRight'); // 3番目へ
     await pop.waitForSelector('#layer img',{timeout:6000});

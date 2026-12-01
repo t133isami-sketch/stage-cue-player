@@ -97,6 +97,7 @@ async function mk(base,files,opt={}){
   return {ctx,page,st,prof};
 }
 const cur=page=>H.text(page,'#curName');
+const names=(page,k)=>page.evaluate(k=>[...document.querySelectorAll('#list-'+k+' .item input')].map(i=>i.value),k);
 const jump=async(page,i)=>{await page.click(`#list-s .item:nth-child(${i}) .ops button:nth-of-type(1)`)};
 const ctlKey=async(page,k)=>{await page.bringToFront();await page.keyboard.press(k)};
 // 出力画面の状態を調べる
@@ -756,6 +757,116 @@ async function main(base){
     check('10-13: 暗転（B）では画面と一緒に音声も止まる（従来の仕様）',await waitOut(pop,{dark:1})&&await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended),null,{timeout:4000}).then(()=>true).catch(()=>false));
     errs(st,'10-14: ページエラー・コンソールエラーが無い');
     await ctx.close();
+  }
+  }
+
+  /* ---------------------------------------------------------------- 11. 追加観点: 特殊キュー×フェード・サイズ、音声80件×出力画面、書き出し/取り込み */
+  if(want(11)){
+  head('11. 追加観点: 特殊キュー（無表示・白・黒）×フェード4種／×表示サイズ、音声キュー多数×出力画面・書き出し取り込み');
+  {
+    // 11-A: 画像→画像→無表示→白→黒→暗転 の順送りと逆戻りを、フェード4種で
+    const {ctx,page,st}=await mk(base,[F.imgL,F.imgP],{specials:['none','white','black'],fade:0});
+    const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();await page.bringToFront();
+    await page.click('#startBtn');
+    const seq=[['IMG-L',{img:800}],['IMG-P',{img:450}],['無表示',{none:1}],['白画面',{white:1}],['黒画面',{blackdiv:1}]];
+    for(const f of ['0','0.2','0.5','1']){
+      await page.selectOption('#fadeSel',f);
+      const T=f==='1'?9000:7000,tag=`フェード${f==='0'?'なし':f+'秒'}`;
+      for(let i=0;i<seq.length;i++){
+        await ctlKey(page,'ArrowRight');
+        const ok=await waitOut(pop,seq[i][1],T);
+        check(`11-A ${tag}: →で${i+1}番目（${seq[i][0]}）に止まり、出力画面が正しく表示される`,ok&&(await cur(page))===seq[i][0],await cur(page));
+      }
+      await ctlKey(page,'ArrowRight');
+      check(`11-A ${tag}: 末尾（黒画面）の次で暗転する`,await waitOut(pop,{dark:1},T)&&(await cur(page))==='（暗転）');
+      await ctlKey(page,'ArrowRight');await waitOut(pop,{blackdiv:1},T); // 暗転解除=最後のキュー
+      for(let i=seq.length-2;i>=0;i--){
+        await ctlKey(page,'ArrowLeft');
+        const ok=await waitOut(pop,seq[i][1],T);
+        check(`11-A ${tag}: ←で${i+1}番目（${seq[i][0]}）へ戻り、出力画面が正しく表示される`,ok&&(await cur(page))===seq[i][0],await cur(page));
+      }
+      await ctlKey(page,'ArrowLeft');
+      check(`11-A ${tag}: 1番目から←で開始前（暗転）へ戻る`,await waitOut(pop,{dark:1},T));
+    }
+    errs(st,'11-A: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
+  {
+    // 11-B: 特殊キューは、どの表示サイズでも画面全体（黒帯なし）
+    const {ctx,page,st}=await mk(base,[F.imgL],{specials:['none','white','black'],fade:0});
+    const pop=await H.openOutput(ctx,page);await pop.bringToFront();
+    let n=0;
+    for(const [W,Hh] of [[1920,1080],[1280,720],[1024,768]]){
+      await setView(pop,W,Hh);
+      await jump(page,2);const w1=await waitOut(pop,{none:1});
+      let s1=await shot(pop);
+      check(`11-B${++n}: ${W}×${Hh} 無表示: 何も映さず、全面が黒`,w1&&[[2,2],[W-3,Hh-3],[W/2,Hh/2]].every(([x,y])=>near(s1.at(x,y),BLK,10)));
+      await jump(page,3);const w2=await waitOut(pop,{white:1});await pop.waitForTimeout(150);
+      s1=await shot(pop);
+      check(`11-B${++n}: ${W}×${Hh} 白画面: 全面が白（四隅・中央とも。黒帯が出ない）`,w2&&[[2,2],[W-3,2],[2,Hh-3],[W-3,Hh-3],[W/2,Hh/2]].every(([x,y])=>near(s1.at(x,y),WHT,10)));
+      await jump(page,4);const w3=await waitOut(pop,{blackdiv:1});
+      s1=await shot(pop);
+      check(`11-B${++n}: ${W}×${Hh} 黒画面: 全面が黒`,w3&&[[2,2],[W-3,Hh-3],[W/2,Hh/2]].every(([x,y])=>near(s1.at(x,y),BLK,10)));
+    }
+    errs(st,'11-B: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
+  if(hasAud){
+    // 11-C: 音声キュー40件を、出力画面へEnterで1番目→最後まで順送り
+    const N=40;
+    const files=Array.from({length:N},(_,i)=>({...H.FILES.wav,name:'AUD-'+String(i+1).padStart(3,'0')+'.wav'}));
+    const {ctx,page,st}=await mk(base,[F.imgL],{fade:0});
+    await page.setInputFiles('#fileInA',files);
+    await page.waitForFunction(n=>document.querySelectorAll('#list-a .item').length===n,N,{timeout:30000});
+    const pop=await H.openOutput(ctx,page);await setView(pop,1280,720);await pop.bringToFront();await page.bringToFront();
+    await page.click('#startBtn');await ctlKey(page,'ArrowRight');await waitOut(pop,{img:800});
+    let okAll=true;const bad=[];
+    for(let i=1;i<=N;i++){
+      await page.keyboard.press('Enter');
+      const nm='AUD-'+String(i).padStart(3,'0');
+      const ok=await page.waitForFunction(n=>document.getElementById('aCurName').textContent===n,nm,{timeout:4000}).then(()=>true).catch(()=>false);
+      if(!ok){okAll=false;bad.push(i);if(bad.length>3)break}
+      await page.waitForTimeout(30);
+    }
+    check(`11-C1: 音声キュー${N}件を、出力画面へ Enter で 1番目→${N}番目まで順に再生できる（飛ばない・止まらない）`,okAll,'止まった位置: '+bad.join());
+    const played=await pop.evaluate(()=>window.__els.filter(e=>e.tagName==='AUDIO').length);
+    check(`11-C2: 出力画面で音声が${N}回それぞれ再生された（再生要素の数=${played}）`,played>=N,String(played));
+    check('11-C3: その間、画面（画像）は変わらず映ったまま（画面と音声は独立）',(await outState(pop)).w===800);
+    await page.keyboard.press('Enter');await page.waitForTimeout(400);
+    check(`11-C4: 最後（${N}番目）の次の Enter では最後の音声をもう一度再生する`,(await H.text(page,'#aCurName'))==='AUD-'+String(N).padStart(3,'0'));
+    errs(st,'11-C5: ページエラー・コンソールエラーが無い');
+    await ctx.close();
+  }
+  if(hasAud){
+    // 11-D: 音声80件のプロジェクトを書き出して、別の環境へ取り込む
+    const N=80;
+    const files=Array.from({length:N},(_,i)=>({...H.FILES.wav,name:'音声'+String(i+1).padStart(3,'0')+'.wav'}));
+    const A=await mk(base,[F.imgL],{fade:0,launch:{downloads:true}});
+    await A.page.setInputFiles('#fileInA',files);
+    await A.page.waitForFunction(n=>document.querySelectorAll('#list-a .item').length===n,N,{timeout:40000});
+    await A.page.click('#exportBtn');await A.page.waitForSelector('#mdl .ex.keep',{timeout:90000});
+    const [dl]=await Promise.all([A.page.waitForEvent('download'),A.page.click('#mdl .ex[data-i="0"]')]);
+    const buf=fs.readFileSync(await dl.path());
+    const dlg=await H.dlgText(A.page);
+    check(`11-D1: 音声${N}件のプロジェクトを書き出せる（音声キュー${N}件と表示される）`,buf.length>1000&&dlg.includes('音声キュー '+N+'件'),dlg.slice(0,160));
+    await A.ctx.close();
+    const prof=H.tmpProfile();profiles.push(prof);
+    const B=await H.launch(prof,{downloads:true});
+    const pb=await B.newPage();const sb={};H.wire(pb,sb);
+    await pb.goto(H.appUrl(base));await pb.waitForSelector('#pgrid',{state:'attached'});
+    await pb.setInputFiles('#pkgIn',{name:'音声80.zip',mimeType:'application/zip',buffer:buf});
+    await pb.waitForFunction(()=>document.querySelectorAll('.pcard').length>=1,null,{timeout:60000}).catch(()=>{});
+    await pb.waitForFunction(()=>!document.getElementById('mdl'),null,{timeout:20000}).catch(()=>{});
+    await H.openProject(pb,sb,'表示検証班');
+    await pb.waitForFunction(n=>document.querySelectorAll('#list-a .item').length===n,N,{timeout:30000}).catch(()=>{});
+    const nm=await names(pb,'a');
+    check(`11-D2: 取り込み後、音声キュー${N}件が同じ順・同じ名前で並ぶ`,nm.length===N&&nm.every((x,i)=>x==='音声'+String(i+1).padStart(3,'0')),String(nm.length));
+    await pb.click('#startBtn');
+    let okI=true;
+    for(let i=1;i<=3;i++){await pb.keyboard.press('Enter');okI=okI&&await pb.waitForFunction(n=>document.getElementById('aCurName').textContent===n,'音声'+String(i).padStart(3,'0'),{timeout:4000}).then(()=>true).catch(()=>false)}
+    check('11-D3: 取り込んだプロジェクトで、Enter により音声キューが 1→2→3 と順送りされる',okI);
+    check('11-D4: ページエラー・コンソールエラーが無い（書き出し・取り込み）',sb.errors.length===0&&A.st.errors.length===0,sb.errors.concat(A.st.errors).join(' | '));
+    await B.close();
   }
   }
 }
