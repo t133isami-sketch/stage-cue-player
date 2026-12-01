@@ -151,12 +151,12 @@ async function main(base){
     await page.waitForTimeout(1800);
     await page.bringToFront();
     for(const x of [page,p1,p2])await x.evaluate(()=>{window.__plays=[]});
-    await page.click('#startBtn');await page.keyboard.press('Enter');
+    await page.click('#startBtn');await page.click('#list-a .item .ops button:first-child');
     await page.waitForFunction(()=>/再生中/.test(document.getElementById('aCurLbl').textContent));
     await page.waitForTimeout(1500);
     const n=[await audPlays(page),await audPlays(p1),await audPlays(p2)];
     check('出力画面が2つ開いていても、音声は1つの画面だけで鳴る（操作側は鳴らさない）',n[0]===0&&n[1]+n[2]===1,JSON.stringify(n));
-    await page.keyboard.press('Enter');await page.waitForTimeout(1200);
+    await page.keyboard.press('Enter');await page.waitForTimeout(2500);
     const n2=[await audPlays(page),await audPlays(p1),await audPlays(p2)];
     check('次の音声へ進んでも、再生先は1つの画面だけ（合計2回の再生が同じ画面）',n2[0]===0&&(n2[1]===2||n2[2]===2),JSON.stringify(n2));
     await page.keyboard.press('s');
@@ -173,10 +173,10 @@ async function main(base){
     const toast=await H.toastText(page);
     check('同じ名前のプロジェクトを作ると、注意が表示される（作成はできる）',(await page.$$('.pcard')).length===2&&/同じ名前/.test(toast),toast);
     const pm=await page.evaluate(()=>[...document.querySelectorAll('.pcard .pm')].map(e=>e.textContent));
-    check('ホームのカードに、作成日時が表示される（キュー件数が同じでも見分けられる材料）',pm.every(t=>/作成\s*\d{4}\/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}/.test(t)),JSON.stringify(pm));
+    check('ホームのカードに、作成日時が表示される（キュー件数が同じでも見分けられる材料）',pm.every(t=>/作成\s*\d{4}\/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}/.test(t))&&pm[0]!==pm[1]&&pm.every(t=>/同名 [12]\/2/.test(t)),JSON.stringify(pm));
     await page.evaluate(()=>document.querySelectorAll('.pcard .open')[0].click());await page.waitForFunction(()=>!document.body.classList.contains('home'));
     const opts=await page.evaluate(()=>[...document.querySelectorAll('#projSel option')].map(o=>o.textContent));
-    check('プロジェクト切り替えの選択欄で、同名のものが作成日時つきで区別できる',opts.length===2&&opts[0]!==opts[1]&&opts.every(t=>/作成/.test(t)),JSON.stringify(opts));
+    check('プロジェクト切り替えの選択欄で、同名のものが作成日時つきで区別できる',opts.length===2&&opts[0]!==opts[1]&&opts.every(t=>/作成/.test(t)&&/同名 [12]\/2/.test(t)),JSON.stringify(opts));
     await page.evaluate(()=>document.getElementById('homeBtn').click());await page.waitForFunction(()=>document.body.classList.contains('home'));
     // 書き出して同じプロジェクトを取り込む → 競合ダイアログ
     await page.evaluate(()=>document.querySelectorAll('.pcard .exp')[1].click());
@@ -197,10 +197,10 @@ async function main(base){
   /* ================= 現状の仕様の記録（修正はしない） ================= */
   head('現状の仕様の記録: フェードはアプリ全体で共有の1設定（書き出しZIPには含まれない）／スタートの位置はプレビューの位置と共有');
   {
-    const {ctx,page}=await mk(base,{files:pngs(3),project:'仕様A',fade:'1'});
+    const {ctx,page,st}=await mk(base,{files:pngs(3),project:'仕様A',fade:'1'});
     // 2つ目のプロジェクト
     await page.evaluate(()=>document.getElementById('homeBtn').click());await page.waitForFunction(()=>document.body.classList.contains('home'));
-    await H.newProject(page,{promptText:''},'仕様B').catch(()=>{});
+    await H.newProject(page,st,'仕様B');
     await page.waitForFunction(()=>document.querySelectorAll('.pcard').length>=2,null,{timeout:8000}).catch(()=>{});
     await page.evaluate(()=>[...document.querySelectorAll('.pcard')].find(c=>c.querySelector('.pn').textContent==='仕様B').querySelector('.open').click());
     await page.waitForFunction(()=>!document.body.classList.contains('home'));

@@ -362,8 +362,11 @@ async function main(base){
   {
     const ctx=await newCtx();const page=await ctx.newPage();const st={errors:[]};page.on('pageerror',e=>st.errors.push(e.message));
     await page.goto(H.appUrl(base));await page.waitForSelector('#pgrid',{state:'attached'});
+    const sm=await page.evaluate(()=>{const s=document.querySelector('#howto summary');const r=s.getBoundingClientRect();return {h:r.height,w:r.width,t:s.textContent,open:document.getElementById('howto').open}});
+    check('プロジェクト0件のホーム: 「使い方」の見出しが目立つ位置に表示される（画面に収まるよう、最初は閉じている）',sm.h>=44&&sm.w>200&&/使い方/.test(sm.t)&&!sm.open,JSON.stringify(sm));
+    await page.click('#howto summary');
     const g=await page.evaluate(()=>{const d=document.getElementById('howto');return {open:d.open,text:d.textContent,vis:d.getBoundingClientRect().height>0}});
-    check('プロジェクト0件のホーム: 使い方が開いた状態で見える',g.open&&g.vis);
+    check('「使い方」を開くと、説明が読める',g.open&&g.vis);
     check('使い方: アプリの説明・「班」・「提出ファイル」がzipであること',/ショーケース/.test(g.text)&&/班（プロジェクト）/.test(g.text)&&/提出ファイル/.test(g.text)&&/zip/.test(g.text));
     check('使い方: 本番の回し方（出力画面を開く→スタート→クリックで進む）',/出力画面を開く/.test(g.text)&&/スタート/.test(g.text)&&/クリック/.test(g.text));
     check('使い方: 「出力画面を開く」と「ステージ表示」の違いの説明',/出力画面を開く[\s\S]*別ウィンドウ/.test(g.text)&&/ステージ表示[\s\S]*全画面/.test(g.text));
@@ -375,7 +378,8 @@ async function main(base){
     check('0件ホームの案内文は読みやすいコントラスト（4.5以上）で表示される',!ctr.hidden&&ctr.ratio>=4.5,JSON.stringify(ctr));
     await page.click('.pnew');await page.waitForSelector('#mdl input[name=v]');await page.fill('#mdl input[name=v]','案内班');await page.keyboard.press('Enter');
     await page.waitForFunction(()=>!document.getElementById('mdl')&&document.querySelectorAll('.pcard').length>=1);
-    check('プロジェクトがあるホーム: 使い方は閉じた状態（場所を取らない。開閉は自由）',await page.evaluate(()=>!document.getElementById('howto').open));
+    await page.click('#howto summary');
+    check('プロジェクトがあるホーム: 使い方は開閉できる（もう一度押すと閉じる）',await page.evaluate(()=>!document.getElementById('howto').open));
     await page.evaluate(()=>document.querySelector('.pcard .open').click());await page.waitForFunction(()=>!document.body.classList.contains('home'));
     const t=await page.evaluate(()=>[...document.querySelectorAll('.drop')].map(d=>d.textContent).join('|'));
     check('画面キュー・音声キューの欄に、対応形式が表示される',/PNG/.test(t)&&/MP4/.test(t)&&/MP3/.test(t),t);

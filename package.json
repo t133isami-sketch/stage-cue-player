@@ -17,11 +17,12 @@
     "test:e2e:keys": "node tests/e2e-keys.js",
     "test:e2e:field": "node tests/e2e-field.js",
     "test:e2e:field2": "node tests/e2e-field2.js",
+    "test:e2e:field3": "node tests/e2e-field3.js",
     "test:e2e:hscroll": "node tests/e2e-hscroll.js",
     "test:e2e:vscroll": "node tests/e2e-vscroll.js",
     "test:e2e:press": "node tests/e2e-press.js",
     "test:e2e:display": "node tests/e2e-display.js",
-    "test:e2e": "npm run test:e2e:main && npm run test:e2e:pkg && npm run test:e2e:audit && npm run test:e2e:layout && npm run test:e2e:controls && npm run test:e2e:enter && npm run test:e2e:none && npm run test:e2e:touch && npm run test:e2e:multi && npm run test:e2e:keys && npm run test:e2e:field && npm run test:e2e:field2 && npm run test:e2e:hscroll && npm run test:e2e:vscroll && npm run test:e2e:press && npm run test:e2e:display",
+    "test:e2e": "npm run test:e2e:main && npm run test:e2e:pkg && npm run test:e2e:audit && npm run test:e2e:layout && npm run test:e2e:controls && npm run test:e2e:enter && npm run test:e2e:none && npm run test:e2e:touch && npm run test:e2e:multi && npm run test:e2e:keys && npm run test:e2e:field && npm run test:e2e:field2 && npm run test:e2e:field3 && npm run test:e2e:hscroll && npm run test:e2e:vscroll && npm run test:e2e:press && npm run test:e2e:display",
     "test": "node scripts/bump-sw.js --check && npm run test:unit && npm run test:e2e"
   }
 }

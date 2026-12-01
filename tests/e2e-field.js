@@ -434,10 +434,10 @@ async function main(base){
     await B.keyboard.press('ArrowRight');
     check('続けて「次へ」で、元の出力画面が次の画像へ進む',await pop.waitForFunction(()=>{const i=document.querySelector('#layer img');return i&&i.complete},null,{timeout:8000}).then(()=>true).catch(()=>false)&&(await H.text(B,'#curName'))==='PLAINPNG-two');
     await B.click('#endBtn').catch(()=>{});
-    // 「出力画面を開く」を押しても、新しい出力画面を増やさない（すでに接続中）
+    // 「出力画面を開く」を押すたびに新しい出力画面が開く
     const before2=ctx.pages().length;
     await B.evaluate(()=>document.getElementById('openOut').click());await B.waitForTimeout(1200);
-    check('再接続済みのときに「出力画面を開く」を押しても、出力画面のウィンドウは増えない',ctx.pages().length===before2,`${before2} → ${ctx.pages().length}`);
+    check('再接続済みでも「出力画面を開く」を押すたびに、新しい出力画面が1つ開く（複数の出力画面を使えるように）',ctx.pages().length===before2+1,`${before2} → ${ctx.pages().length}`);
     check('再接続: ページエラーが無い',sb.length===0,sb.join(' | '));
     await ctx.close();
   }
