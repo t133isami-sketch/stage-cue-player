@@ -24,9 +24,9 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;
 header h1{font-size:16px;margin:0 12px 0 0}
 header .sp{flex:1}
 /* 横スクロール・横スライドは完全に禁止（はみ出しは各要素の min-width:0 で防ぎ、念のため切り取る）。縦はページ全体でスクロールし、枠内スクロールは作らない */
-html{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
-body{overflow-x:clip;max-width:100%;touch-action:pan-y pinch-zoom}
-#app{display:flex;flex-direction:column;min-height:100vh;max-width:100%}
+html{overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y pinch-zoom} /* 縦横どちらも、コンテンツの端を超えて引っ張れない（ゴムのような動き・余白側へのスクロールを禁止） */
+body{overflow-x:clip;max-width:100%;overscroll-behavior:none;touch-action:pan-y pinch-zoom}
+#app{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;max-width:100%} /* dvh: スマホのアドレスバーの出入りで画面より高くならない */
 header,#liveBar{flex:none}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;padding:14px;flex:1 0 auto;align-items:start}
 .left{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -176,9 +176,9 @@ button:active:not(:disabled){transform:scale(.94);filter:brightness(1.4)}
 select,input{transition:border-color .15s ease,background-color .15s ease}
 .item{transition:border-color .2s,background-color .2s}
 .card{transition:border-color .2s,background-color .2s}
-@keyframes chg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes chg{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .chg{animation:chg .22s ease-out}
-@keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes swap{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 main.swap{animation:swap .3s ease-out}
 @keyframes pop{0%{transform:scale(.96)}100%{transform:none}}
 body.live .right,body.live-out .right{animation:pop .25s ease-out}
@@ -214,11 +214,12 @@ button:disabled{box-shadow:none;border-color:#555}
 #aSeekRow{margin-top:8px}
 #aSeekRow input[type=range]{accent-color:#6af}
 @media(hover:none) and (any-hover:none){.mainBtn .bk{display:none}}
+body:not(.live) .mainBtn .bk{opacity:.45} /* キー操作は本番モード中だけ。編集画面ではキー表示を薄くする */
 /* ホーム画面 */
 #home{display:none;min-height:100%;padding:28px 20px 48px}
 body.home #home{display:block;animation:swap .3s ease-out}
 body.home header,body.home main,body.home #liveBar,body.home #liveFrame{display:none}
-body.home #app{min-height:100vh}
+body.home #app{min-height:100vh;min-height:100dvh}
 #home{flex:1 0 auto}
 .hwrap{max-width:1000px;margin:0 auto}
 #home h1{font-size:28px;margin:0 0 6px}
@@ -355,8 +356,8 @@ body.dragfile #dropOv{display:flex}
 /* 狭い幅（スマホ等）: 本番操作ボタンは画面の下に固定し、下の内容が隠れないよう余白を取る */
 @media(max-width:900px){
   .mainops{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0a0a0a;border-top:1px solid #555;z-index:60}
-  body:not(.home){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-  html{scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))} /* ボタンへスクロール・フォーカス移動したとき、固定バーの下に隠れない */
+  body:not(.home){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom))} /* ボタンへスクロール・フォーカス移動したとき、固定バーの下に隠れない */
   body.live .right,body.live-out .right{animation:none}
 }
 /* ===== 横にはみ出さない（根本対策）: 幅が決まらない部品（プロジェクト選択欄など）を、長い名前でも画面幅に収める ===== */
@@ -2016,9 +2017,23 @@ document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button');
   if(b&&e.detail>0&&!b.closest('#mdl'))setTimeout(()=>{if(document.activeElement===b)b.blur()},0);
 });
+// 編集画面（本番モードの外）でショートカットキーを押したときは、「いまは効かない」ことと、効かせる方法を知らせる（無反応に見えないように）
+let keyHintAt=0;
+function editKeyHint(e){
+  if(!pid||live||stageOn||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.repeat)return;
+  if(!['ArrowRight','ArrowLeft','Enter','b','B','s','S'].includes(e.key))return;
+  const tg=e.target;
+  if(isTextField(tg)||(tg.closest&&tg.closest('#mdl'))||(tg.tagName==='INPUT'&&tg.type==='range'))return; // 入力中・ダイアログ中・シークバーの操作では出さない
+  if(e.key==='Enter'&&tg.closest&&tg.closest('button,a'))return; // ボタンの Enter は、そのボタンの操作
+  if(Date.now()-keyHintAt<8000)return;
+  keyHintAt=Date.now();
+  document.querySelectorAll('#toasts .toast.khint').forEach(t=>t.remove());
+  const t=toast('いまは編集画面のため、キー操作（→ ← Enter S B）は効きません。\n「スタート（本番モード）」を押すと使えます。',true);
+  t.classList.add('khint');
+}
 // 矢印キー=画面キュー、Enter/S=音声キュー（本番モード・ステージ表示中のみ）
 document.addEventListener('keydown',e=>{
-  if(!ctlActive())return;
+  if(!ctlActive()){editKeyHint(e);return}
   const tg=e.target;
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return; // Ctrl+A / Ctrl+S などブラウザ標準操作は妨げない
   if(!['ArrowRight','ArrowLeft','Enter','b','B','s','S'].includes(e.key))return;

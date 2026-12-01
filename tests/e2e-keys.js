@@ -140,6 +140,104 @@ async function main(base){
     check('ページエラー・コンソールエラーが無い',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }
+
+  head('編集画面（本番モードの外）: キー操作が効かないことが利用者に分かる');
+  {
+    const {ctx,page,st}=await mk(base);
+    const toasts=()=>page.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].map(t=>t.textContent));
+    const hint=async()=>(await toasts()).filter(t=>/本番モード/.test(t)&&/編集画面/.test(t));
+    await page.evaluate(()=>document.activeElement&&document.activeElement.blur());
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
+    let h=await hint();
+    check('編集画面で → キーを押すと、「いまは編集画面のためキー操作は効かない・スタート（本番モード）で使える」と画面に表示される',h.length===1&&/スタート/.test(h[0]),JSON.stringify(h));
+    check('編集画面で → キーを押しても、キューは進まない（従来の仕様）',(await cur(page))==='（暗転）');
+    await page.keyboard.press('ArrowLeft');await page.keyboard.press('b');await page.waitForTimeout(200);
+    check('続けてキーを押しても、案内が重なって何枚も出ない（1枚だけ）',(await hint()).length===1);
+    await page.waitForTimeout(8300);
+    await page.keyboard.press('Enter');await page.waitForTimeout(250);
+    h=await hint();
+    check('一定時間後にもう一度キー（Enter）を押すと、案内が改めて出る（古い案内は置き換わる）',h.length===1);
+    check('案内は閉じるボタンで閉じられる',await (async()=>{await page.click('#toasts .toast button');await page.waitForTimeout(150);return (await hint()).length===0})());
+    // 出さない場面
+    await page.waitForTimeout(8300);
+    await page.click('#list-s .item:nth-child(1) input');await page.keyboard.press('ArrowRight');await page.keyboard.type('s');await page.waitForTimeout(200);
+    check('名前の入力欄で文字入力・矢印キーを使っているときは、案内を出さない（編集の邪魔をしない）',(await hint()).length===0);
+    await page.keyboard.press('Escape');
+    await page.evaluate(()=>document.getElementById('fadeSel').focus());await page.keyboard.press('ArrowDown');await page.waitForTimeout(200);
+    check('選択欄を矢印キーで操作しているときは、案内を出さない',(await hint()).length===0);
+    await page.evaluate(()=>document.activeElement.blur());
+    await page.focus('#black');await page.keyboard.press('Enter');await page.waitForTimeout(200);
+    check('ボタンにフォーカスして Enter を押す（そのボタンの操作）ときは、案内を出さない',(await hint()).length===0);
+    check('編集画面ではボタンのキー表示（→ Enter ← S）が薄く、本番モードでは通常の濃さになる',await (async()=>{
+      const o1=await page.evaluate(()=>+getComputedStyle(document.querySelector('#go .bk')).opacity);
+      await page.click('#startBtn');await page.waitForTimeout(200);
+      const o2=await page.evaluate(()=>+getComputedStyle(document.querySelector('#go .bk')).opacity);
+      await page.click('#endBtn');
+      return o1<0.8&&o2===1;
+    })());
+    await page.click('#startBtn');await page.waitForTimeout(100);
+    await page.evaluate(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.remove()));
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
+    check('本番モードでは → キーが効き、案内は出ない',(await cur(page))!=='（暗転）'&&(await hint()).length===0);
+    await page.click('#endBtn');
+    check('ページエラー・コンソールエラーが無い',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
+  head('本番モード: どの状態からでもキー（→・←・B・Enter）が確実に効く');
+  for(const noInert of [false,true]){
+    const tag=noInert?'inertが効かないブラウザ':'通常のブラウザ';
+    const {ctx,page,st}=await mk(base,{noInert});
+    const names=await nameVals(page);
+    const idxOf=async()=>{const c=await cur(page);return names.indexOf(c)};
+    // 現在位置から → ← B Enter を押して、それぞれ効く（状態が変わる）ことを確かめる
+    const works=async lab=>{
+      const c0=await cur(page);
+      await page.keyboard.press('ArrowRight');await page.waitForTimeout(220);
+      const c1=await cur(page);const okR=c1!==c0;
+      await page.keyboard.press('ArrowLeft');await page.waitForTimeout(220);
+      const c2=await cur(page);const okL=c2!==c1;
+      await page.keyboard.press('ArrowRight');await page.waitForTimeout(220); // 表示中のキューがある状態で暗転を確かめる
+      const b0=await page.evaluate(()=>document.getElementById('black').classList.contains('on'));
+      await page.keyboard.press('b');await page.waitForTimeout(150);
+      const okB=(await page.evaluate(()=>document.getElementById('black').classList.contains('on')))!==b0;
+      await page.keyboard.press('b');await page.waitForTimeout(150);
+      await page.keyboard.press('ArrowLeft');await page.waitForTimeout(220);
+      const a0=await H.text(page,'#aCurName');
+      await page.keyboard.press('Enter');await page.waitForTimeout(250);
+      const a1=await H.text(page,'#aCurName');const okE=a1!==a0||a0==='W2';
+      check(`${tag}: ${lab} → → ← B Enter がすべて効く`,okR&&okL&&okB&&okE,JSON.stringify({okR,okL,okB,okE,c0,c1,c2,a0,a1}));
+      await page.keyboard.press('s');
+    };
+    await page.click('#startBtn');
+    await works('スタート直後');
+    for(const [sel,lab] of [['#prev','「前へ」ボタンをクリックした直後'],['#go','「次へ」ボタンをクリックした直後'],['#goA','「音声を再生」ボタンをクリックした直後'],['#stopA','「音声を停止」ボタンをクリックした直後'],['#black','「暗転」ボタンをクリックした直後']]){
+      const dis=await page.evaluate(s=>document.querySelector(s).disabled,sel);
+      if(dis)continue;
+      await page.click(sel);await page.waitForTimeout(200);
+      await works(lab);
+    }
+    // 一覧（名前欄・行の余白・サムネイル）をクリックした直後
+    for(const [sel,lab] of [['#list-s .item:nth-child(2) input','キュー名の入力欄をクリックした直後'],['#list-s .item:nth-child(2) .thumb','サムネイルをクリックした直後'],['#list-a .item:nth-child(1) input','音声キューの名前欄をクリックした直後']]){
+      const r=await page.evaluate(s=>{const e=document.querySelector(s);e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2}},sel);
+      await page.mouse.click(r.x,r.y);await page.waitForTimeout(250);
+      await works(lab);
+    }
+    // Tabでフォーカスを動かした直後・ウィンドウの切り替え後・右クリック直後
+    await page.keyboard.press('Tab');await works('Tabキーでフォーカスを動かした直後');
+    await page.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'))});await works('ウィンドウの切り替え（フォーカス喪失→復帰）の直後');
+    await page.mouse.click(600,400,{button:'right'});await page.waitForTimeout(250);await works('右クリックの直後');
+    // 本番を終了→もう一度スタートした直後
+    await page.click('#endBtn');await page.click('#startBtn');await works('本番を終了して、もう一度スタートした直後');
+    // 名前を編集してから（Enterで確定）スタート
+    await page.click('#endBtn');
+    await page.click('#list-s .item:nth-child(1) input');await page.keyboard.type('!');await page.keyboard.press('Enter');
+    names[0]=(await nameVals(page))[0];
+    await page.click('#startBtn');await works('名前を編集して確定→スタートした直後');
+    check(`${tag}: ページエラー・コンソールエラーが無い`,st.errors.length===0,st.errors.join(' | '));
+    await page.click('#endBtn');
+    await ctx.close();
+  }
 }
 (async()=>{
   const cur=await H.serve(H.ROOT);
