@@ -46,8 +46,8 @@ async function regression(base){
   const blankPt=()=>page.evaluate(()=>{const r=document.querySelector('.left>section:nth-of-type(1)>h2').getBoundingClientRect();return {x:r.left+12,y:r.top+r.height/2}});
   const backToStart=async how=>{
     await how();
-    await page.waitForFunction(()=>document.getElementById('curName').textContent==='（暗転）',null,{timeout:3000}).catch(()=>{});
-    const dark=(await H.text(page,'#curName'))==='（暗転）';
+    await page.waitForFunction(()=>document.getElementById('black').classList.contains('idle'),null,{timeout:3000}).catch(()=>{});
+    const dark=(await H.text(page,'#curName'))==='—'&&await page.evaluate(()=>document.getElementById('black').classList.contains('idle'));
     const outDark=await popup.waitForFunction(()=>!document.querySelector('#layer img,#layer video'),null,{timeout:3000}).then(()=>true).catch(()=>false);
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(n=>document.getElementById('curName').textContent===n,firstName,{timeout:3000}).catch(()=>{});

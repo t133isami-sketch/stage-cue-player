@@ -192,7 +192,7 @@ button:disabled{box-shadow:none;border-color:#555}
 #startBtn{border-color:#ff7777}
 #endBtn{box-shadow:0 3px 0 #500}
 #black{border-color:#e55;font-weight:700}
-#black.idle{border-color:#666;color:#bbb;font-weight:400}
+#black.idle{background:#3a3d42;border-color:#777;color:#d0d3d8;font-weight:400}
 /* メイン操作: 次へ・音声を再生・前へ（文字の下にキー記号）。枠・影・立体感で「押せるボタン」と分かる見た目にし、押すと沈む（グラデーションは使わない） */
 .mainops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:#000;padding:2px 2px 8px}
 .mainBtn{--sh:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 6px;border-radius:10px;border:2px solid rgba(255,255,255,.55);
@@ -1330,7 +1330,7 @@ function updateNow(){
   setTxt('prevName',pc?pc.name:'（なし）');
   // 暗転の種類: 開始前・本番終了後（まだ何も表示していない）／B暗転（音声は一時停止）／終了暗転（最後のキューの次へ。音声は止まらない）
   const bmode=!blackOn?'':(idx<0?'idle':(endBlack?'end':'hold'));
-  setTxt('curName',blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—'));
+  setTxt('curName',blackOn?(bmode==='idle'?'—':'（暗転）'):(idx>=0&&sc[idx]?sc[idx].name:'—'));
   setTxt('nextName',sc[idx+1]?sc[idx+1].name:'（なし）');
   renderCards();
   setTxt('aPrevName',aidx>0&&ac[aidx-1]?ac[aidx-1].name:'（なし）');
