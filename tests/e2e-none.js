@@ -120,8 +120,7 @@ async function main(base){
     // 削除
     await page.evaluate(()=>{});
     await page.click('#list-s .item:nth-child(3) .ops button:nth-of-type(4)');
-    await page.waitForSelector('#mdl .mok',{timeout:4000}).catch(()=>{});
-    if(await page.$('#mdl .mok'))await page.click('#mdl .mok');
+    // 確認ダイアログは、テストの共通処理（H.wire）が自動で「OK」する
     await page.waitForFunction(()=>document.querySelectorAll('#list-s .item').length===6,null,{timeout:6000}).catch(()=>{});
     check('削除: 無表示キューも通常キューと同じ手順で削除できる（7→6件）',(await H.itemCount(page,'s'))===6&&!(await names(page)).includes('休憩（何も映さない）'));
     // 書き出し → 取り込み（別の環境へ）

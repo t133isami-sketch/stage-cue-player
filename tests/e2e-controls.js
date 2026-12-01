@@ -449,8 +449,7 @@ async function main(base){
     await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.2),null,{timeout:10000});
     await page.waitForFunction(()=>!document.getElementById('aSeek').disabled&&/ \/ 0:(19|20|21)$/.test(document.getElementById('aTime').textContent),null,{timeout:8000}).catch(()=>{});
     check('音声シークバー: 再生中は操作でき、「現在位置 / 総時間」が表示される（総時間は約0:20）',await page.evaluate(()=>!document.getElementById('aSeek').disabled&&/^\d+:\d\d \/ 0:(19|20|21)$/.test(document.getElementById('aTime').textContent)),await H.text(page,'#aTime'));
-    await page.waitForTimeout(1200);
-    check('音声シークバー: 再生に合わせて現在位置が進む',await page.evaluate(()=>+document.getElementById('aSeek').value>0&&!/^0:00 \//.test(document.getElementById('aTime').textContent)),await H.text(page,'#aTime'));
+    check('音声シークバー: 再生に合わせて現在位置が進む',await page.waitForFunction(()=>+document.getElementById('aSeek').value>0&&!/^0:00 \//.test(document.getElementById('aTime').textContent),null,{timeout:6000}).then(()=>true).catch(()=>false),await H.text(page,'#aTime'));
     await drag(page,'#aSeek',0.03,0.6);
     await page.waitForTimeout(700);
     const ao=await pop.evaluate(()=>{const l=window.__els.filter(e=>e.tagName==='AUDIO');const a=l.filter(e=>e.duration>0).pop()||l.pop();return {r:a.currentTime/a.duration,p:a.paused,n:l.length,vis:document.getElementById&&0}});

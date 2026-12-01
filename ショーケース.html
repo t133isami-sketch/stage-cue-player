@@ -312,9 +312,11 @@ body.dragfile #dropOv{display:flex}
 @media(min-width:901px){
   header{padding:6px 12px;gap:6px}
   header h1{margin:0 4px 0 0;font-size:15px}
-  header button,header select{padding:5px 9px;min-height:36px}
   #status{font-size:12px}
   main{padding-top:10px}
+}
+@media(min-width:901px) and (hover:hover){
+  header button,header select{padding:5px 9px;min-height:36px}
 }
 @media(min-width:901px) and (max-width:1560px){header h1{display:none}}
 /* PC（2カラム）: 本番操作を、ウィンドウの高さに合わせてコンパクトにして、スクロールなしで収める */
@@ -353,6 +355,30 @@ body.dragfile #dropOv{display:flex}
   .mainops{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0a0a0a;border-top:1px solid #555;z-index:60}
   body:not(.home){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   body.live .right,body.live-out .right{animation:none}
+}
+/* ===== タッチ端末: タップしやすさ（44px四方以上・触れた瞬間の押下表示） ===== */
+html{-webkit-tap-highlight-color:transparent}
+button.tapping:not(:disabled){transform:scale(.94);filter:brightness(1.35)}
+.mainBtn.tapping:not(:disabled){transform:translateY(5px);filter:none;box-shadow:0 0 0 var(--sh),0 1px 2px rgba(0,0,0,.7),inset 0 3px 6px rgba(0,0,0,.45)}
+@media(hover:none){
+  button,select{min-height:44px}
+  header select{padding:6px 10px}
+  .seek input[type=range]{min-height:44px;height:44px}
+  .seek input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+  .seek input[type=range]::-moz-range-thumb{width:26px;height:26px}
+  .seek .tm{font-size:13px}
+  .toast button{min-height:44px;min-width:56px}
+  #mdl label.chk{align-items:center;min-height:44px}
+  #mdl label.chk input{width:26px;height:26px;margin-top:0;flex:none}
+  #mdl .mops button{min-height:48px}
+}
+@media(max-width:900px){
+  .mainBtn{min-height:60px}
+  .mainBtn .bl{font-size:13px}
+}
+@media(max-width:700px){
+  .mainBtn .bl{font-size:13px}
+  .mainBtn .bk{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
   *:not(.fadeLayer),*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -1473,6 +1499,21 @@ $('stage').addEventListener('click',e=>{
 });
 $('stage').addEventListener('contextmenu',e=>{e.preventDefault();prev()});
 $('stage').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;document.body.classList.add('stcur');stShowBtns();clearTimeout(window.__stc);window.__stc=setTimeout(()=>document.body.classList.remove('stcur'),2000)});
+
+/* ---- タッチ: 指が触れた瞬間に押下フィードバック（:active が遅れる環境があるため pointerdown でも即時にクラスを付ける） ---- */
+document.addEventListener('touchstart',()=>{},{passive:true}); // iOS Safari で :active を即時に効かせる
+{
+  let tapT=null;
+  const clearTap=()=>{clearTimeout(tapT);document.querySelectorAll('button.tapping').forEach(b=>b.classList.remove('tapping'))};
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse')return;
+    const b=e.target.closest&&e.target.closest('button');
+    if(!b||b.disabled)return;
+    b.classList.add('tapping');
+    clearTimeout(tapT);tapT=setTimeout(clearTap,1500); // 取りこぼし防止
+  },{capture:true,passive:true});
+  ['pointerup','pointercancel','dragstart'].forEach(ev=>document.addEventListener(ev,()=>{if(document.querySelector('button.tapping'))setTimeout(clearTap,60)},{capture:true,passive:true}));
+}
 
 /* ---- イベント ---- */
 // スマホ（タッチ端末）: 画面キューは image/* と video/* だけにして、OS標準のピッカー（iPhoneなら「写真ライブラリ」）へ誘導する。

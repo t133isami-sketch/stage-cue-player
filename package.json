@@ -12,7 +12,8 @@
     "test:e2e:controls": "node tests/e2e-controls.js",
     "test:e2e:enter": "node tests/e2e-enter.js",
     "test:e2e:none": "node tests/e2e-none.js",
-    "test:e2e": "npm run test:e2e:main && npm run test:e2e:pkg && npm run test:e2e:audit && npm run test:e2e:layout && npm run test:e2e:controls && npm run test:e2e:enter && npm run test:e2e:none",
+    "test:e2e:touch": "node tests/e2e-touch.js",
+    "test:e2e": "npm run test:e2e:main && npm run test:e2e:pkg && npm run test:e2e:audit && npm run test:e2e:layout && npm run test:e2e:controls && npm run test:e2e:enter && npm run test:e2e:none && npm run test:e2e:touch",
     "test": "node scripts/bump-sw.js --check && npm run test:unit && npm run test:e2e"
   }
 }
