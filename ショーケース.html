@@ -843,7 +843,7 @@ function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャン�
     const form=ov.firstChild,err=ov.querySelector('.err');
     const app=$('app'),prev=document.activeElement;
     let working=false;
-    const close=v=>{ov.remove();app.inert=false;if(prev&&prev.focus&&document.contains(prev))try{prev.focus()}catch(e){}resolve(v)};
+    const close=v=>{ov.remove();app.inert=false;if(prev&&prev.focus&&document.contains(prev)&&!isTextField(prev))try{prev.focus()}catch(e){}resolve(v)};
     ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!working){e.preventDefault();close(null)}}); // 背後のショートカットを無効化
     ov.querySelector('.mc').onclick=()=>{if(!working)close(null)};
     ov.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{
@@ -1106,6 +1106,11 @@ async function renderList(k){
     const inp=div.querySelector('input');inp.value=c.name;
     const [jump,up,down,del]=div.querySelectorAll('button');
     const at=()=>arr(k).indexOf(c);
+    inp.onkeydown=e=>{ // 名前の編集: Enter で確定して入力欄から出る、Esc で元に戻して出る（フォーカスを残さない）
+      if(e.isComposing||e.keyCode===229)return;
+      if(e.key==='Enter'){e.preventDefault();inp.blur()}
+      else if(e.key==='Escape'){inp.value=c.name;inp.blur()}
+    };
     inp.onchange=async()=>{
       const v=inp.value.trim();
       if(!v){inp.value=c.name;return} // 空にしたら旧名へ戻す
@@ -1965,13 +1970,36 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(stageOn){e
   if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
   if(pid||t==='BUTTON')e.preventDefault();
 }));
+// 文字入力欄（range・チェック・ボタン類は含まない）
+const isTextField=el=>!!el&&(el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el.tagName==='INPUT'&&!['range','checkbox','radio','button','submit','file'].includes(el.type)));
+// 本番モード・ステージ表示中は、入力欄にフォーカスさせない（編集ロック。inert が効かない古いブラウザでも、キー操作が入力欄に吸われない）
+document.addEventListener('focusin',e=>{
+  if(!ctlActive())return;
+  const t=e.target;
+  if(isTextField(t)&&!(t.closest&&t.closest('#mdl')))setTimeout(()=>{if(document.activeElement===t&&ctlActive())t.blur()},0);
+},true);
+document.addEventListener('mousedown',e=>{ // 本番中は入力欄をクリックしても入力モードに入らない
+  if(ctlActive()&&isTextField(e.target)&&!(e.target.closest&&e.target.closest('#mdl')))e.preventDefault();
+},true);
+// マウス・タップでボタンを押したあとは、ボタンにフォーカスを残さない（その後の Enter が同じボタンの再クリックになるのを防ぐ）。
+// キーボードで押した場合（e.detail===0）は、キーボード操作を続けられるようそのまま。
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button');
+  if(b&&e.detail>0&&!b.closest('#mdl'))setTimeout(()=>{if(document.activeElement===b)b.blur()},0);
+});
 // 矢印キー=画面キュー、Enter/S=音声キュー（本番モード・ステージ表示中のみ）
 document.addEventListener('keydown',e=>{
   if(!ctlActive())return;
-  const tg=e.target,t=tg.tagName;
-  // 文字入力中は何もしない。ただしシークバー（range）は文字入力ではないので、フォーカスがあってもショートカットを効かせる
-  if((t==='INPUT'&&tg.type!=='range')||t==='SELECT'||t==='TEXTAREA')return;
+  const tg=e.target;
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return; // Ctrl+A / Ctrl+S などブラウザ標準操作は妨げない
+  if(!['ArrowRight','ArrowLeft','Enter','b','B','s','S'].includes(e.key))return;
+  // 本番モード・ステージ表示中は編集できない状態（編集ロック）。入力欄・選択欄にフォーカスが残っていても（inert が効かないブラウザや、
+  // フォーカスが戻ってしまった場合）キー操作が入力欄に吸われないよう、フォーカスを外してショートカットとして扱う。
+  // ダイアログの中の入力欄（名前入力など）は対象外。シークバー（range）は文字入力ではないのでそのまま扱う。
+  if(isTextField(tg)){
+    if(tg.closest&&tg.closest('#mdl'))return;
+    tg.blur();
+  }
   if(e.key==='ArrowRight'){e.preventDefault();next()}
   else if(e.key==='ArrowLeft'){e.preventDefault();prev()}
   else if(e.key==='b'||e.key==='B'){toggleBlack()}
