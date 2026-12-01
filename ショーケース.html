@@ -218,8 +218,17 @@ body.home header,body.home main,body.home #liveBar,body.home #liveFrame{display:
 #homeEmpty{color:#999;margin:0 0 16px}
 @media(max-width:700px){#home{padding:18px 14px 40px}#home h1{font-size:24px}#pgrid{grid-template-columns:1fr}.pnew{min-height:90px}}
 @media(max-width:700px){.mainops{gap:6px}.mainBtn{min-height:100px;padding:8px 2px}.mainBtn .bl{font-size:17px}.mainBtn .bk{font-size:15px;min-width:36px;padding:3px 8px}}
+/* プレビュー（出力画面と同じ見た目。枠の外にだけラベル） */
+#pvWrap{display:grid;grid-template-columns:3fr 1.25fr;gap:10px;margin-bottom:14px;align-items:start}
+.pvlbl{font-size:12px;color:#999;margin-bottom:4px}
+.pvbox{position:relative;aspect-ratio:16/9;background:#000;border:1px solid #666;border-radius:4px;overflow:hidden}
+#pvBox{border-color:#4a9}
+#pvLayer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}
+#pvLayer>*,#pvNext>*{width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}
+#pvNext{border-color:#c93}
+@media(max-width:700px){#pvWrap{gap:6px}.pvlbl{font-size:10px}}
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  *:not(.fadeLayer),*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   button:active:not(:disabled){transform:none!important}
   #stage{transform:none!important}
 }
@@ -396,6 +405,10 @@ document.getElementById('app').innerHTML=`
     <div id="keys">
       <div class="small"><b>ショートカット</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声停止</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
     </div>
+    <div id="pvWrap">
+      <div class="pvcol main"><div class="pvlbl">プレビュー（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div></div></div>
+      <div class="pvcol next"><div class="pvlbl">次のキュー</div><div class="pvbox" id="pvNext"></div></div>
+    </div>
     <div id="screenCtl">
     <h3>画面キュー</h3>
     <div class="trio">
@@ -406,7 +419,6 @@ document.getElementById('app').innerHTML=`
     <div class="row">
       <button id="black">暗転 (B)</button>
     </div>
-    <div class="preview" id="preview">プレビューなし</div>
     </div>
     <hr class="sep">
     <div id="audioCtl">
@@ -421,7 +433,7 @@ document.getElementById('app').innerHTML=`
     </div>
   </section>
 </main>
-<div id="stage"><div id="stLayer"></div><div id="stReveal"></div>
+<div id="stage"><div id="stLayer" class="fadeLayer"></div><div id="stReveal"></div>
   <div id="stBtns"><button id="stA" title="次の音声を再生">♪</button><button id="stS" title="音声を停止">■</button><button id="stB" title="暗転">暗転</button><button id="stX" title="ステージ表示を終わる">✕</button></div></div>`;
 const $=id=>document.getElementById(id);
 let live=false,projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWin=null,lastAck=0,stageOn=false,stFS=false;
@@ -532,7 +544,7 @@ function pulse(el,cls='chg'){el.classList.remove(cls);void el.offsetWidth;el.cla
 function setTxt(id,t){const el=$(id);if(el.textContent!==t){el.textContent=t;pulse(el)}}
 async function renderCards(){
   const my=++cardTok,sc=cues();
-  const targets=[['prevTh',sc[idx-1],'（なし）'],['curTh',blackOn?null:sc[idx],blackOn?'暗転中':'—'],['nextTh',sc[idx+1],'（なし）']];
+  const targets=[['prevTh',sc[idx-1],'（なし）'],['curTh',blackOn?null:sc[idx],blackOn?'暗転中':'—'],['nextTh',sc[idx+1],'（なし）'],['pvNext',sc[idx+1],'']];
   const els=await Promise.all(targets.map(t=>thumbEl(t[1])));
   if(my!==cardTok)return;
   targets.forEach((t,i)=>{
@@ -640,14 +652,16 @@ async function addFiles(files){
 }
 
 /* ---- 再生制御 ---- */
-function send(m){bc.postMessage(m);if(stageOn&&(m.type==='show'||m.type==='black'))stageRender(m)}
+function send(m){
+  bc.postMessage(m);
+  if(m.type==='show'||m.type==='black'){
+    if(stageOn)stageRender(m);
+    if(!m.resync)pvR.render(m); // プレビュー: 出力画面と同じ内容を、出力画面が無くても映す
+  }
+}
 // 暗転: 画面を黒くし、音声も止める
 function sendBlack(){blackOn=true;send({type:'black'});stopAudio();showPreview()}
-function showPreview(){
-  const p=$('preview'),sc=cues();
-  if(blackOn||idx<0||!sc[idx]){p.textContent=blackOn?'暗転中':'プレビューなし';return}
-  p.textContent=`表示中: ${sc[idx].name}（${KINDLABEL[sc[idx].kind]}）`;
-}
+function showPreview(){} // （旧テキスト表示。プレビューは send() 経由で映像を映す）
 function goTo(i){
   const sc=cues();
   if(i<0||i>=sc.length)return;
@@ -701,39 +715,45 @@ function stopAudio(){
 
 /* ---- ステージ表示（同一タブ全画面。スマホ用） ---- */
 const stLayer=$('stLayer'),stBtns=$('stBtns');
-let stTok=0,stTimer=null;
+let stTimer=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function stClear(){
-  stLayer.querySelectorAll('video').forEach(v=>v.pause());
-  stLayer.innerHTML='';
-}
-async function stageRender(m){
-  const my=++stTok,ms=(m.fade||0)*1000;
-  if(m.type==='black'){stLayer.style.transition='none';stLayer.style.opacity=0;stClear();return}
-  const cue=cues().find(c=>c.fileId===m.fileId),url=thumbCache.get(m.fileId);
-  let el=null;
-  if(cue&&url){
-    // タップ操作の中で同期的に要素を作る（モバイルで動画再生が許可されるように）
-    el=document.createElement(cue.kind==='video'?'video':'img');
-    el.src=url;el.draggable=false;
-    if(cue.kind==='video'){
-      el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.preload='auto';
-      el.play().then(()=>{if(!el._go){el.pause();el.currentTime=0}}).catch(()=>{});
-    }else el.alt='';
-    el.onerror=()=>el.remove();
+// 画面の描画（出力画面と同じ: 黒背景いっぱいにメディア。切り替えは「黒を挟むフェード」）。ステージ表示とプレビューで共用。
+function makeRenderer(layer,opts){
+  let tok=0;
+  const clear=()=>{layer.querySelectorAll('video').forEach(v=>v.pause());layer.innerHTML=''};
+  async function render(m){
+    const my=++tok,ms=(m.fade||0)*1000;
+    if(m.type==='black'){layer.style.transition='none';layer.style.opacity=0;clear();return}
+    const cue=cues().find(c=>c.fileId===m.fileId),url=thumbCache.get(m.fileId);
+    let el=null;
+    if(cue&&url){
+      // タップ操作の中で同期的に要素を作る（モバイルで動画再生が許可されるように）
+      el=document.createElement(cue.kind==='video'?'video':'img');
+      el.src=url;el.draggable=false;
+      if(cue.kind==='video'){
+        el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.preload='auto';
+        if(opts.muted)el.muted=true; // プレビューは無音（音は出力画面・ステージ表示だけが出す）
+        el.play().then(()=>{if(!el._go){el.pause();el.currentTime=0}}).catch(()=>{});
+      }else el.alt='';
+      el.onerror=()=>el.remove();
+    }
+    layer.style.transition=ms?`opacity ${ms/2}ms linear`:'none';
+    layer.style.opacity=0;
+    if(ms)await sleep(ms/2);
+    if(my!==tok)return;
+    clear();
+    if(el){
+      layer.appendChild(el);
+      if(el.tagName==='VIDEO'){el._go=true;el.currentTime=0;el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})})}
+    }
+    layer.style.transition=ms?`opacity ${ms/2}ms linear`:'none';
+    layer.style.opacity=1;
   }
-  stLayer.style.transition=ms?`opacity ${ms/2}ms linear`:'none';
-  stLayer.style.opacity=0;
-  if(ms)await sleep(ms/2);
-  if(my!==stTok)return;
-  stClear();
-  if(el){
-    stLayer.appendChild(el);
-    if(el.tagName==='VIDEO'){el._go=true;el.currentTime=0;el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})})}
-  }
-  stLayer.style.transition=ms?`opacity ${ms/2}ms linear`:'none';
-  stLayer.style.opacity=1;
+  return {render,stop(){tok++;clear()}};
 }
+const stageR=makeRenderer(stLayer,{muted:false});
+const stageRender=m=>stageR.render(m);
+const pvR=makeRenderer($('pvLayer'),{muted:true});
 function stShowBtns(){
   stBtns.classList.add('show');
   clearTimeout(stTimer);stTimer=setTimeout(()=>stBtns.classList.remove('show'),3000);
@@ -750,9 +770,9 @@ function enterStage(){
 }
 function exitStage(){
   if(!stageOn)return;
-  stageOn=false;stFS=false;stTok++;
+  stageOn=false;stFS=false;
   document.body.classList.remove('stage');
-  stClear();clearTimeout(stTimer);stBtns.classList.remove('show');
+  stageR.stop();clearTimeout(stTimer);stBtns.classList.remove('show');
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
 }
 document.addEventListener('fullscreenchange',()=>{if(stageOn&&stFS&&!document.fullscreenElement)exitStage()});
@@ -914,7 +934,7 @@ bc.onmessage=e=>{
     lastAck=Date.now();
     // 画面の現在状態を再送（音声は再送しない）
     const sc=cues();
-    if(blackOn)send({type:'black'});else if(idx>=0&&sc[idx])send({type:'show',fileId:sc[idx].fileId,fade:0});
+    if(blackOn)send({type:'black',resync:true});else if(idx>=0&&sc[idx])send({type:'show',fileId:sc[idx].fileId,fade:0,resync:true});
   }
 };
 
