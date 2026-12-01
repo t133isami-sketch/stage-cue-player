@@ -332,7 +332,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await page.click('#list-s .item:nth-child(1) .danger');
       await page.waitForFunction(()=>document.querySelectorAll('#list-s .item').length===1);
       await page.waitForTimeout(500);
-      check('25: 表示中の画面キューを削除すると、画面だけ黒くなる（出力画面の映像が消える）',(await curName(page))==='（暗転）'&&await popup.waitForFunction(()=>!document.querySelector('#layer img'),null,{timeout:4000}).then(()=>true).catch(()=>false));
+      check('25: 表示中の画面キューを削除すると、画面だけ黒くなる（出力画面の映像が消える）',(await curName(page))==='—'&&await popup.waitForFunction(()=>!document.querySelector('#layer img'),null,{timeout:4000}).then(()=>true).catch(()=>false));
       check('25: 再生中の音声は止まらない（再生中表示のまま・一時停止ボタンが有効）',(await H.text(page,'#aCurLbl')).includes('再生中')&&await page.evaluate(()=>!document.getElementById('aPause').disabled));
       await page.keyboard.press('s');
       await H.goHome(page);
@@ -340,7 +340,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await H.newProject(page,st,'空の班');await H.openProject(page,st,'空の班');
       const lab0=await H.text(page,'#black');
       await page.click('#black');
-      check('19: 表示するキューが無いとき、暗転トグルを押しても状態表示が食い違わない（開始前の表示のまま）',(await H.text(page,'#black'))===lab0&&(await curName(page))==='（暗転）'&&await page.evaluate(()=>!document.getElementById('black').classList.contains('on')&&document.getElementById('black').classList.contains('idle')),`${lab0} → ${await H.text(page,'#black')} / ${await curName(page)}`);
+      check('19: 表示するキューが無いとき、暗転トグルを押しても状態表示が食い違わない（開始前の表示のまま）',(await H.text(page,'#black'))===lab0&&(await curName(page))==='—'&&await page.evaluate(()=>!document.getElementById('black').classList.contains('on')&&document.getElementById('black').classList.contains('idle')),`${lab0} → ${await H.text(page,'#black')} / ${await curName(page)}`);
       await H.goHome(page);await H.openProject(page,st,'操作班');
       // 21: 空の名前
       const nm21=await page.evaluate(()=>document.querySelector('#list-s .item input').value);
