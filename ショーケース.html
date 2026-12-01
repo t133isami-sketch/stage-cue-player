@@ -23,7 +23,9 @@ button.danger{border-color:#a33;color:#f88}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #333}
 header h1{font-size:16px;margin:0 12px 0 0}
 header .sp{flex:1}
-main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.1fr);gap:14px;padding:14px;height:calc(100% - 55px)}
+#app{display:flex;flex-direction:column;height:100%}
+header,#liveBar{flex:none}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.1fr);gap:14px;padding:14px;flex:1 1 auto;min-height:0}
 .left{display:flex;flex-direction:column;gap:14px;min-height:0}
 .left section{flex:1;min-height:0}
 .right{overflow:auto;min-height:0}
@@ -48,10 +50,11 @@ section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
 .meta input{width:100%}
 .badge{display:inline-block;font-size:11px;border:1px solid #555;border-radius:3px;padding:0 5px;color:#aaa;margin-top:3px}
 .ops{display:flex;gap:4px}
-.ops button{padding:4px 8px}
+.ops button{padding:4px 8px;min-width:44px;min-height:44px}
+.meta input{min-height:44px}
 .drop{border:2px dashed #444;border-radius:6px;padding:8px;text-align:center;color:#888;margin-bottom:8px;font-size:13px}
 .drop.over{border-color:#4a9;color:#4a9}
-.drop button{margin-left:8px;padding:3px 10px}
+.drop button{margin-left:8px;padding:3px 10px;min-height:44px}
 .item.playing{border-color:#48c;background:#0d1522}
 .box.aud{border-color:#48c}
 .now{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
@@ -94,7 +97,6 @@ kbd{font:inherit;font-size:11px;border:1px solid #555;border-bottom-width:2px;bo
 #liveBar button{background:#fff;color:#b00;border-color:#fff;margin-right:2px;font-weight:700;padding:8px 20px}
 body.live #liveBar,body.live-out #liveBar{display:flex}
 body.live #liveBar{animation:barIn .25s ease both}
-body.live-out main{height:calc(100% - 55px - 52px)}
 header,.left,#screenCtl{transition:opacity .25s ease}
 body.live-out #liveBar{animation:barOut .2s ease both;pointer-events:none}
 @keyframes barIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
@@ -102,11 +104,10 @@ body.live-out #liveBar{animation:barOut .2s ease both;pointer-events:none}
 #liveFrame{display:block;opacity:0;transition:opacity .25s ease;position:fixed;inset:0;border:4px solid #e00;pointer-events:none;z-index:2147483647}
 body.live #liveFrame{opacity:1}
 #liveBar>span:first-child{color:#f44}
-body.live main{height:calc(100% - 55px - 52px)}
 body.live [inert]{opacity:.45}
 #startBtn{background:#b00;border-color:#e44;font-weight:700}
 #startBtn:hover{background:#d11}
-@media(max-width:900px){main{grid-template-columns:1fr;height:auto}.left section{flex:none;min-height:0}.list{overflow:visible}.right{overflow:visible;order:-1}body.live main{height:auto}}
+@media(max-width:900px){#app{display:block;height:auto}main{grid-template-columns:1fr;height:auto}.left section{flex:none;min-height:0}.list{overflow:visible}.right{overflow:visible;order:-1}}
 button,select,input,.card{touch-action:manipulation}
 /* ステージ表示（同一タブの全画面） */
 #stage{display:block;opacity:0;visibility:hidden;pointer-events:none;transform:scale(1.03);transition:opacity .25s ease,transform .25s ease,visibility 0s linear .25s;position:fixed;inset:0;background:#000;z-index:2147483647;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:none}
@@ -128,7 +129,7 @@ body.stage.stcur #stage{cursor:default}
   header .sp{display:none}
   header label{display:flex;align-items:center;gap:6px}
   button,select{min-height:44px;padding:8px 14px}
-  input{min-height:42px;font-size:16px}
+  input{min-height:44px;font-size:16px}
   main{padding:10px;gap:10px}
   section{padding:10px}
   .item{grid-template-columns:26px 64px 1fr;gap:8px}
@@ -147,9 +148,7 @@ body.stage.stcur #stage{cursor:default}
   .mainBtn .bl{font-size:17px}
   .mainBtn .bk{font-size:15px}
   #keys .big span{font-size:18px}
-  .drop button{min-height:40px}
   #liveBar{flex-wrap:wrap;padding:8px 12px;gap:8px}
-  body.live main{height:auto}
 }
 @media(hover:none){
   #keys{display:none}
@@ -202,6 +201,8 @@ button:disabled{box-shadow:none;border-color:#555}
 #home{display:none;min-height:100%;padding:28px 20px 48px}
 body.home #home{display:block;animation:swap .3s ease-out}
 body.home header,body.home main,body.home #liveBar,body.home #liveFrame{display:none}
+body.home #app{height:auto;min-height:100%}
+#home{flex:1 0 auto}
 .hwrap{max-width:1000px;margin:0 auto}
 #home h1{font-size:28px;margin:0 0 6px}
 #home .sub{color:#999;margin:0 0 22px}
@@ -259,6 +260,28 @@ button.pressed:not(:disabled){transform:scale(.94);filter:brightness(1.4);box-sh
 #mdl .spin{width:26px;height:26px;border:3px solid #444;border-top-color:#8cf;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto}
 @keyframes spin{to{transform:rotate(360deg)}}
 .pcard .pn .lk{font-size:20px}
+/* 通知（トースト）・進捗・警告・取り込み */
+#toasts{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483646;display:flex;flex-direction:column;gap:8px;width:min(560px,calc(100% - 24px));pointer-events:none}
+.toast{pointer-events:auto;background:#2a0d0d;border:1px solid #c33;color:#ffd0d0;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;display:flex;gap:10px;align-items:flex-start;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.toast.ok{background:#0d2a1c;border-color:#3a8;color:#c8f5de}
+.toast span{flex:1;white-space:pre-wrap;word-break:break-all}
+.toast button{min-height:36px;min-width:44px;padding:2px 10px;box-shadow:none}
+#outWarn{color:#fb4;font-size:13px;line-height:1.5;margin-bottom:8px;white-space:pre-wrap}
+#outWarn:empty{display:none}
+#mdl progress{width:100%;height:14px;accent-color:#4a9}
+#mdl .bmsg{word-break:break-all}
+#mdl .keep{min-height:44px}
+.pcard.bad{border-color:#a33;background:#1a0c0c}
+.pcard.bad .open{background:#2a1212;border-color:#a55;cursor:default}
+.pcard.bad .pm,.pcard.lockd .pm{color:#fbb}
+.pcard.lockd{border-color:#c93}
+.pcard.lockd .open{background:#2e2410;border-color:#c93}
+.hbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+.hbar .imp{min-height:48px;padding:8px 18px}
+.hbar .hint{color:#999;font-size:13px}
+#homeErr{border:1px solid #c33;background:#2a0d0d;color:#ffd0d0;border-radius:8px;padding:12px;margin:0 0 16px;line-height:1.6}
+#homeErr[hidden]{display:none}
+body.home.dropping #home{outline:3px dashed #4a9;outline-offset:-10px}
 @media(prefers-reduced-motion:reduce){
   *:not(.fadeLayer),*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   button:active:not(:disabled),button.pressed:not(:disabled){transform:none!important}
@@ -268,25 +291,34 @@ button.pressed:not(:disabled){transform:scale(.94);filter:brightness(1.4);box-sh
 </head>
 <body class="home">
 <div id="app"></div>
-<script src="scp-crypto.js"></script>
+<script src="scp-package.js"></script>
+<script src="scp-legacy.js"></script>
 <script>
 'use strict';
 const params=new URLSearchParams(location.search);
 const IS_OUTPUT=params.get('output')==='1';
-const bc=new BroadcastChannel('stage-cue-player');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 操作タブごとに固有の通信路（複数タブで開いても互いに干渉しない）。出力画面は ?ch= で指定された通信路につなぐ。
+const TAB=(()=>{try{let t=sessionStorage.getItem('scp_tab');if(!t){t=uid();sessionStorage.setItem('scp_tab',t)}return t}catch(e){return uid()}})();
+const CH=IS_OUTPUT?(params.get('ch')||'stage-cue-player'):'scp-'+TAB;
+const bc=new BroadcastChannel(CH);
 
 /* ---------- IndexedDB ---------- */
 let db;
 function openDB(){
   return new Promise((res,rej)=>{
-    const r=indexedDB.open('stage-cue-player',1);
+    if(!window.indexedDB){rej(new Error('このブラウザではデータの保存（IndexedDB）が使えません'));return}
+    let r;try{r=indexedDB.open('stage-cue-player',1)}catch(e){rej(e);return}
     r.onupgradeneeded=()=>{
       const d=r.result;
       d.createObjectStore('projects',{keyPath:'id'});
       d.createObjectStore('files',{keyPath:'id'});
     };
     r.onsuccess=()=>res(r.result);
-    r.onerror=()=>rej(r.error);
+    r.onerror=()=>rej(r.error||new Error('データベースを開けませんでした'));
+    r.onblocked=()=>rej(new Error('データベースが他のタブで使用中のため開けません'));
   });
 }
 function tx(store,mode,fn){
@@ -295,42 +327,62 @@ function tx(store,mode,fn){
     const s=t.objectStore(store);
     const out=fn(s);
     t.oncomplete=()=>res(out&&out.result!==undefined?out.result:undefined);
-    t.onerror=()=>rej(t.error);
+    t.onerror=e=>rej((e&&e.target&&e.target.error)||t.error);
     t.onabort=()=>rej(t.error||new Error('保存に失敗しました'));
   });
 }
 const dbGetAll=s=>new Promise((res,rej)=>{const r=db.transaction(s).objectStore(s).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const dbGet=(s,k)=>new Promise((res,rej)=>{const r=db.transaction(s).objectStore(s).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-// パスワード付きプロジェクトのレコードには、構造上、キュー等の平文を書き込めない（id・名前・暗号文のみ）
+// プロジェクトは常に {id,name,cues,audioCues} だけを書く（読み込み専用の状態フラグ等を混ぜない）
 const dbPut=(s,v)=>{
-  if(s==='projects'&&v&&v.enc)v={id:v.id,name:v.name,enc:v.enc};
+  if(s==='projects'){
+    if(!v||v.locked||v.broken)return Promise.reject(new Error('このプロジェクトは保存できません'));
+    v={id:v.id,name:v.name,cues:v.cues,audioCues:v.audioCues};
+  }
   return tx(s,'readwrite',o=>o.put(v));
 };
 const dbDel=(s,k)=>tx(s,'readwrite',o=>o.delete(k));
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function errMsg(e){
+  const n=e&&e.name;
+  if(n==='QuotaExceededError'||/quota/i.test((e&&e.message)||''))return '端末の保存容量が足りません（不要なプロジェクトやファイルを削除してください）';
+  return (e&&e.message)||String(e);
+}
 
 /* ---------- 出力画面 ---------- */
 if(IS_OUTPUT){
   document.title='ショーケース（出力）';
   document.getElementById('app').innerHTML='<style>html,body{background:#000;cursor:none;overflow:hidden;user-select:none;-webkit-user-select:none}body.showcur,body.showcur #out{cursor:default}#out{position:fixed;inset:0;background:#000}#layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:1}#layer>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;outline:none}</style><div id="out"><div id="layer"></div></div>';
   const layer=document.getElementById('layer');
-  let token=0,curURL=null;
-  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  let token=0,curURL=null,shownKey='b',pendingVideo=null;
+  // DBの準備が終わってから接続を知らせる（準備前に届いた再同期要求が消えて黒のままになるのを防ぐ）
+  const dbReady=openDB().then(d=>{db=d;return d}).catch(e=>{console.warn('出力画面: DBを開けません',e);return null});
+  dbReady.then(()=>bc.postMessage({type:'pong'}));
+  // ファイル取得: DB準備待ち＋失敗時は数回リトライ
+  async function getFile(id){
+    for(let i=0;i<4;i++){
+      await dbReady;
+      if(db){try{const r=await dbGet('files',id);if(r&&r.blob)return r}catch(e){}}
+      await sleep(250*(i+1));
+    }
+    return null;
+  }
   async function fade(to,ms){
     layer.style.transition=ms?`opacity ${ms}ms linear`:'none';
     layer.style.opacity=to;
     if(ms)await sleep(ms);
   }
   function clearMedia(){
-    layer.innerHTML='';
+    layer.querySelectorAll('video').forEach(v=>v.pause());
+    layer.innerHTML='';pendingVideo=null;
     if(curURL){URL.revokeObjectURL(curURL);curURL=null}
   }
   async function show(msg){
     const my=++token;
-    const ms=msg.fade*1000;
+    const ms=(msg.fade||0)*1000;
     if(msg.type==='black'){
-      await fade(0,0);clearMedia();return;
+      shownKey='b';await fade(0,0);clearMedia();return;
     }
+    shownKey=msg.special?'s:'+msg.special:'f:'+msg.fileId;
     await fade(0,ms/2);
     if(my!==token)return;
     clearMedia();
@@ -340,17 +392,20 @@ if(IS_OUTPUT){
       }
       await fade(1,ms/2);return;
     }
-    // パスワード付きプロジェクトのファイルは暗号化されているため、操作画面が復号済みのBlobをメモリ経由で渡す（DBには平文を置かない）
-    let rec;
-    if(msg.blob)rec={kind:msg.kind,blob:msg.blob};
-    else{rec=await dbGet('files',msg.fileId);if(rec&&rec.enc)rec=null}
-    if(!rec||my!==token)return;
+    const rec=await getFile(msg.fileId);
+    if(my!==token)return;
+    if(!rec){shownKey='err';bc.postMessage({type:'fileMissing',fileId:msg.fileId});return} // 取得できない: 操作画面へ通知（ハートビートで再送される）
     curURL=URL.createObjectURL(rec.blob);
     let el;
     if(rec.kind==='video'){
-      el=document.createElement('video');el.src=curURL;el.autoplay=true;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
+      el=document.createElement('video');el.src=curURL;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
       el.onerror=()=>el.remove();
-      layer.appendChild(el);el.play().catch(()=>{});
+      layer.appendChild(el);
+      el.play().catch(()=>{
+        // 自動再生がブロックされた: 映像だけ先に動かし（無音）、操作画面へ警告。出力画面のクリックで音も含めて再開する
+        pendingVideo=el;el.muted=true;el.play().catch(()=>{});
+        bc.postMessage({type:'videoBlocked'});
+      });
     }else if(rec.kind==='image'){
       el=document.createElement('img');el.alt='';el.onerror=()=>el.remove();el.src=curURL;layer.appendChild(el);
     }
@@ -363,30 +418,39 @@ if(IS_OUTPUT){
     if(aEl){aEl.onended=null;aEl.pause();aEl.removeAttribute('src');aEl.load();aEl=null}
     if(aURL){URL.revokeObjectURL(aURL);aURL=null}
   }
-  async function playAudio(fileId,blob){
+  async function playAudio(fileId){
     stopAudio();
     const my=aTok;
-    let rec;
-    if(blob)rec={blob};
-    else{rec=await dbGet('files',fileId);if(rec&&rec.enc)rec=null}
-    if(!rec||my!==aTok)return;
+    const rec=await getFile(fileId);
+    if(my!==aTok)return;
+    if(!rec){bc.postMessage({type:'fileMissing',fileId,audio:true});return}
     aURL=URL.createObjectURL(rec.blob);
     const a=new Audio(aURL);aEl=a;
     a.onended=()=>bc.postMessage({type:'audioEnded'});
     a.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(()=>{aPending=true;bc.postMessage({type:'audioBlocked'})});
   }
+  // ブロックされた動画・音声の再生を再開する。何かを再開しようとしたら true（そのクリック・操作は「再開専用」）
   function resumeBlocked(){
-    if(aPending&&aEl){aPending=false;aEl.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(()=>{aPending=true})}
+    let did=false;
+    if(pendingVideo){
+      const v=pendingVideo;did=true;
+      v.muted=false;
+      v.play().then(()=>{if(pendingVideo===v)pendingVideo=null;bc.postMessage({type:'videoStarted'})}).catch(()=>{v.muted=true;v.play().catch(()=>{})});
+    }
+    if(aPending&&aEl){
+      did=true;aPending=false;
+      aEl.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(()=>{aPending=true});
+    }
+    return did;
   }
   bc.onmessage=e=>{
     const m=e.data;
     if(m.type==='show'||m.type==='black')show(m);
-    else if(m.type==='audio')playAudio(m.fileId,m.blob);
+    else if(m.type==='audio')playAudio(m.fileId);
     else if(m.type==='audioStop')stopAudio();
-    else if(m.type==='ping')bc.postMessage({type:'pong'});
-    else if(m.type==='hb')bc.postMessage({type:'hbAck'});
+    else if(m.type==='ping')dbReady.then(()=>bc.postMessage({type:'pong'}));
+    else if(m.type==='hb')bc.postMessage({type:'hbAck',shown:shownKey});
   };
-  bc.postMessage({type:'pong'});
   document.addEventListener('keydown',e=>{
     resumeBlocked();
     if(e.key==='ArrowRight'){e.preventDefault();bc.postMessage({type:'next'})}
@@ -397,21 +461,25 @@ if(IS_OUTPUT){
     else if(e.key==='f'||e.key==='F'){toggleFS()}
   });
   function toggleFS(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
-  // スライドショー: 左クリック=次へ、右クリック=前へ（メニューなし）。
-  document.addEventListener('contextmenu',e=>{e.preventDefault();resumeBlocked();bc.postMessage({type:'prev'})}); // 右クリック=前へ（メニューは出さない）
+  // スライドショー: 左クリック=次へ、右クリック=前へ（メニューなし）。ただしブロックされた再生の復旧に使ったクリックは「再開専用」で、次へは進めない。
+  document.addEventListener('contextmenu',e=>{e.preventDefault();if(resumeBlocked())return;bc.postMessage({type:'prev'})});
   document.addEventListener('dragstart',e=>e.preventDefault());
-  document.addEventListener('click',()=>{resumeBlocked();bc.postMessage({type:'next'})});
+  document.addEventListener('click',()=>{if(resumeBlocked())return;bc.postMessage({type:'next'})});
+  addEventListener('pagehide',()=>{try{bc.postMessage({type:'bye'})}catch(e){}});
   // カーソルは数秒無操作で自動的に隠す
   let curT=null;
   document.addEventListener('mousemove',()=>{
     document.body.classList.add('showcur');
     clearTimeout(curT);curT=setTimeout(()=>document.body.classList.remove('showcur'),2000);
   });
-  openDB().then(d=>db=d);
 }else{
 /* ---------- 操作画面 ---------- */
 document.getElementById('app').innerHTML=`
-<div id="home"><div class="hwrap"><h1>ショーケース</h1><p class="sub">班（プロジェクト）を選んでください</p><div id="homeEmpty" hidden>プロジェクトがありません。「＋ 新しい班」から作成してください。</div><div id="pgrid"></div></div></div>
+<div id="home"><div class="hwrap"><h1>ショーケース</h1><p class="sub">班（プロジェクト）を選んでください</p>
+<div id="homeErr" role="alert" hidden></div>
+<div class="hbar"><button id="impBtn" class="imp">📥 提出ファイルを取り込む</button><span class="hint">または、提出ファイル（.zip）をこの画面へドラッグ&ドロップ</span></div>
+<div id="homeEmpty" hidden>プロジェクトがありません。「＋ 新しい班」から作成するか、提出ファイルを取り込んでください。</div><div id="pgrid"></div></div></div>
+<input type="file" id="pkgIn" accept=".zip,application/zip,application/x-zip-compressed" multiple hidden>
 <header>
   <button id="homeBtn">◀ ホームに戻る</button>
   <h1>ショーケース</h1>
@@ -419,7 +487,7 @@ document.getElementById('app').innerHTML=`
   <button id="projNew">新規</button>
   <button id="projRen">名前変更</button>
   <button id="projDel" class="danger">削除</button>
-  <button id="pwBtn" title="このプロジェクトのパスワードを設定・変更・解除">🔒 パスワード</button>
+  <button id="exportBtn" title="このプロジェクトを提出用ファイル（zip）に書き出す">📤 書き出し</button>
   <span class="sp"></span>
   <label>フェード <select id="fadeSel">
     <option value="0">なし</option><option value="0.2">0.2秒</option>
@@ -448,13 +516,14 @@ document.getElementById('app').innerHTML=`
   </div>
   <section class="right">
     <h2>本番操作</h2>
+    <div id="outWarn" role="alert"></div>
     <div class="mainops">
       <button id="go" class="mainBtn"><span class="bl">次へ</span><span class="bk">→</span></button>
       <button id="goA" class="mainBtn"><span class="bl">音声を再生</span><span class="bk">Enter</span></button>
       <button id="prev" class="mainBtn"><span class="bl">前へ</span><span class="bk">←</span></button>
     </div>
     <div id="keys">
-      <div class="small"><b>ショートカット</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声停止</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
+      <div class="small"><b>ショートカット（本番モード・ステージ表示中のみ）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声停止</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
     </div>
     <div id="pvWrap">
       <div class="pvcol main"><div class="pvlbl">プレビュー（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div></div></div>
@@ -485,53 +554,36 @@ document.getElementById('app').innerHTML=`
   </section>
 </main>
 <div id="stage"><div id="stLayer" class="fadeLayer"></div><div id="stReveal"></div>
-  <div id="stBtns"><button id="stA" title="次の音声を再生">♪</button><button id="stS" title="音声を停止">■</button><button id="stB" title="暗転">暗転</button><button id="stX" title="ステージ表示を終わる">✕</button></div></div>`;
+  <div id="stBtns"><button id="stA" title="次の音声を再生">♪</button><button id="stS" title="音声を停止">■</button><button id="stB" title="暗転">暗転</button><button id="stX" title="ステージ表示を終わる">✕</button></div></div>
+<div id="toasts" aria-live="assertive"></div>`;
 const $=id=>document.getElementById(id);
-let live=false,projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWin=null,lastAck=0,stageOn=false,stFS=false;
+let live=false,projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWin=null,lastAck=0,stageOn=false,stFS=false,lastSendAt=0,dbFail=null,busyOp=false,graceUntil=0;
 const thumbCache=new Map(); // fileId -> objectURL（サムネイル・ステージ表示・ローカル音声で共用）
-const outConnected=()=>Date.now()-lastAck<6000;
 const state={fade:0.5};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
-/* ---------- パスワード（プロジェクト暗号化）: メモリ内の状態 ---------- */
-// 鍵・復号済みデータはメモリ内だけ。ホームに戻る／他のプロジェクトへ切り替える／ページを閉じると破棄される。
-const pwKeys=new Map();    // projectId -> CryptoKey（非エクスポート）
-const plainBlobs=new Map(); // fileId -> {id,kind,name,blob}（復号済み。パスワード付きプロジェクトのみ）
-const isEnc=p=>!!(p&&p.enc);
-let saveChain=Promise.resolve();
-const flushSaves=()=>saveChain.catch(()=>{});
+/* ---------- 通知（トースト）・警告 ---------- */
+function toast(msg,ok){
+  const t=document.createElement('div');t.className='toast'+(ok?' ok':'');t.setAttribute('role','alert');
+  t.innerHTML='<span></span><button type="button">閉じる</button>';
+  t.firstChild.textContent=msg;t.lastChild.onclick=()=>t.remove();
+  $('toasts').appendChild(t);setTimeout(()=>t.remove(),ok?6000:20000);
+  return t;
+}
+const warns=new Map(); // 操作画面の警告表示（原因ごとに1つ）
+function warn(key,msg){
+  if(msg)warns.set(key,msg);else warns.delete(key);
+  const el=$('outWarn');if(el)el.textContent=[...warns.values()].join('\n');
+}
 
 const KINDLABEL={video:'動画',image:'画像',audio:'音声',black:'黒画面',white:'白画面',none:'無表示'};
 const SPNAME={black:'黒画面',white:'白画面',none:'無表示'};
 const isSpecial=c=>!c.fileId&&!!SPNAME[c.kind];
 const swatchHtml=k=>`<div class="sw ${k}">${k==='none'?'無表示':''}</div>`;
 function fillEl(kind){const d=document.createElement('div');d.style.background=kind==='white'?'#fff':'#000';return d}
-const showMsg=(cue,fade,extra)=>{
-  const m=Object.assign({type:'show',fade},cue.fileId?{fileId:cue.fileId}:{special:cue.kind},extra||{});
-  const pb=cue.fileId&&plainBlobs.get(cue.fileId);
-  if(pb){m.blob=pb.blob;m.kind=pb.kind} // 暗号化プロジェクト: 復号済みBlobを出力画面へメモリ経由で渡す
-  return m;
-};
-const delFile=c=>{if(c.fileId)plainBlobs.delete(c.fileId);return c.fileId?dbDel('files',c.fileId):Promise.resolve()};
-// ファイル読み込み: パスワードなしは従来どおりDBのレコード、暗号化は復号して返す（復号失敗・鍵なしは null）
-async function loadFile(id){
-  const hit=plainBlobs.get(id);if(hit)return hit;
-  const rec=await dbGet('files',id);
-  if(!rec||!rec.enc)return rec;
-  const key=pwKeys.get(rec.projectId);if(!key)return null;
-  try{
-    const f=await SCPCrypto.decryptFile(key,rec);
-    if(pwKeys.get(rec.projectId)!==key)return null; // 復号中にロックされた
-    plainBlobs.set(id,f);return f;
-  }catch(e){console.warn('ファイルを復号できません',id,e&&e.code);return null}
-}
-async function putFile(id,kind,f){
-  const p=proj();
-  if(isEnc(p)){
-    const key=pwKeys.get(p.id);if(!key)throw new Error('ロックされています');
-    await dbPut('files',await SCPCrypto.encryptFile(key,id,p.id,{kind,name:f.name,blob:f}));
-    plainBlobs.set(id,{id,kind,name:f.name,blob:f});
-  }else await dbPut('files',{id,projectId:pid,kind,blob:f,name:f.name});
-}
+const showMsg=(cue,fade,extra)=>Object.assign({type:'show',fade},cue.fileId?{fileId:cue.fileId}:{special:cue.kind},extra||{});
+async function loadFile(id){try{return (await dbGet('files',id))||null}catch(e){console.warn('ファイルを読めません',id,e);return null}}
 function kindOf(f){
   if(f.type.startsWith('video/'))return 'video';
   if(f.type.startsWith('image/'))return 'image';
@@ -543,53 +595,99 @@ function kindOf(f){
   return null;
 }
 
+/* ---------- プロジェクトの読み込み（レコード単位で検証・隔離） ---------- */
+// 戻り値: 通常 {id,name,cues,audioCues} / 旧パスワード保護で未変換 {id,name,locked:true} / 壊れている {id,name,broken:true,reason}
+function normalizeRecord(rec){
+  const id=rec&&typeof rec.id==='string'&&rec.id?rec.id:null;
+  const name=rec&&typeof rec.name==='string'&&rec.name.trim()?rec.name:'（名前不明）';
+  const bad=reason=>({id:id||('bad-'+uid()),name,broken:true,reason});
+  if(!rec||typeof rec!=='object'||!id)return bad('記録の形式が不正です');
+  if(rec.enc)return {id,name,locked:true};
+  let cues=rec.cues,audio=rec.audioCues,migrated=false;
+  if(!Array.isArray(cues))return bad('画面キューの一覧がありません');
+  if(!Array.isArray(audio)){audio=[];migrated=true}
+  if(cues.some(c=>c&&c.kind==='audio')){ // 旧形式（音声が cues に混在）を音声キューへ移行
+    audio=[...audio,...cues.filter(c=>c&&c.kind==='audio')];cues=cues.filter(c=>!(c&&c.kind==='audio'));migrated=true;
+  }
+  const err=SCPPkg.validateProjectData({cues,audioCues:audio});
+  if(err)return bad(err);
+  return {id,name,cues,audioCues:audio,migrated};
+}
+function normalizeAll(recs){
+  return recs.map(rec=>{try{return normalizeRecord(rec)}catch(e){return {id:(rec&&rec.id)||('bad-'+uid()),name:'（名前不明）',broken:true,reason:String(e&&e.message||e)}}});
+}
 async function loadProjects(){
-  projects=await dbGetAll('projects');
-  // 旧形式（音声が cues に混在）を音声キューへ移行
+  projects=normalizeAll(await dbGetAll('projects'));
   for(const p of projects){
-    if(isEnc(p))continue; // パスワード付きは新形式のみ（ロック中は中身に触れない）
-    let changed=false;
-    if(!p.audioCues){p.audioCues=[];changed=true}
-    const aud=p.cues.filter(c=>c.kind==='audio');
-    if(aud.length){p.cues=p.cues.filter(c=>c.kind!=='audio');p.audioCues.push(...aud);changed=true}
-    if(changed)await dbPut('projects',p);
+    if(p.migrated){delete p.migrated;try{await dbPut('projects',p)}catch(e){console.warn('移行の保存に失敗',e)}}
   }
   pid=null; // 起動時は必ずホーム画面から（前回のプロジェクトは開かない）
-  try{await sweepPlaintext()}catch(e){console.warn(e)}
+  try{await sweepOrphans()}catch(e){console.warn('孤児ファイルの掃除に失敗',e)}
 }
-// パスワード付きプロジェクトに属する平文ファイル（途中で中断した暗号化の残骸）を削除
-async function sweepPlaintext(){
-  const encIds=new Set(projects.filter(isEnc).map(p=>p.id));
-  if(!encIds.size)return;
+// どのプロジェクトからも参照されていないファイル実体を削除（起動時）。
+// 保護するもの: 通常プロジェクトのキューが参照するファイル／未変換・壊れたプロジェクトに属するファイル／直近10分以内に追加されたファイル（他のタブが作業中の可能性）
+async function sweepOrphans(){
+  const keep=new Set(),guard=new Set();
+  for(const p of projects){
+    if(p.locked||p.broken)guard.add(p.id);
+    else for(const c of [...p.cues,...p.audioCues])if(c.fileId)keep.add(c.fileId);
+  }
+  const now=Date.now();
   const dead=await new Promise((res,rej)=>{
     const out=[],r=db.transaction('files').objectStore('files').openCursor();
-    r.onsuccess=()=>{const c=r.result;if(!c){res(out);return}const v=c.value;if(!v.enc&&encIds.has(v.projectId))out.push(v.id);c.continue()};
+    r.onsuccess=()=>{
+      const c=r.result;if(!c){res(out);return}
+      const v=c.value;
+      if(!keep.has(v.id)&&!guard.has(v.projectId)&&!(v.added&&now-v.added<10*60*1000))out.push(v.id);
+      c.continue();
+    };
     r.onerror=()=>rej(r.error);
   });
-  for(const id of dead)await dbDel('files',id);
+  for(const id of dead){try{await dbDel('files',id)}catch(e){console.warn(e)}}
+  return dead.length;
 }
 const proj=()=>projects.find(p=>p.id===pid);
-function saveProj(){
-  const p=proj();
-  if(!isEnc(p))return dbPut('projects',p);
-  // 暗号化プロジェクト: 毎回ランダムIVで暗号化して保存。保存は直列化し、必ず最新状態が最後に書かれる
-  const key=pwKeys.get(p.id);
-  const run=async()=>{
-    if(!key||!p.cues)return; // ロック済みなら何も書かない
-    const enc=await SCPCrypto.sealProject(key,SCPCrypto.kdfOf(p.enc),p.id,{cues:p.cues,audioCues:p.audioCues});
-    p.enc=enc;
-    await dbPut('projects',p);
-  };
-  return saveChain=saveChain.catch(()=>{}).then(run);
-}
 const arr=k=>k==='a'?proj().audioCues:proj().cues;
 const getIdx=k=>k==='a'?aidx:idx;
 const setIdx=(k,v)=>{if(k==='a')aidx=v;else idx=v};
 const cues=()=>proj().cues;
 
-/* ---------- パスワード: ダイアログ ---------- */
+/* ---------- 保存（直列化・失敗は必ず通知） ---------- */
+let saveChain=Promise.resolve();
+const flushSaves=()=>saveChain.catch(()=>{});
+function notifyChanged(p){try{sync.postMessage({type:'changed',tab:TAB,pid:p||null})}catch(e){}}
+// 戻り値: 成功 true / 失敗 false（失敗時は通知し、画面を保存済みの状態に戻す）
+function saveProj(){
+  const p=proj();
+  if(!p)return Promise.resolve(true);
+  const snap={id:p.id,name:p.name,cues:JSON.parse(JSON.stringify(p.cues)),audioCues:JSON.parse(JSON.stringify(p.audioCues))};
+  const run=async()=>{
+    try{await dbPut('projects',snap);notifyChanged(p.id);return true}
+    catch(e){
+      console.error('保存に失敗',e);
+      toast('保存に失敗しました。変更は保存されていません。\n理由: '+errMsg(e));
+      await resyncCurrent();
+      return false;
+    }
+  };
+  return saveChain=saveChain.catch(()=>{}).then(run);
+}
+// 保存に失敗したとき、画面の状態をDBに保存されている内容へ戻す
+async function resyncCurrent(){
+  const p=proj();if(!p)return;
+  try{
+    const rec=await dbGet('projects',p.id);if(!rec)return;
+    const n=normalizeRecord(rec);if(n.broken||n.locked)return;
+    p.name=n.name;p.cues=n.cues;p.audioCues=n.audioCues;
+    if(idx>=p.cues.length){idx=-1;blackOn=true}
+    if(aidx>=p.audioCues.length)aidx=-1;
+    renderProjSel();await render();
+  }catch(e){console.warn(e)}
+}
+
+/* ---------- ダイアログ・処理中表示 ---------- */
 // fields: [{name,label,ac}]（パスワード入力欄）。run(values) は {ok:true,result}|{error:'...'} を返す（入力欄を閉じる前に検証できる）。
-// 戻り値: {values,result,choice}|null（キャンセル）
+// extra: [{label,value,keep?,fn?}]（keep なら閉じずに fn を実行）。戻り値: {values,result,choice}|null（キャンセル）
 function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャンセル',extra=[],run}){
   return new Promise(resolve=>{
     const ov=document.createElement('div');ov.id='mdl';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
@@ -597,14 +695,19 @@ function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャン�
       +fields.map(x=>`<label>${esc(x.label)}<input type="password" name="${x.name}" autocomplete="${x.ac||'off'}" spellcheck="false" autocapitalize="off" autocorrect="off"></label>`).join('')
       +(fields.length?'<label class="chk"><input type="checkbox" class="showpw"> パスワードを表示する</label>':'')
       +(ack?`<label class="chk"><input type="checkbox" name="ack"> <span>${esc(ack)}</span></label>`:'')
-      +`<div class="err" role="alert"></div><div class="mops">${extra.map((x,i)=>`<button type="button" class="ex" data-i="${i}">${esc(x.label)}</button>`).join('')}<button type="button" class="mc">${esc(cancelText)}</button>${okText?`<button type="submit" class="mok go">${esc(okText)}</button>`:''}</div></form>`;
+      +`<div class="err" role="alert"></div><div class="mops">${extra.map((x,i)=>`<button type="button" class="ex${x.keep?' keep':''}" data-i="${i}">${esc(x.label)}</button>`).join('')}<button type="button" class="mc">${esc(cancelText)}</button>${okText?`<button type="submit" class="mok go">${esc(okText)}</button>`:''}</div></form>`;
     const form=ov.firstChild,err=ov.querySelector('.err');
     const app=$('app'),prev=document.activeElement;
     let working=false;
     const close=v=>{ov.remove();app.inert=false;if(prev&&prev.focus&&document.contains(prev))try{prev.focus()}catch(e){}resolve(v)};
     ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!working){e.preventDefault();close(null)}}); // 背後のショートカットを無効化
     ov.querySelector('.mc').onclick=()=>{if(!working)close(null)};
-    ov.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{if(!working)close({choice:extra[+b.dataset.i].value})});
+    ov.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{
+      if(working)return;
+      const x=extra[+b.dataset.i];
+      if(x.keep){x.fn&&x.fn(b);return}
+      close({choice:x.value});
+    });
     const sp=ov.querySelector('.showpw');
     if(sp)sp.onchange=()=>form.querySelectorAll('input[name]').forEach(i=>{if(i.type==='password'||i.type==='text'){if(i.name!=='ack')i.type=sp.checked?'text':'password'}});
     form.onsubmit=async e=>{
@@ -625,274 +728,249 @@ function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャン�
     const first=form.querySelector('input[name]')||ov.querySelector('.mc');first.focus();
   });
 }
-// 処理中表示（操作をブロック）
-function showBusy(msg){
+const infoDialog=(title,text,extraHtml='')=>dialog({title,body:`<p style="white-space:pre-wrap">${esc(text)}</p>${extraHtml}`,okText:'',cancelText:'閉じる'});
+// 処理中表示（操作をブロック）。set(メッセージ, 進捗0〜1)
+function showBusy(msg,withProgress){
   const ov=document.createElement('div');ov.id='mdl';ov.setAttribute('role','alert');
-  ov.innerHTML='<div class="mbox"><div class="spin"></div><p class="bmsg" style="text-align:center"></p></div>';
-  const t=ov.querySelector('.bmsg');t.textContent=msg||'';
+  ov.innerHTML='<div class="mbox"><div class="spin"></div><p class="bmsg" style="text-align:center"></p>'+(withProgress?'<progress max="1" value="0"></progress>':'')+'</div>';
+  const t=ov.querySelector('.bmsg'),pg=ov.querySelector('progress');t.textContent=msg||'';
   $('app').inert=true;document.body.appendChild(ov);
-  return {set(m){t.textContent=m},done(){ov.remove();$('app').inert=false}};
+  return {set(m,f){t.textContent=m;if(pg&&typeof f==='number')pg.value=Math.max(0,Math.min(1,f))},done(){ov.remove();$('app').inert=false}};
 }
 
-/* ---------- パスワード: 開く（復号） ---------- */
-const pwFails=new Map(); // projectId -> 連続失敗回数（総当たりを遅くする。メモリ内のみ）
-async function openProject(id){
-  const p=projects.find(x=>x.id===id);if(!p)return false;
-  if(!isEnc(p)||pwKeys.has(id)){await switchProject(id);return true}
-  const r=await dialog({
-    title:'🔒 パスワードを入力',
-    body:`<p>「${esc(p.name)}」はパスワードで保護されています。</p>`,
-    fields:[{name:'pw',label:'パスワード',ac:'current-password'}],okText:'開く',
-    run:async v=>{
-      if(!v.pw)return {error:'パスワードを入力してください。'};
-      const n=pwFails.get(id)||0;
-      if(n>=3)await sleep(Math.min(30000,1000*2**(n-2))); // 3回間違えると待ち時間が増える
-      try{
-        const rec=await dbGet('projects',id); // 保存されている暗号データで検証
-        if(!rec||!rec.enc)return {error:'プロジェクトが見つかりません。'};
-        const o=await SCPCrypto.openProject(v.pw,id,rec.enc);
-        pwFails.delete(id);return {ok:true,result:{...o,enc:rec.enc}};
-      }catch(e){
-        if(e&&e.code==='WRONG_PASSWORD'){pwFails.set(id,n+1);return {error:'パスワードが違います。開けません。'+(n+1>=3?'（連続して間違えると待ち時間が長くなります）':'')}}
-        if(e&&e.code==='CORRUPT')return {error:'保存データが壊れているため開けません。'};
-        throw e;
-      }
-    }
-  });
-  if(!r)return false;
-  const o=r.result;
-  p.enc=o.enc;p.cues=o.data.cues;p.audioCues=o.data.audioCues;pwKeys.set(id,o.key);
-  const b=showBusy('復号して開いています…');
-  try{await switchProject(id)}finally{b.done()}
-  return true;
-}
-
-/* ---------- パスワード: 設定・変更・解除（検証してから切り替える安全な移行） ---------- */
-const PW_WARN=`<div class="warn"><b>⚠ パスワードを忘れると、このプロジェクトのデータ（キュー・画像・動画・音声）は誰にも復元できません。</b><br>管理者・開発者でも復元できません。パスワードはお忘れのないよう、安全な場所に控えてください。</div>`;
-async function readSource(fileId){return loadFile(fileId)}
-async function sameBytes(a,b){
-  if(a.size!==b.size)return false;
-  const C=SCPCrypto.CHUNK;
-  for(let o=0;o<a.size;o+=C){
-    const x=new Uint8Array(await a.slice(o,o+C).arrayBuffer()),y=new Uint8Array(await b.slice(o,o+C).arrayBuffer());
-    if(x.length!==y.length)return false;
-    for(let i=0;i<x.length;i++)if(x[i]!==y[i])return false;
-  }
-  return true;
-}
-// 新しいレコードを書き込む。必要なファイルが全部あることを確認してから、同一トランザクションでプロジェクトを差し替える
-function commitProject(rec,requiredIds){
+/* ---------- 旧バージョンのパスワード保護プロジェクトの移行（一度だけ） ---------- */
+// パスワード機能は廃止。以前の版で暗号化されたプロジェクトは、パスワードで復号して通常の形式へ変換する。
+// 変換は「新しいファイルを全部書く → 検証 → 1トランザクションでプロジェクトを差し替え → 古い暗号ファイルを削除」の順。
+// 失敗・スキップしたプロジェクトのデータは一切消さずにそのまま残す。
+function commitProject(rec,requiredIds){ // 必要なファイルが全部あることを確認してから、同一トランザクションでプロジェクトを差し替える
   return new Promise((res,rej)=>{
     const t=db.transaction(['files','projects'],'readwrite');
     let missing=false,left=requiredIds.length;
-    const fin=()=>{if(missing){try{t.abort()}catch(e){}return}t.objectStore('projects').put(rec)};
+    const fin=()=>{if(missing){try{t.abort()}catch(e){}return}t.objectStore('projects').put({id:rec.id,name:rec.name,cues:rec.cues,audioCues:rec.audioCues})};
     if(!left)fin();
     requiredIds.forEach(id=>{const g=t.objectStore('files').getKey(id);g.onsuccess=()=>{if(g.result===undefined)missing=true;if(--left===0)fin()}});
     t.oncomplete=()=>res();
     t.onabort=()=>rej(t.error||new Error('保存先のファイルが見つからないため中止しました'));
-    t.onerror=()=>rej(t.error);
+    t.onerror=e=>rej((e&&e.target&&e.target.error)||t.error);
   });
 }
-// toPassword: 文字列=そのパスワードで暗号化 / null=暗号化を解除して平文に戻す。失敗時は元の状態のまま。
-async function transformProject(p,toPassword){
-  const b=showBusy('準備しています…');
+async function fileIdsByProject(projectId){
+  return new Promise((res,rej)=>{
+    const out=[],r=db.transaction('files').objectStore('files').openCursor();
+    r.onsuccess=()=>{const c=r.result;if(!c){res(out);return}if(c.value.projectId===projectId)out.push(c.value.id);c.continue()};
+    r.onerror=()=>rej(r.error);
+  });
+}
+async function convertLegacy(p,key,data,onProgress){
   const created=[];
-  let oldRec=null,committed=false;
   try{
-    oldRec=await dbGet('projects',p.id); // 旧レコードの控え（バックアップ）。検証失敗時はこれに戻す
-    if(!oldRec)throw new Error('プロジェクトが見つかりません');
-    let toKey=null,kdf=null;
-    if(toPassword!==null){kdf=SCPCrypto.newKdf();toKey=await SCPCrypto.deriveKey(toPassword,kdf)}
-    const cues=p.cues.map(c=>({...c})),audioCues=p.audioCues.map(c=>({...c}));
-    const all=[...cues,...audioCues].filter(c=>c.fileId);
-    const map=new Map();let n=0;
+    const cs=data.cues.map(c=>({...c})),as=data.audioCues.map(c=>({...c}));
+    const all=[...cs,...as].filter(c=>c.fileId);
+    const map=new Map();let n=0,dropped=0;
     for(const c of all){
-      b.set(`${toKey?'暗号化':'復号'}しています… ${++n}/${all.length}`);
+      onProgress(`変換しています… ${++n}/${all.length}`,n/(all.length+1));
       if(map.has(c.fileId)){c.fileId=map.get(c.fileId);continue}
-      const src=await readSource(c.fileId);
-      if(!src)continue; // もともとファイルが無いキューはそのまま
-      const nid=uid();let rec;
-      if(toKey){
-        rec=await SCPCrypto.encryptFile(toKey,nid,p.id,{kind:src.kind,name:src.name,blob:src.blob});
-        await dbPut('files',rec);created.push(nid);
-        const back=await dbGet('files',nid); // DBから読み戻して、元データと1チャンクずつ照合
-        if(!back||!(await SCPCrypto.verifyFile(toKey,back,src.blob)))throw new Error(`「${src.name}」の暗号化結果の検証に失敗しました`);
-      }else{
-        rec={id:nid,projectId:p.id,kind:src.kind,blob:src.blob,name:src.name};
-        await dbPut('files',rec);created.push(nid);
-        const back=await dbGet('files',nid);
-        if(!back||back.kind!==src.kind||back.name!==src.name||!(await sameBytes(back.blob,src.blob)))throw new Error(`「${src.name}」の復号結果の検証に失敗しました`);
-      }
+      const rec=await dbGet('files',c.fileId);
+      if(!rec){c._drop=true;dropped++;continue} // ファイル自体が既に無いキューは参照を外す
+      if(!rec.enc){map.set(c.fileId,c.fileId);continue}
+      const f=await SCPLegacy.decryptFile(key,rec); // 壊れていれば例外 → 全体を中止（元データは無傷）
+      const nid=uid();
+      await dbPut('files',{id:nid,projectId:p.id,kind:f.kind,name:f.name,blob:f.blob,added:Date.now()});created.push(nid);
+      const back=await dbGet('files',nid);
+      if(!back||!back.blob||back.blob.size!==f.blob.size)throw new Error(`「${f.name}」の変換結果の検証に失敗しました`);
       map.set(c.fileId,nid);c.fileId=nid;
     }
-    b.set('キュー情報を保存しています…');
-    const data={cues,audioCues};
-    let newRec;
-    if(toKey){
-      const enc=await SCPCrypto.sealProject(toKey,kdf,p.id,data);
-      const chk=await SCPCrypto.openProjectWithKey(toKey,p.id,enc);
-      if(JSON.stringify(chk)!==JSON.stringify(data))throw new Error('キュー情報の暗号化結果の検証に失敗しました');
-      newRec={id:p.id,name:p.name,enc};
-    }else newRec={id:p.id,name:p.name,cues,audioCues};
-    await commitProject(newRec,created);committed=true;
-    // コミット後にもう一度、DBから読み戻して検証。おかしければ旧レコードへ戻す
-    const back=await dbGet('projects',p.id);
-    let ok=!!back;
-    if(ok&&toKey){const d=await SCPCrypto.openProjectWithKey(toKey,p.id,back.enc);ok=JSON.stringify(d)===JSON.stringify(data)&&!('cues' in back)}
-    else if(ok)ok=!back.enc&&JSON.stringify({cues:back.cues,audioCues:back.audioCues})===JSON.stringify(data);
-    if(!ok)throw new Error('保存後の検証に失敗しました');
-    // ここまで成功してから古いファイルを削除（失敗しても新しいデータは無事。残骸は次回起動時に掃除される）
-    b.set('古いデータを削除しています…');
-    for(const [oldId] of map){try{await dbDel('files',oldId)}catch(e){console.warn('旧ファイルの削除に失敗',oldId,e)}}
-    // メモリ上の状態を更新
-    if(toKey){p.enc=newRec.enc;pwKeys.set(p.id,toKey)}else{delete p.enc;pwKeys.delete(p.id)}
-    p.cues=cues;p.audioCues=audioCues;
-    return {ok:true};
+    const out={id:p.id,name:p.name,cues:cs.filter(c=>!c._drop),audioCues:as.filter(c=>!c._drop)};
+    const verr=SCPPkg.validateProjectData(out);if(verr)throw new Error('変換結果が不正です: '+verr);
+    onProgress('保存しています…',1);
+    const oldIds=await fileIdsByProject(p.id);
+    await commitProject(out,created);
+    for(const id of oldIds){if(created.includes(id))continue;try{await dbDel('files',id)}catch(e){console.warn('旧ファイルの削除に失敗',id,e)}} // 失敗しても次回起動時に掃除される
+    delete p.locked;p.cues=out.cues;p.audioCues=out.audioCues;
+    notifyChanged(p.id);
+    return {dropped};
   }catch(e){
-    console.error('パスワード処理に失敗',e);
-    if(committed&&oldRec){try{await dbPutRaw('projects',oldRec)}catch(e2){console.error('旧レコードへの復元に失敗',e2)}}
-    for(const id of created){try{await dbDel('files',id)}catch(e2){}}
-    return {ok:false,error:e&&e.message||String(e)};
-  }finally{b.done()}
+    for(const id of created){try{await dbDel('files',id)}catch(_){}}
+    throw e;
+  }
 }
-const dbPutRaw=(s,v)=>tx(s,'readwrite',o=>o.put(v));
+// 戻り値: 'done' | 'skip' | 'all'（残りもすべて後で）
+async function migrateOne(p,label){
+  const r=await dialog({
+    title:'🔓 旧バージョンのパスワード保護プロジェクト'+(label?`（${label}）`:''),
+    body:`<p>「${esc(p.name)}」は、以前のバージョンでパスワード保護されたプロジェクトです。パスワード機能は廃止されました。</p><p>パスワードを<b>一度だけ</b>入力すると、通常の形式（パスワード不要）に変換して、これまでどおり使えるようになります。</p><p style="font-size:12px;color:#aaa">「あとで」を選ぶと、データは消さずにそのまま残り、一覧には「開けない」旨を表示して残ります（ホームの該当カードから、いつでも変換できます）。</p>`,
+    fields:[{name:'pw',label:'このプロジェクトのパスワード',ac:'current-password'}],
+    okText:'変換する',cancelText:'あとで',extra:[{label:'残りもすべて後で',value:'all'}],
+    run:async v=>{
+      if(!v.pw)return {error:'パスワードを入力してください。'};
+      const rec=await dbGet('projects',p.id);
+      if(!rec||!rec.enc)return {error:'プロジェクトが見つかりません。'};
+      try{return {ok:true,result:await SCPLegacy.openProject(v.pw,p.id,rec.enc)}}
+      catch(e){
+        if(e&&e.code==='WRONG_PASSWORD')return {error:'パスワードが違います。もう一度入力してください。'};
+        if(e&&e.code==='CORRUPT')return {error:'保存データが壊れているため復号できません。'};
+        throw e;
+      }
+    }
+  });
+  if(!r)return 'skip';
+  if(r.choice==='all')return 'all';
+  const b=showBusy('変換しています…',true);
+  try{
+    const res=await convertLegacy(p,r.result.key,r.result.data,(m,f)=>b.set(m,f));
+    b.done();
+    toast(`「${p.name}」を通常の形式に変換しました（パスワードは不要になりました）。`+(res.dropped?`\n※ ファイルが失われていた ${res.dropped} 件のキューは外しました。`:''),true);
+    return 'done';
+  }catch(e){
+    b.done();console.error('変換に失敗',e);
+    await infoDialog('変換に失敗しました',`プロジェクトは変換前のまま残っています（データは失われていません）。\n理由: ${errMsg(e)}`);
+    return 'skip';
+  }
+}
+async function runLegacyMigration(){
+  const targets=projects.filter(p=>p.locked);
+  let n=0;
+  for(const p of targets){
+    if(!projects.includes(p)||!p.locked)continue;
+    const r=await migrateOne(p,`${++n}/${targets.length}`);
+    if(r==='all')break;
+  }
+  renderHome();
+}
 
-async function afterTransform(p,res,okMsg){
-  if(!res.ok){alert('処理に失敗しました。プロジェクトは変更前のまま残っています（データは失われていません）。\n\n理由: '+res.error);return}
-  const b=showBusy('読み込んでいます…');
-  try{await switchProject(p.id)}finally{b.done()} // 新しい保存形式で読み直す
-  alert(okMsg);
+/* ---------- 複数タブ対策 ---------- */
+const sync=new BroadcastChannel('scp-sync'); // 全タブ共通の通知用（キュー操作の通信路 CH とは別）
+const otherTabs=new Map(); // 他タブID -> 開いているプロジェクトID
+let reloadTimer=null,pendingReload=false;
+const announce=()=>{try{sync.postMessage({type:'open',tab:TAB,pid})}catch(e){}};
+function updateTabWarn(){
+  const dup=pid&&[...otherTabs.values()].includes(pid);
+  warn('tab',dup?'⚠ このプロジェクトは別のタブでも開かれています。同時に編集すると食い違う恐れがあるため、操作は片方のタブだけで行ってください。（他のタブでの変更は自動で反映されます）':'');
 }
-async function setPassword(p){
-  const r=await dialog({
-    title:'🔒 パスワードを設定',
-    body:`<p>「${esc(p.name)}」にパスワードを設定します。キュー・画像・動画・音声のデータがパスワードから作った鍵で暗号化され、パスワードなしでは開けなくなります。</p>${PW_WARN}${(p.cues.length+p.audioCues.length)?'<p style="font-size:12px;color:#aaa">※ すでに保存済みのデータを暗号化する場合、ブラウザの内部に古いデータ（キュー名・ファイル名など）の痕跡がしばらく残ることがあります。最も安全なのは、新しいプロジェクトを作り、<b>最初にパスワードを設定してから</b>ファイルを追加する方法です。</p>':''}`,
-    fields:[{name:'pw1',label:`新しいパスワード（${SCPCrypto.MIN_PW}文字以上）`,ac:'new-password'},{name:'pw2',label:'新しいパスワード（確認のためもう一度）',ac:'new-password'}],
-    ack:'パスワードを忘れるとデータを復元できないことを理解しました',okText:'設定して暗号化',
-    run:async v=>{
-      if(v.pw1.length<SCPCrypto.MIN_PW)return {error:`パスワードは${SCPCrypto.MIN_PW}文字以上にしてください。`};
-      if(v.pw1!==v.pw2)return {error:'確認用のパスワードが一致しません。'};
-      if(!v.ack)return {error:'「復元できないことを理解しました」にチェックしてください。'};
-      return {ok:true};
-    }
-  });
-  if(!r)return;
-  const res=await transformProject(p,r.values.pw1);
-  await afterTransform(p,res,'パスワードを設定し、データを暗号化しました。\nホームに戻る・アプリを閉じると、再びロックされます。');
-}
-// 現在のパスワードを確認（保存されている暗号データで検証）。成功時は {key}
-async function checkCurrent(p,pw){
-  if(!pw)return {error:'現在のパスワードを入力してください。'};
-  const rec=await dbGet('projects',p.id);
-  if(!rec||!rec.enc)return {error:'プロジェクトが見つかりません。'};
-  try{const o=await SCPCrypto.openProject(pw,p.id,rec.enc);return {ok:true,result:o}}
-  catch(e){if(e&&e.code==='WRONG_PASSWORD')return {error:'現在のパスワードが違います。'};throw e}
-}
-async function changePassword(p){
-  const r=await dialog({
-    title:'🔑 パスワードを変更',
-    body:`<p>「${esc(p.name)}」のパスワードを変更します。変更には現在のパスワードが必要です。</p>${PW_WARN}`,
-    fields:[{name:'cur',label:'現在のパスワード',ac:'current-password'},{name:'pw1',label:`新しいパスワード（${SCPCrypto.MIN_PW}文字以上）`,ac:'new-password'},{name:'pw2',label:'新しいパスワード（確認のためもう一度）',ac:'new-password'}],
-    ack:'新しいパスワードを忘れるとデータを復元できないことを理解しました',okText:'変更する',
-    run:async v=>{
-      if(v.pw1.length<SCPCrypto.MIN_PW)return {error:`新しいパスワードは${SCPCrypto.MIN_PW}文字以上にしてください。`};
-      if(v.pw1!==v.pw2)return {error:'確認用の新しいパスワードが一致しません。'};
-      if(!v.ack)return {error:'「復元できないことを理解しました」にチェックしてください。'};
-      return checkCurrent(p,v.cur);
-    }
-  });
-  if(!r)return;
-  const res=await transformProject(p,r.values.pw1);
-  await afterTransform(p,res,'パスワードを変更しました。');
-}
-async function removePassword(p){
-  const r=await dialog({
-    title:'🔓 パスワードを解除',
-    body:`<p>「${esc(p.name)}」のパスワードを解除します。データは暗号化されなくなり、誰でも開けるようになります。解除には現在のパスワードが必要です。</p>`,
-    fields:[{name:'cur',label:'現在のパスワード',ac:'current-password'}],okText:'解除する',
-    run:async v=>checkCurrent(p,v.cur)
-  });
-  if(!r)return;
-  const res=await transformProject(p,null);
-  await afterTransform(p,res,'パスワードを解除しました。');
-}
-$('pwBtn').onclick=async()=>{
-  if(live||!pid)return;
-  const p=proj();
-  if(!isEnc(p)){await setPassword(p);return}
-  const c=await dialog({title:'パスワードの管理',body:`<p>「${esc(p.name)}」はパスワードで保護されています。</p>`,okText:'',cancelText:'閉じる',extra:[{label:'パスワードを変更',value:'chg'},{label:'パスワードを解除',value:'del'}]});
-  if(!c)return;
-  if(c.choice==='chg')await changePassword(p);else if(c.choice==='del')await removePassword(p);
+sync.onmessage=e=>{
+  const m=e.data;if(!m||m.tab===TAB)return;
+  if(m.type==='open'||m.type==='here'){
+    otherTabs.set(m.tab,m.pid);
+    if(m.type==='open'&&m.pid&&m.pid===pid)try{sync.postMessage({type:'here',tab:TAB,pid})}catch(x){}
+    updateTabWarn();
+  }else if(m.type==='changed')onRemoteChange();
 };
-// ページを離れる・bfcacheに入るときは鍵とデータを破棄（戻ってきたら再読み込みしてホームから）
-addEventListener('pagehide',()=>{pwKeys.clear();plainBlobs.clear()});
-addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+function onRemoteChange(){
+  if(live||busyOp||!db){pendingReload=true;if(live)warn('reload','他のタブで変更がありました。本番モードを終了すると反映します。');return}
+  clearTimeout(reloadTimer);reloadTimer=setTimeout(()=>reloadFromDB().catch(e=>console.warn(e)),150);
+}
+async function reloadFromDB(){
+  pendingReload=false;warn('reload','');
+  await flushSaves();
+  const list=normalizeAll(await dbGetAll('projects'));
+  const mine=proj(),cur=pid?list.find(p=>p.id===pid):null;
+  if(pid&&(!cur||cur.broken||cur.locked)){
+    projects=list;
+    toast('開いていたプロジェクトが他のタブで削除・変更されたため、ホームに戻りました。');
+    forceHome();return;
+  }
+  let changed=false;
+  if(mine&&cur&&JSON.stringify([mine.name,mine.cues,mine.audioCues])!==JSON.stringify([cur.name,cur.cues,cur.audioCues])){
+    mine.name=cur.name;mine.cues=cur.cues;mine.audioCues=cur.audioCues;changed=true;
+  }
+  projects=list.map(p=>p.id===pid?mine:p);
+  if(pid){
+    if(changed){
+      if(idx>=mine.cues.length){idx=-1;blackOn=true;send({type:'black'})}
+      if(aidx>=mine.audioCues.length)aidx=-1;
+      renderProjSel();await render();toast('他のタブでの変更を反映しました。',true);
+    }else renderProjSel();
+  }else renderHome();
+}
+function forceHome(){
+  if(stageOn)exitStage();
+  pid=null;stopAudio();send({type:'black'});blackOn=true;
+  toHomeScreen();
+}
 
 function renderProjSel(){
-  $('projSel').innerHTML=projects.map(p=>`<option value="${p.id}">${isEnc(p)?'🔒 ':''}${esc(p.name)}</option>`).join('');
+  const ok=projects.filter(p=>!p.locked&&!p.broken);
+  $('projSel').innerHTML=ok.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
   $('projSel').value=pid;
-  updatePwBtn();
 }
-function updatePwBtn(){const p=proj();$('pwBtn').textContent=isEnc(p)?'🔑 パスワード設定済み':'🔒 パスワード'}
-function lockProject(id){ // 鍵・復号済みデータをメモリから破棄
-  const p=projects.find(x=>x.id===id);
-  pwKeys.delete(id);plainBlobs.clear();
-  if(isEnc(p)){delete p.cues;delete p.audioCues}
-}
-function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 async function switchProject(id){
   await flushSaves();
-  if(pid&&pid!==id)lockProject(pid); // 別のプロジェクトへ移るときは元のプロジェクトを再びロック
-  plainBlobs.clear();
   pid=id;
   document.body.classList.remove('home');
   idx=-1;aidx=-1;
   thumbCache.forEach(u=>URL.revokeObjectURL(u));thumbCache.clear();
+  warn('video','');warn('file','');warn('reload','');
   sendBlack();
   renderProjSel();await render();
   pulse(document.querySelector('main'),'swap');
   window.scrollTo(0,0);
+  announce();updateTabWarn();
+}
+async function openProject(id){
+  const p=projects.find(x=>x.id===id);if(!p)return false;
+  if(p.broken){toast(`「${p.name}」は壊れているため開けません（${p.reason}）。ホームから削除できます。`);return false}
+  if(p.locked){
+    const r=await migrateOne(p);renderHome();
+    if(r!=='done')return false;
+  }
+  await switchProject(id);return true;
 }
 
 async function render(){
   await renderList('s');await renderList('a');
   updateNow();
 }
+const listTok={s:0,a:0};
 async function renderList(k){
-  const list=$('list-'+k);
-  const a=arr(k);
-  const frag=document.createDocumentFragment();
+  const my=++listTok[k]; // 連続操作で古い描画が新しい描画を上書きしないようにする
+  const list=$('list-'+k),p=proj();
+  if(!p)return;
+  const a=arr(k).slice();
+  const items=[];
   for(let i=0;i<a.length;i++){
     const c=a[i];
     const rec=c.fileId?await loadFile(c.fileId):null;
+    if(my!==listTok[k]||!proj())return;
     const div=document.createElement('div');
     div.className='item';
-    let th='?';
-    if(isSpecial(c))th=swatchHtml(c.kind);
-    else if(rec){
+    div.innerHTML=`<div class="grip" title="ドラッグして並べ替え">☰</div><div class="no">${i+1}</div><div class="thumb"></div>
+      <div class="meta"><input><br><span class="badge">${KINDLABEL[c.kind]||'?'}</span></div>
+      <div class="ops"><button title="ここへジャンプ">▶</button><button>↑</button><button>↓</button><button class="danger">削除</button></div>`;
+    const th=div.querySelector('.thumb');
+    if(isSpecial(c))th.innerHTML=swatchHtml(c.kind);
+    else if(rec&&rec.blob){
       let url=thumbCache.get(c.fileId);
       if(!url){url=URL.createObjectURL(rec.blob);thumbCache.set(c.fileId,url)}
-      if(rec.kind==='audio')th='♪';
+      if(rec.kind==='audio')th.textContent='♪';
       else{
-        th=rec.kind==='image'?`<img src="${url}">`:`<video src="${url}#t=0.1" preload="metadata" muted></video>`;
+        const el=document.createElement(rec.kind==='image'?'img':'video');
+        if(rec.kind==='image')el.src=url;else{el.src=url+'#t=0.1';el.preload='metadata';el.muted=true}
+        el.onerror=()=>{el.remove();th.textContent='?'}; // 読み込めないサムネイルは除去
+        th.appendChild(el);
       }
-    }
-    div.innerHTML=`<div class="grip" title="ドラッグして並べ替え">☰</div><div class="no">${i+1}</div><div class="thumb">${th}</div>
-      <div class="meta"><input value="${esc(c.name)}"><br><span class="badge">${KINDLABEL[c.kind]||'?'}</span></div>
-      <div class="ops"><button title="ここへジャンプ">▶</button><button>↑</button><button>↓</button><button class="danger">削除</button></div>`;
+    }else th.textContent='?';
+    const inp=div.querySelector('input');inp.value=c.name;
     const [jump,up,down,del]=div.querySelectorAll('button');
-    div.querySelector('input').onchange=e=>{c.name=e.target.value||c.name;saveProj();updateNow()};
-    jump.onclick=()=>k==='a'?playAudio(i):goTo(i);
+    const at=()=>arr(k).indexOf(c);
+    inp.onchange=async()=>{
+      const v=inp.value.trim();
+      if(!v){inp.value=c.name;return} // 空にしたら旧名へ戻す
+      c.name=v;inp.value=v;
+      await saveProj();updateNow();
+    };
+    jump.onclick=()=>k==='a'?playAudio(at()):goTo(at());
     up.disabled=i===0;down.disabled=i===a.length-1;
-    up.onclick=()=>reorder(k,i,i-1);down.onclick=()=>reorder(k,i,i+1);
-    del.onclick=()=>removeCue(k,i);
+    up.onclick=()=>reorder(k,at(),at()-1);down.onclick=()=>reorder(k,at(),at()+1);
+    del.onclick=()=>removeCue(k,at());
     setupDrag(div,k,i);
-    frag.appendChild(div);
+    items.push(div);
   }
+  if(my!==listTok[k])return;
   list.innerHTML='';
   if(!a.length){list.innerHTML='<div style="color:#666;padding:10px">'+(k==='a'?'音声キューがありません。':'画面キューがありません。')+'ファイルを追加してください。</div>'}
-  list.appendChild(frag);
+  items.forEach(d=>list.appendChild(d));
+  updateMarks();
 }
 async function thumbEl(cue){
   if(!cue)return null;
@@ -900,11 +978,12 @@ async function thumbEl(cue){
   let url=thumbCache.get(cue.fileId);
   if(!url){
     const rec=await loadFile(cue.fileId);
-    if(!rec)return null;
+    if(!rec||!rec.blob)return null;
     url=URL.createObjectURL(rec.blob);thumbCache.set(cue.fileId,url);
   }
   const el=document.createElement(cue.kind==='video'?'video':'img');
   if(cue.kind==='video'){el.src=url+'#t=0.1';el.preload='metadata';el.muted=true}else el.src=url;
+  el.onerror=()=>el.remove();
   return el;
 }
 let cardTok=0;
@@ -923,8 +1002,19 @@ async function renderCards(){
     pulse(box);
   });
 }
+function updateMarks(){
+  document.querySelectorAll('#list-s .item').forEach((el,i)=>{
+    el.classList.toggle('current',i===idx&&!blackOn);
+    el.classList.toggle('next',i===idx+1);
+  });
+  document.querySelectorAll('#list-a .item').forEach((el,i)=>{
+    el.classList.toggle('playing',i===aidx&&audioPlaying);
+    el.classList.toggle('next',i===aidx+1);
+  });
+}
 function updateNow(){
-  const sc=cues(),ac=proj().audioCues;
+  const p=proj();if(!p)return;
+  const sc=p.cues,ac=p.audioCues;
   setTxt('prevName',idx>0&&sc[idx-1]?sc[idx-1].name:'（なし）');
   setTxt('curName',blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—'));
   setTxt('nextName',sc[idx+1]?sc[idx+1].name:'（なし）');
@@ -939,14 +1029,7 @@ function updateNow(){
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
   $('goA').disabled=!ac[aidx+1];
   $('stopA').disabled=!audioPlaying;
-  document.querySelectorAll('#list-s .item').forEach((el,i)=>{
-    el.classList.toggle('current',i===idx&&!blackOn);
-    el.classList.toggle('next',i===idx+1);
-  });
-  document.querySelectorAll('#list-a .item').forEach((el,i)=>{
-    el.classList.toggle('playing',i===aidx&&audioPlaying);
-    el.classList.toggle('next',i===aidx+1);
-  });
+  updateMarks();
 }
 
 /* ---- 並べ替え（各リスト内） ---- */
@@ -994,48 +1077,70 @@ function clearIns(){document.querySelectorAll('.ins-before,.ins-after').forEach(
 
 async function removeCue(k,i){
   const a=arr(k),c=a[i];
-  if(!confirm(`「${c.name}」を削除しますか？`))return;
+  if(!c||!confirm(`「${c.name}」を削除しますか？`))return;
   const cur=getIdx(k)>=0?a[getIdx(k)]:null;
   a.splice(i,1);
-  await delFile(c);
-  {const u=thumbCache.get(c.fileId);if(u){URL.revokeObjectURL(u);thumbCache.delete(c.fileId)}}
   if(cur===c){
-    if(k==='a'){stopAudio();aidx=-1}else{idx=-1;sendBlack()}
+    if(k==='a'){stopAudio();aidx=-1}
+    else{idx=-1;blackScreen()} // 画面だけ黒くする（再生中の音声は止めない）
   }else if(cur)setIdx(k,a.indexOf(cur));
-  await saveProj();await render();
+  const ok=await saveProj(); // プロジェクト記録の更新が先。ファイル実体の削除は成功後（中断しても見えるデータは壊れない）
+  if(ok&&c.fileId){
+    const u=thumbCache.get(c.fileId);if(u){URL.revokeObjectURL(u);thumbCache.delete(c.fileId)}
+    try{await dbDel('files',c.fileId)}catch(e){console.warn('ファイルの削除に失敗（次回起動時に掃除されます）',e)}
+  }
+  await render();
 }
-// ファイル追加: 音声→音声キュー、画像・動画→画面キュー（自動振り分け）
+// ファイル追加: 音声→音声キュー、画像・動画→画面キュー（自動振り分け）。失敗したものは明示し、参照切れ・孤児を残さない。
+async function putFile(id,kind,f){await dbPut('files',{id,projectId:pid,kind,blob:f,name:f.name,added:Date.now()})}
 async function addFiles(files){
-  if(live)return;
-  let skipped=[];
+  if(live||!pid)return;
+  const skipped=[],failed=[],added=[];
   for(const f of files){
     const kind=kindOf(f);
     if(!kind){skipped.push(f.name);continue}
     const id=uid();
-    await putFile(id,kind,f);
-    arr(kind==='audio'?'a':'s').push({id:uid(),fileId:id,name:f.name.replace(/\.[^.]+$/,''),kind});
+    try{await putFile(id,kind,f)}catch(e){console.error('追加に失敗',f.name,e);failed.push(`${f.name}（${errMsg(e)}）`);continue}
+    const cue={id:uid(),fileId:id,name:f.name.replace(/\.[^.]+$/,''),kind};
+    arr(kind==='audio'?'a':'s').push(cue);added.push({cue,fileId:id,name:f.name});
   }
-  await saveProj();await render();
-  if(skipped.length)alert('未対応のファイルをスキップしました:\n'+skipped.join('\n'));
+  if(added.length){
+    const ok=await saveProj(); // 失敗時はDBの保存済み状態へ戻される
+    if(!ok){
+      for(const a of added){try{await dbDel('files',a.fileId)}catch(e){}failed.push(`${a.name}（キュー情報を保存できませんでした）`)}
+      added.length=0;
+    }
+  }
+  await render();
+  if(skipped.length||failed.length){
+    const lines=[];
+    if(added.length)lines.push(`追加できたファイル: ${added.length}件`);
+    if(failed.length)lines.push(`追加できなかったファイル（${failed.length}件）:\n・`+failed.join('\n・'));
+    if(skipped.length)lines.push(`未対応のためスキップしたファイル:\n・`+skipped.join('\n・'));
+    await infoDialog(failed.length?'一部のファイルを追加できませんでした':'未対応のファイルをスキップしました',lines.join('\n\n'));
+  }
 }
 
 /* ---- 再生制御 ---- */
 function send(m){
-  bc.postMessage(m);
+  try{bc.postMessage(m)}catch(e){}
   if(m.type==='show'||m.type==='black'){
+    lastSendAt=Date.now();
+    if(!m.resync){warn('video','');warn('file','')}
     if(stageOn)stageRender(m);
     if(!m.resync)pvR.render(m); // プレビュー: 出力画面と同じ内容を、出力画面が無くても映す
   }
 }
+// 画面だけ黒くする（音声は止めない）
+function blackScreen(){blackOn=true;send({type:'black'});updateNow()}
 // 暗転: 画面を黒くし、音声も止める
-function sendBlack(){blackOn=true;send({type:'black'});stopAudio();showPreview()}
-function showPreview(){} // （旧テキスト表示。プレビューは send() 経由で映像を映す）
+function sendBlack(){blackOn=true;send({type:'black'});stopAudio()}
 function goTo(i){
   const sc=cues();
   if(i<0||i>=sc.length)return;
   idx=i;blackOn=false;
   send(showMsg(sc[i],state.fade));
-  updateNow();showPreview();
+  updateNow();
 }
 // キー・画面クリックなどで操作が発動したとき、対応するボタンを一瞬「押された」見た目にする
 function flash(id){
@@ -1047,6 +1152,7 @@ function next(){
   flash('go');
   const sc=cues();
   if(!sc.length)return;
+  if(blackOn&&idx>=0){goTo(idx);return} // 暗転中はまず暗転解除（同じキューを再表示）
   if(idx+1>=sc.length){ if(!blackOn&&idx===sc.length-1){sendBlack()} return }
   goTo(idx+1);
 }
@@ -1054,38 +1160,51 @@ function prev(){
   flash('prev');
   const sc=cues();
   if(!sc.length)return;
+  if(blackOn&&idx>=0){goTo(idx);return}
   if(idx<=0){ if(idx===0)goTo(0); return }
   goTo(idx-1);
 }
 function toggleBlack(){
   flash('black');
-  if(blackOn){ if(idx>=0)goTo(idx); else {blackOn=false;updateNow()} }
+  if(blackOn){ if(idx>=0)goTo(idx); } // 表示するキューが無ければ状態を切り替えない
   else sendBlack();
 }
-// 音声キュー（画面とは独立）
-// 音声: 出力画面が接続中ならそちらで再生。ステージ表示中・出力画面が無いとき（スマホ等）はこの端末で再生。
-let lAudio=null;
-function localStop(){if(lAudio){lAudio.onended=null;lAudio.pause();lAudio=null}}
-function localPlay(fileId){
-  localStop();
-  const url=thumbCache.get(fileId);
-  if(!url)return;
+// 音声: 出力画面が接続中ならそちらで再生（開始通知が来なければこの端末で再生）。ステージ表示中・出力画面が無いとき（スマホ等）はこの端末で再生。
+let lAudio=null,lTok=0,audioStartTimer=null;
+function localStop(){lTok++;if(lAudio){lAudio.onended=null;lAudio.pause();lAudio=null}}
+async function localPlay(c){
+  localStop();const my=lTok;
+  const failPlay=msg=>{if(my!==lTok)return;lAudio=null;audioPlaying=false;$('audioWarn').textContent=msg;updateNow()}; // 実際に始まらなかったら「再生中」を戻す
+  let url=thumbCache.get(c.fileId);
+  if(!url){
+    const rec=await loadFile(c.fileId);
+    if(my!==lTok)return;
+    if(!rec||!rec.blob){failPlay('音声ファイルを読み込めませんでした。');return}
+    url=URL.createObjectURL(rec.blob);thumbCache.set(c.fileId,url);
+  }
   const a=new Audio(url);lAudio=a;
   a.onended=()=>{if(lAudio===a){lAudio=null;audioPlaying=false;updateNow()}};
-  a.play().catch(()=>{$('audioWarn').textContent='音声を再生できませんでした。もう一度タップしてください。'});
+  try{await a.play()}catch(e){failPlay('音声を再生できませんでした。もう一度タップしてください。')}
 }
 function playAudio(i){
   const ac=proj().audioCues;
   if(i<0||i>=ac.length)return;
+  const c=ac[i];
   aidx=i;audioPlaying=true;$('audioWarn').textContent='';
-  if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(ac[i].fileId)}
-  else{localStop();const pb=plainBlobs.get(ac[i].fileId);send(pb?{type:'audio',fileId:ac[i].fileId,blob:pb.blob}:{type:'audio',fileId:ac[i].fileId})}
+  clearTimeout(audioStartTimer);audioStartTimer=null;
+  if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c)}
+  else{
+    localStop();send({type:'audio',fileId:c.fileId});
+    // 出力画面から開始（または再生ブロック）の通知が来なければ、この端末で再生する
+    const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});localPlay(c)}},2500);
+  }
   updateNow();
 }
 function playNextAudio(){flash('goA');playAudio(aidx+1)}
 function userStopAudio(){if(audioPlaying)flash('stopA');stopAudio()}
 function stopAudio(){
   audioPlaying=false;$('audioWarn').textContent='';
+  clearTimeout(audioStartTimer);audioStartTimer=null;
   localStop();
   send({type:'audioStop'});
   updateNow();
@@ -1094,24 +1213,24 @@ function stopAudio(){
 /* ---- ステージ表示（同一タブ全画面。スマホ用） ---- */
 const stLayer=$('stLayer'),stBtns=$('stBtns');
 let stTimer=null;
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // 画面の描画（出力画面と同じ: 黒背景いっぱいにメディア。切り替えは「黒を挟むフェード」）。ステージ表示とプレビューで共用。
+// 動画は、要素を差し替える（フェードアウトが終わり旧映像を消した）瞬間に初めて音ありで再生を始める。
 function makeRenderer(layer,opts){
   let tok=0;
   const clear=()=>{layer.querySelectorAll('video').forEach(v=>v.pause());layer.innerHTML=''};
   async function render(m){
     const my=++tok,ms=(m.fade||0)*1000;
     if(m.type==='black'){layer.style.transition='none';layer.style.opacity=0;clear();return}
-    const cue=m.special?null:cues().find(c=>c.fileId===m.fileId),url=m.special?null:thumbCache.get(m.fileId);
+    const cue=m.special||!pid?null:cues().find(c=>c.fileId===m.fileId),url=m.special?null:thumbCache.get(m.fileId);
     let el=null;
     if(m.special){if(m.special!=='none')el=fillEl(m.special)}
     else if(cue&&url){
-      // タップ操作の中で同期的に要素を作る（モバイルで動画再生が許可されるように）
       el=document.createElement(cue.kind==='video'?'video':'img');
       el.src=url;el.draggable=false;
       if(cue.kind==='video'){
         el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.preload='auto';
-        if(opts.muted)el.muted=true; // プレビューは無音（音は出力画面・ステージ表示だけが出す）
+        // タップ操作の中で無音のまま一度だけ再生を試し、モバイルで後の再生が許可されるようにする（音は出さない・すぐ止める）
+        el.muted=true;
         el.play().then(()=>{if(!el._go){el.pause();el.currentTime=0}}).catch(()=>{});
       }else el.alt='';
       el.onerror=()=>el.remove();
@@ -1123,7 +1242,10 @@ function makeRenderer(layer,opts){
     clear();
     if(el){
       layer.appendChild(el);
-      if(el.tagName==='VIDEO'){el._go=true;el.currentTime=0;el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})})}
+      if(el.tagName==='VIDEO'){ // 要素の差し替え後に再生開始（旧映像・音と重ならない）
+        el._go=true;el.currentTime=0;el.muted=!!opts.muted;
+        el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})});
+      }
     }
     layer.style.transition=ms?`opacity ${ms/2}ms linear`:'none';
     layer.style.opacity=1;
@@ -1138,7 +1260,7 @@ function stShowBtns(){
   clearTimeout(stTimer);stTimer=setTimeout(()=>stBtns.classList.remove('show'),3000);
 }
 function enterStage(){
-  if(stageOn)return;
+  if(stageOn||!pid)return;
   stageOn=true;document.body.classList.add('stage');
   $('stB').classList.toggle('on',blackOn);
   const sc=cues();
@@ -1172,7 +1294,7 @@ $('stage').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>$('fileIn').click());
 // 特殊キュー: 同じ種類を何度でも・いくつでも追加できる（個数制限なし）
 async function addSpecial(kind){
-  if(live)return;
+  if(live||!pid)return;
   arr('s').push({id:uid(),fileId:null,name:SPNAME[kind],kind});
   await saveProj();await render();
 }
@@ -1180,88 +1302,137 @@ document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>addSpecial(b.dat
 $('fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 const drops=document.querySelectorAll('[data-drop]');
 const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
-['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(dragFrom<0&&hasFiles(e))drops.forEach(d=>d.classList.add('over'))}));
-['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||e.target===document.documentElement)drops.forEach(d=>d.classList.remove('over'))}));
-document.addEventListener('drop',e=>{drops.forEach(d=>d.classList.remove('over'));if(!live&&e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])});
+const isPkgFile=f=>/\.zip$/i.test(f.name)||/zip/.test(f.type||'');
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{
+  e.preventDefault();
+  if(dragFrom<0&&hasFiles(e)){if(pid)drops.forEach(d=>d.classList.add('over'));else document.body.classList.add('dropping')}
+}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{
+  e.preventDefault();
+  if(ev==='drop'||e.target===document.documentElement){drops.forEach(d=>d.classList.remove('over'));document.body.classList.remove('dropping')}
+}));
+document.addEventListener('drop',e=>{
+  drops.forEach(d=>d.classList.remove('over'));document.body.classList.remove('dropping');
+  const fs=e.dataTransfer?[...e.dataTransfer.files]:[];if(!fs.length)return;
+  if(!pid){ // ホーム画面: 提出ファイルの取り込み
+    const pk=fs.filter(isPkgFile);
+    if(pk.length)importFiles(pk);else toast('提出ファイル（.zip）をドロップしてください。');
+    return;
+  }
+  if(!live)addFiles(fs);
+});
 $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
 $('goA').onclick=playNextAudio;$('stopA').onclick=()=>userStopAudio();
-$('fadeSel').onchange=e=>{state.fade=parseFloat(e.target.value);localStorage.setItem('scp_fade',e.target.value)};
+$('fadeSel').onchange=e=>{state.fade=parseFloat(e.target.value);lsSet('scp_fade',e.target.value)};
 $('openOut').onclick=()=>{
-  outWin=window.open(location.pathname+'?output=1','stage-cue-output','width=1280,height=720');
+  warn('popup','');
+  const w=window.open(location.pathname+'?output=1&ch='+encodeURIComponent(CH),'stage-cue-output-'+TAB,'width=1280,height=720');
+  if(!w){
+    const msg='出力画面を開けませんでした（ポップアップがブロックされています）。\nアドレスバー付近のポップアップ表示から「このサイトのポップアップを許可」を選び、もう一度「出力画面を開く」を押してください。\n（スマホ・タブレットでは「ステージ表示」を使うと、この画面だけで投影できます）';
+    warn('popup',msg);toast(msg);return;
+  }
+  outWin=w;
   setTimeout(()=>send({type:'ping'}),800);
 };
 $('projSel').onchange=async e=>{
   const id=e.target.value;
   if(id===pid)return;
-  const ok=await openProject(id); // パスワード付きなら入力が必要（ホームを経由しない切り替えでも同じ）
+  const ok=await openProject(id);
   if(!ok)$('projSel').value=pid;
 };
-$('projNew').onclick=async()=>{
-  const name=prompt('新しいプロジェクト名','プロジェクト'+(projects.length+1));
-  if(!name)return;
+// プロジェクト名: 前後の空白は取り除き、空白だけの名前は禁止
+function askName(msg,def){
+  const n=prompt(msg,def);
+  if(n===null)return null;
+  const name=n.trim();
+  if(!name){toast('プロジェクト名を空（空白だけ）にはできません。');return null}
+  return name;
+}
+async function createProject(){
+  const name=askName('新しいプロジェクト名','プロジェクト'+(projects.length+1));
+  if(!name)return null;
   const p={id:uid(),name,cues:[],audioCues:[]};
-  await dbPut('projects',p);projects.push(p);await switchProject(p.id);
-};
+  try{await dbPut('projects',p)}catch(e){toast('プロジェクトを作成できませんでした。\n理由: '+errMsg(e));return null}
+  projects.push(p);notifyChanged(p.id);return p;
+}
+$('projNew').onclick=async()=>{const p=await createProject();if(p)await switchProject(p.id)};
 $('projRen').onclick=async()=>{
-  const name=prompt('プロジェクト名を変更',proj().name);
+  const p=proj();if(!p)return;
+  const name=askName('プロジェクト名を変更',p.name);
   if(!name)return;
-  proj().name=name;await saveProj();renderProjSel();
+  p.name=name;await saveProj();renderProjSel(); // 失敗時は保存失敗の通知と、元の名前への巻き戻しが行われる
 };
-$('projDel').onclick=async()=>{
-  if(projects.length<=1){alert('最後のプロジェクトは削除できません。');return}
-  if(!confirm(`プロジェクト「${proj().name}」とそのファイルをすべて削除しますか？`))return;
-  const p=proj();
-  await flushSaves();
-  for(const c of [...p.cues,...p.audioCues])await delFile(c);
-  if(isEnc(p))await delProjectFiles(p.id);
+// 削除: プロジェクト記録を先に消し、その後でファイル実体を消す（途中で中断しても見えるデータは壊れない。残りは起動時に掃除される）
+async function deleteProjectData(p){
+  const ids=new Set();
+  if(p.cues)for(const c of [...p.cues,...p.audioCues])if(c.fileId)ids.add(c.fileId);
   await dbDel('projects',p.id);
+  notifyChanged(p.id);
+  try{for(const id of await fileIdsByProject(p.id))ids.add(id)}catch(e){console.warn(e)}
+  for(const id of ids){try{await dbDel('files',id)}catch(e){console.warn('ファイルの削除に失敗',id,e)}}
+}
+$('projDel').onclick=async()=>{
+  const p=proj();if(!p)return;
+  if(!confirm(`プロジェクト「${p.name}」とそのファイルをすべて削除しますか？`))return;
+  await flushSaves();
+  try{await deleteProjectData(p)}catch(e){toast('削除に失敗しました。\n理由: '+errMsg(e));return}
+  sendBlack();if(stageOn)exitStage();
   projects=projects.filter(x=>x.id!==p.id);
-  if(isEnc(projects[0])&&!pwKeys.has(projects[0].id)){ // 次に開くプロジェクトがパスワード付き: ホームへ（開くには入力が必要）
-    lockProject(p.id);pid=null;toHomeScreen(true);
-  }else await switchProject(projects[0].id);
+  forceHome(); // 0件になるまで削除できる（ホーム・ヘッダーどちらからでも同じ）
 };
-/* ---- 本番モード ---- */
-/* ---- ホーム画面（班の選択） ---- */
+
+/* ---- ホーム画面（班の選択・提出ファイルの取り込み） ---- */
 function renderHome(){
   const g=$('pgrid');g.innerHTML='';
-  $('homeEmpty').hidden=projects.length>0;
+  const he=$('homeErr');
+  he.hidden=!dbFail;
+  if(dbFail){
+    he.innerHTML='<b>データの読み込みに失敗しました。</b><br>このブラウザではデータの保存領域（IndexedDB）を開けませんでした。プライベートブラウズ（シークレット）モードではないか、ストレージの許可を確認してください。<br><span class="why"></span><br><button id="reloadBtn" style="margin-top:8px;min-height:44px">再読み込み</button>';
+    he.querySelector('.why').textContent='詳細: '+errMsg(dbFail);
+    he.querySelector('#reloadBtn').onclick=()=>location.reload();
+  }
+  $('homeEmpty').hidden=projects.length>0||!!dbFail;
+  $('impBtn').disabled=!!dbFail;
   projects.forEach(p=>{
-    const c=document.createElement('div');c.className='pcard';
-    c.innerHTML=`<button class="open"><span class="pn">${isEnc(p)?'<span class="lk" role="img" aria-label="パスワード保護">🔒</span> ':''}${esc(p.name)}</span><span class="pm">${isEnc(p)?'パスワードで保護されています（開くには入力が必要）':`画面キュー ${p.cues.length}件 ／ 音声キュー ${p.audioCues.length}件`}</span></button><div class="pops"><button class="ren">名前変更</button><button class="del danger">削除</button></div>`;
+    const c=document.createElement('div');c.className='pcard'+(p.broken?' bad':'')+(p.locked?' lockd':'');
+    let pm;
+    if(p.broken)pm='⚠ データが壊れているため開けません（'+p.reason+'）。削除できます。';
+    else if(p.locked)pm='🔒 旧バージョンのパスワード保護プロジェクト（未変換のため開けません）。タップしてパスワードを入力すると変換して開けます。';
+    else pm=`画面キュー ${p.cues.length}件 ／ 音声キュー ${p.audioCues.length}件`;
+    c.innerHTML=`<button class="open"><span class="pn"></span><span class="pm"></span></button><div class="pops">${p.broken||p.locked?'':'<button class="ren">名前変更</button><button class="exp">📤 書き出し</button>'}<button class="del danger">削除</button></div>`;
+    c.querySelector('.pn').textContent=(p.broken?'⚠ ':p.locked?'🔒 ':'')+p.name;
+    c.querySelector('.pm').textContent=pm;
     c.querySelector('.open').onclick=()=>openProject(p.id);
-    c.querySelector('.ren').onclick=async()=>{
-      const n=prompt('プロジェクト名を変更',p.name);
+    const ren=c.querySelector('.ren');
+    if(ren)ren.onclick=async()=>{
+      const n=askName('プロジェクト名を変更',p.name);
       if(!n)return;
-      p.name=n;await dbPut('projects',p);renderHome();
+      const old=p.name;p.name=n;
+      try{await dbPut('projects',p);notifyChanged(p.id)}catch(e){p.name=old;toast('名前を変更できませんでした（保存に失敗）。\n理由: '+errMsg(e))}
+      renderHome();
     };
+    const ex=c.querySelector('.exp');
+    if(ex)ex.onclick=()=>exportProject(p);
     c.querySelector('.del').onclick=async()=>{
-      if(!confirm(isEnc(p)?`「${p.name}」はパスワードで保護されています。\nパスワードがなくても削除できますが、削除したデータは元に戻せません。\n本当に、プロジェクトとそのファイルをすべて削除しますか？`:`プロジェクト「${p.name}」とそのファイルをすべて削除しますか？`))return;
-      if(isEnc(p))await delProjectFiles(p.id);
-      else for(const q of [...p.cues,...p.audioCues])await delFile(q);
-      await dbDel('projects',p.id);
+      const msg=p.locked?`「${p.name}」は旧パスワード保護のプロジェクトです。\nパスワードがなくても削除できますが、削除したデータは元に戻せません。\n本当に、プロジェクトとそのファイルをすべて削除しますか？`
+        :p.broken?`壊れたプロジェクト「${p.name}」とそのファイルをすべて削除しますか？（元に戻せません）`
+        :`プロジェクト「${p.name}」とそのファイルをすべて削除しますか？`;
+      if(!confirm(msg))return;
+      try{await deleteProjectData(p)}catch(e){toast('削除に失敗しました。\n理由: '+errMsg(e));return}
       projects=projects.filter(x=>x.id!==p.id);renderHome();
     };
     g.appendChild(c);
   });
-  const nb=document.createElement('button');nb.className='pnew';nb.textContent='＋ 新しい班（プロジェクト）を作る';
-  nb.onclick=async()=>{
-    const name=prompt('新しいプロジェクト名','プロジェクト'+(projects.length+1));
-    if(!name)return;
-    const p={id:uid(),name,cues:[],audioCues:[]};
-    await dbPut('projects',p);projects.push(p);renderHome();
-    const cards=$('pgrid').querySelectorAll('.pcard');
-    if(cards.length)pulse(cards[cards.length-1]);
-  };
-  g.appendChild(nb);
-}
-// パスワード付きプロジェクトのファイルをすべて削除（キュー情報が読めなくても projectId で探して消す）
-async function delProjectFiles(projectId){
-  const ids=await new Promise((res,rej)=>{
-    const out=[],r=db.transaction('files').objectStore('files').openCursor();
-    r.onsuccess=()=>{const c=r.result;if(!c){res(out);return}if(c.value.projectId===projectId)out.push(c.value.id);c.continue()};
-    r.onerror=()=>rej(r.error);
-  });
-  for(const id of ids)await dbDel('files',id);
+  if(!dbFail){
+    const nb=document.createElement('button');nb.className='pnew';nb.textContent='＋ 新しい班（プロジェクト）を作る';
+    nb.onclick=async()=>{
+      const p=await createProject();if(!p)return;
+      renderHome();
+      const cards=$('pgrid').querySelectorAll('.pcard');
+      if(cards.length)pulse(cards[cards.length-1]);
+    };
+    g.appendChild(nb);
+  }
 }
 // ホームに戻ったとき、前のプロジェクトのキュー名・サムネイル等を画面（DOM）からも消す
 function scrubDom(){
@@ -1273,12 +1444,13 @@ function scrubDom(){
 function toHomeScreen(quiet){
   if(quiet){audioPlaying=false;localStop();send({type:'audioStop'});blackOn=true;send({type:'black'})}
   pid=null;idx=-1;aidx=-1;
-  plainBlobs.clear();
   thumbCache.forEach(u=>URL.revokeObjectURL(u));thumbCache.clear();
   scrubDom();
   document.body.classList.add('home');
   document.title='ショーケース';
+  warn('tab','');warn('video','');warn('file','');
   renderHome();window.scrollTo(0,0);
+  announce();
 }
 let homing=false;
 async function goHome(){
@@ -1289,13 +1461,149 @@ async function goHome(){
     if(live||!pid)return;
     if(stageOn)exitStage();
     sendBlack(); // 画面を黒にして音声も止める
-    const old=pid;
     pid=null;
-    lockProject(old); // 再びロック: メモリ内の鍵と復号済みデータを破棄
     toHomeScreen();
   }finally{homing=false}
 }
 $('homeBtn').onclick=goHome;
+
+/* ---------- 提出パッケージ: 書き出し ---------- */
+const safeFile=s=>String(s).replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80)||'project';
+function downloadBlob(blob,name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';a.style.display='none';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+}
+const fmtSize=n=>n>=1048576?(n/1048576).toFixed(n>=104857600?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+async function exportProject(p){
+  if(busyOp||!p||p.locked||p.broken)return;
+  busyOp=true;
+  const b=showBusy('書き出しの準備をしています…',true);
+  let blob,missing=[],nfiles=0,pr_cues=0,pr_aud=0;
+  try{
+    await flushSaves();
+    const pr={id:p.id,name:p.name,cues:p.cues.map(c=>({...c})),audioCues:p.audioCues.map(c=>({...c}))};
+    const files=new Map(),gone=new Set();
+    for(const c of [...pr.cues,...pr.audioCues]){
+      if(!c.fileId||files.has(c.fileId)||gone.has(c.fileId))continue;
+      const rec=await loadFile(c.fileId);
+      if(!rec||!rec.blob)gone.add(c.fileId);
+      else files.set(c.fileId,{id:c.fileId,name:rec.name||c.name,kind:rec.kind,type:rec.blob.type||'',blob:rec.blob});
+    }
+    if(gone.size){ // 実体が失われているキューは書き出せない（名前を報告して外す）
+      for(const k of ['cues','audioCues']){pr[k]=pr[k].filter(c=>{if(c.fileId&&gone.has(c.fileId)){missing.push(c.name);return false}return true})}
+    }
+    nfiles=files.size;pr_cues=pr.cues.length;pr_aud=pr.audioCues.length;
+    blob=await SCPPkg.buildPackage(pr,[...files.values()],{onProgress:(f,m)=>b.set(m,f)});
+  }catch(e){
+    b.done();busyOp=false;console.error('書き出しに失敗',e);
+    await infoDialog('書き出せませんでした','理由: '+errMsg(e)+'\n\nプロジェクトのデータは変更されていません。');
+    return;
+  }
+  b.done();busyOp=false;
+  const name='ショーケース_'+safeFile(p.name)+'.zip';
+  let shareFile=null;
+  try{const f=new File([blob],name,{type:'application/zip'});if(navigator.canShare&&navigator.canShare({files:[f]}))shareFile=f}catch(e){}
+  const extra=[{label:'💾 保存（ダウンロード）',keep:true,fn:()=>downloadBlob(blob,name)}];
+  if(shareFile)extra.push({label:'📤 共有（LINEなど）',keep:true,fn:async()=>{
+    try{await navigator.share({files:[shareFile],title:name})}
+    catch(e){if(!e||e.name!=='AbortError')toast('共有できませんでした。「保存」を使ってください。\n理由: '+errMsg(e))}
+  }});
+  const big=blob.size>400*1048576;
+  await dialog({
+    title:'📤 書き出しできました',
+    body:`<p style="word-break:break-all"><b>${esc(name)}</b><br>${fmtSize(blob.size)} ／ ファイル ${nfiles}件 ／ 画面キュー ${pr_cues}件 ／ 音声キュー ${pr_aud}件</p>`
+      +(missing.length?`<div class="warn">実体のファイルが見つからないため、次のキューは含めていません:<br>・${missing.map(esc).join('<br>・')}</div>`:'')
+      +`<p style="font-size:13px;color:#bbb">提出するときは、このファイルをLINEなどで送ってください。受け取った側は、ホーム画面の「提出ファイルを取り込む」で開けます。</p>`
+      +`<p style="font-size:12px;color:#999">iPhone・iPadで「保存」できないときは「共有」から「ファイルに保存」やLINEを選んでください。${big?'<br>⚠ ファイルが大きいため、iPhoneでは保存・共有に失敗することがあります。その場合はパソコンから書き出してください。':''}</p>`,
+    okText:'',cancelText:'閉じる',extra
+  });
+}
+$('exportBtn').onclick=()=>{const p=proj();if(p&&!live)exportProject(p)};
+
+/* ---------- 提出パッケージ: 取り込み ---------- */
+// 検証済みパッケージを保存する。新しいファイルIDで先に全部書き込み → 1トランザクションでプロジェクトを差し替え → 成功後に旧ファイルを削除。
+// 途中で失敗したら新しいファイルを全部消し、既存のプロジェクト・ファイルには一切触れない。
+async function commitPackage(pkg,mode,onProgress){
+  const m=pkg.manifest.project;
+  const exist=projects.find(x=>x.id===m.id);
+  const copy=!!exist&&mode==='copy';
+  const newPid=copy?uid():m.id;
+  const name=copy?m.name+'（コピー）':m.name;
+  const created=[];
+  try{
+    const cs=m.cues.map(c=>({...c})),as=m.audioCues.map(c=>({...c}));
+    const map=new Map();
+    const total=pkg.files.reduce((s,f)=>s+f.size,0)||1;let done=0;
+    for(const c of [...cs,...as]){
+      if(!c.fileId)continue;
+      let nid=map.get(c.fileId);
+      if(!nid){
+        const f=pkg.byId.get(c.fileId);
+        nid=uid();
+        await dbPut('files',{id:nid,projectId:newPid,kind:f.kind,name:f.name,blob:pkg.slice(f.id),added:Date.now()});created.push(nid);
+        const back=await dbGet('files',nid);
+        if(!back||!back.blob||back.blob.size!==f.size)throw new Error(`「${f.name}」を正しく保存できませんでした`);
+        map.set(c.fileId,nid);done+=f.size;onProgress(`保存しています… (${map.size}/${new Set([...cs,...as].filter(x=>x.fileId).map(x=>x.fileId)).size})`,done/total);
+      }
+      c.fileId=nid;
+    }
+    const rec={id:newPid,name,cues:cs,audioCues:as};
+    const verr=SCPPkg.validateProjectData(rec);if(verr)throw new Error(verr);
+    const oldIds=exist&&!copy?[...new Set([...(exist.cues?[...exist.cues,...exist.audioCues].map(c=>c.fileId).filter(Boolean):[]),...await fileIdsByProject(exist.id)])]:[];
+    await commitProject(rec,created);
+    for(const id of oldIds){if(!created.includes(id)){try{await dbDel('files',id)}catch(e){console.warn(e)}}} // 上書き時のみ旧ファイルを削除（失敗しても次回掃除）
+    notifyChanged(newPid);
+    return {id:newPid,name,files:created.length};
+  }catch(e){
+    for(const id of created){try{await dbDel('files',id)}catch(_){}}
+    throw e;
+  }
+}
+async function importOne(file){
+  const b=showBusy('ファイルを確認しています…',true);
+  let pkg;
+  try{pkg=await SCPPkg.readPackage(file,{onProgress:(f,m)=>b.set(m,f)})}
+  catch(e){
+    b.done();console.warn('取り込み失敗',e);
+    await infoDialog('取り込めません（既存のデータは変更されていません）',`「${file.name}」\n${(e&&e.name==='PkgError')?e.message:'ファイルを読み込めませんでした: '+errMsg(e)}`);
+    return false;
+  }
+  b.done();
+  const m=pkg.manifest.project;
+  let mode='new';
+  if(projects.some(x=>x.id===m.id)){
+    const c=await dialog({
+      title:'同じプロジェクトがすでにあります',
+      body:`<p>提出ファイルの「${esc(m.name)}」は、すでにこの端末にあるプロジェクトと同じものです。</p><p><b>上書き</b>: 既存の内容を提出ファイルの内容に置き換えます。<br><b>コピーとして追加</b>: 既存はそのまま、別のプロジェクトとして追加します。</p>`,
+      okText:'',cancelText:'取り込まない',extra:[{label:'上書きする',value:'overwrite'},{label:'コピーとして追加',value:'copy'}]
+    });
+    if(!c)return false;
+    mode=c.choice;
+  }
+  const b2=showBusy('取り込んでいます…',true);
+  try{
+    const res=await commitPackage(pkg,mode,(msg,f)=>b2.set(msg,f));
+    b2.done();
+    await reloadFromDB();
+    toast(`「${res.name}」を取り込みました（ファイル ${res.files}件）。`,true);
+    return true;
+  }catch(e){
+    b2.done();console.error('取り込みに失敗',e);
+    await infoDialog('取り込みに失敗しました',`既存のプロジェクト・ファイルは変更されていません。\n理由: ${errMsg(e)}`);
+    return false;
+  }
+}
+async function importFiles(files){
+  if(busyOp||pid||dbFail)return;
+  busyOp=true;
+  try{for(const f of files)await importOne(f)}finally{busyOp=false;if(pendingReload)onRemoteChange();renderHome()}
+}
+$('impBtn').onclick=()=>$('pkgIn').click();
+$('pkgIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importFiles(fs)};
+
+/* ---- 本番モード ---- */
 const LIVE_INERT=['header','.left','#screenCtl']; // 次へ・前へ・暗転・音声再生/停止・終了ボタンは本番モード中も通常どおり使える
 function setLive(on){
   if(on===live)return;
@@ -1308,9 +1616,12 @@ function setLive(on){
   LIVE_INERT.forEach(sel=>{const el=document.querySelector(sel);if(on)el.setAttribute('inert','');else el.removeAttribute('inert')});
   if(on&&document.activeElement)document.activeElement.blur();
   updateNow();
+  if(!on&&pendingReload)onRemoteChange();
 }
-$('startBtn').onclick=()=>setLive(true);
+$('startBtn').onclick=()=>{if(pid)setLive(true)};
 $('endBtn').onclick=()=>setLive(false);
+// 次へ・前へ・暗転・音声のショートカットや出力画面クリックは、本番モード（またはステージ表示）中だけ有効
+const ctlActive=()=>!!pid&&(live||stageOn);
 // 本番モード中: 終了・音声ボタン以外の左クリックは「次へ」、右クリックは「前へ」
 const coarse=matchMedia('(pointer:coarse)');
 document.addEventListener('click',e=>{
@@ -1324,13 +1635,16 @@ document.addEventListener('contextmenu',e=>{
   e.preventDefault();e.stopPropagation();prev();
 },true);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(stageOn){e.preventDefault();exitStage()}else if(live){e.preventDefault();setLive(false)}});
-// Space は何も起こさない（フォーカス中のボタンを誤って押さない）
+// Space: プロジェクト表示中は既定動作（スクロール・フォーカス中ボタンの誤押下）を全面的に止める（入力欄の中は除く）
 ['keydown','keyup'].forEach(ev=>document.addEventListener(ev,e=>{
-  if(e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault();
+  if(e.code!=='Space')return;
+  const t=e.target.tagName;
+  if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+  if(pid||t==='BUTTON')e.preventDefault();
 }));
-// 矢印キー=画面キュー、Enter/S=音声キュー
+// 矢印キー=画面キュー、Enter/S=音声キュー（本番モード・ステージ表示中のみ）
 document.addEventListener('keydown',e=>{
-  if(!pid)return; // ホーム画面ではショートカット無効
+  if(!ctlActive())return;
   const t=e.target.tagName;
   if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return; // Ctrl+A / Ctrl+S などブラウザ標準操作は妨げない
@@ -1340,45 +1654,92 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Enter'){e.preventDefault();if(!e.repeat)playNextAudio()}
   else if(e.key==='s'||e.key==='S'){userStopAudio()}
 });
-let pongT=null;
-bc.onmessage=e=>{
-  const m=e.data;
-  if(!pid){ // ホーム画面中: 出力画面は黒のまま。接続状態だけ更新
-    if(m.type==='hbAck'||m.type==='pong')lastAck=Date.now();
-    if(m.type==='pong')send({type:'black'});
-    return;
-  }
-  if(m.type==='next')next();
-  else if(m.type==='prev')prev();
-  else if(m.type==='blackReq')toggleBlack();
-  else if(m.type==='audioNextReq')playNextAudio();
-  else if(m.type==='audioStopReq')userStopAudio();
-  else if(m.type==='hbAck'){lastAck=Date.now()}
-  else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
-  else if(m.type==='audioStarted'){$('audioWarn').textContent=''}
-  else if(m.type==='audioBlocked'){$('audioWarn').textContent='出力画面で音が出せません。出力画面を一度クリックしてください。'}
-  else if(m.type==='pong'){
-    $('status').textContent='出力画面: 接続中';$('status').style.color='#4a9';
-    lastAck=Date.now();
-    // 画面の現在状態を再送（音声は再送しない）
-    const sc=cues();
-    if(blackOn)send({type:'black',resync:true});else if(idx>=0&&sc[idx])send(showMsg(sc[idx],0,{resync:true}));
-  }
-};
 
-setInterval(()=>{
-  bc.postMessage({type:'hb'});
+/* ---- 出力画面との通信 ---- */
+// 出力画面が接続中か。閉じられたことを即座に検出し、タブが裏にあるときはタイマー間引きを見込んで判定を緩める
+function outConnected(){
+  if(outWin&&outWin.closed)return false;
+  const age=Date.now()-lastAck;
+  if(age<(document.hidden?75000:6000))return true;
+  return Date.now()<graceUntil&&age<75000;
+}
+function expectedKey(){
+  if(!pid||blackOn||idx<0)return 'b';
+  const c=cues()[idx];if(!c)return 'b';
+  return c.fileId?'f:'+c.fileId:'s:'+c.kind;
+}
+function resync(){ // 画面の現在状態を再送（音声は再送しない）
+  const sc=pid?cues():[];
+  if(!pid||blackOn||idx<0||!sc[idx])send({type:'black',resync:true});
+  else send(showMsg(sc[idx],0,{resync:true}));
+}
+function refreshStatus(){
   const ok=outConnected();
   $('status').textContent=ok?'出力画面: 接続中':'出力画面: 未接続';$('status').style.color=ok?'#4a9':'';
-},2000);
+}
+// 出力画面からの通知（ack）。本体の状態が合っていなければ再送する
+function onAck(m){
+  lastAck=Date.now();
+  if(m.shown===undefined)return;
+  if(m.shown!==expectedKey()){if(Date.now()-lastSendAt>1500)resync()} // 出力画面の表示が本体の状態と違えば再送（取得失敗のリトライも兼ねる）
+  else warn('file','');
+}
+bc.onmessage=e=>{
+  const m=e.data;
+  if(m.type==='bye'){lastAck=0;refreshStatus();return}
+  if(!pid){ // ホーム画面中: 出力画面は黒のまま。接続状態だけ更新
+    if(m.type==='hbAck')onAck(m);
+    if(m.type==='pong'){lastAck=Date.now();send({type:'black'})}
+    return;
+  }
+  if(m.type==='next'||m.type==='prev'||m.type==='blackReq'||m.type==='audioNextReq'||m.type==='audioStopReq'){
+    if(!ctlActive())return; // 本番モード・ステージ表示中以外は出力画面からの操作を受け付けない
+    if(m.type==='next')next();
+    else if(m.type==='prev')prev();
+    else if(m.type==='blackReq')toggleBlack();
+    else if(m.type==='audioNextReq')playNextAudio();
+    else userStopAudio();
+  }
+  else if(m.type==='hbAck')onAck(m);
+  else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
+  else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;$('audioWarn').textContent=''}
+  else if(m.type==='audioBlocked'){clearTimeout(audioStartTimer);audioStartTimer=null;$('audioWarn').textContent='出力画面で音が出せません。出力画面を一度クリックしてください。'}
+  else if(m.type==='videoBlocked')warn('video','⚠ 出力画面で動画の自動再生がブロックされました（映像は止まっているか、音が出ていません）。\n出力画面を一度クリックすると再生が始まります（このクリックでは次へ進みません）。');
+  else if(m.type==='videoStarted')warn('video','');
+  else if(m.type==='fileMissing'){
+    warn('file','⚠ 出力画面でファイルを取得できません。出力画面を開き直すか、このページを再読み込みしてください。');
+    if(m.audio&&audioPlaying&&!stageOn){const c=proj().audioCues[aidx];if(c){clearTimeout(audioStartTimer);audioStartTimer=null;localPlay(c)}}
+  }
+  else if(m.type==='pong'){
+    lastAck=Date.now();refreshStatus();$('status').style.color='#4a9';
+    resync();
+  }
+};
+setInterval(()=>{bc.postMessage({type:'hb'});refreshStatus()},2000);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  graceUntil=Date.now()+2000; // 裏にいる間はタイマーが間引かれ ack が古い。確認の ack が届くまで猶予を与える
+  try{bc.postMessage({type:'hb'})}catch(e){}
+  refreshStatus();setTimeout(refreshStatus,600);
+});
+// ページを離れる・bfcacheに入るとき
+addEventListener('pagehide',()=>{try{sync.postMessage({type:'open',tab:TAB,pid:null})}catch(e){}});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+
+/* ---- 起動 ---- */
 (async()=>{
-  db=await openDB();
-  const f=localStorage.getItem('scp_fade');
-  if(f!==null){state.fade=parseFloat(f);$('fadeSel').value=f}
-  await loadProjects();
+  const f=lsGet('scp_fade');
+  if(f!==null&&!isNaN(parseFloat(f))){state.fade=parseFloat(f);$('fadeSel').value=f}
+  try{db=await openDB()}catch(e){dbFail=e;console.error('DBを開けません',e)}
+  if(db){
+    // データの永続化を要求（ストレージ逼迫時にブラウザが勝手に消さないようにする）
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+    try{await loadProjects()}catch(e){dbFail=e;console.error('プロジェクトの読み込みに失敗',e)}
+  }
   document.body.classList.add('home');
   renderHome();
   send({type:'ping'});
+  if(db&&!dbFail)await runLegacyMigration();
 })();
 }
 </script>

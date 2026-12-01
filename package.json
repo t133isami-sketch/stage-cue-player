@@ -3,8 +3,12 @@
   "private": true,
   "description": "ショーケース（キュー再生アプリ）。テスト用の設定のみ。アプリ本体は ショーケース.html（ビルド不要）。",
   "scripts": {
-    "test:crypto": "node --test tests/crypto.test.js",
-    "test:e2e": "node tests/e2e.js",
-    "test": "npm run test:crypto && npm run test:e2e"
+    "bump-sw": "node scripts/bump-sw.js",
+    "test:unit": "node --test tests/legacy.test.js tests/package.test.js tests/structure.test.js",
+    "test:e2e:main": "node tests/e2e.js",
+    "test:e2e:pkg": "node tests/e2e-pkg.js",
+    "test:e2e:audit": "node tests/e2e-audit.js",
+    "test:e2e": "npm run test:e2e:main && npm run test:e2e:pkg && npm run test:e2e:audit",
+    "test": "node scripts/bump-sw.js --check && npm run test:unit && npm run test:e2e"
   }
 }
