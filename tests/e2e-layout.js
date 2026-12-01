@@ -34,7 +34,7 @@ const measure=page=>page.evaluate(()=>{
   const right=document.querySelector('.right');
   return {docW:de.scrollWidth,cw,iw:innerWidth,ih:innerHeight,sx,out,inner,lists,inputMin,
     rightInner:right.scrollHeight>right.clientHeight+1,rightB:R('.right').b,
-    ctl:Object.fromEntries(['#go','#goA','#prev','#black','#stopA','#startBtn','#openOut','#stageBtn','#fadeSel','#pvBox','#curName'].map(s=>[s,R(s)]))};
+    ctl:Object.fromEntries(['#go','#goA','#prev','#black','#aPause','#vPause','#startBtn','#openOut','#stageBtn','#fadeSel','#pvBox','#curName'].map(s=>[s,R(s)]))};
 });
 
 async function main(base){
@@ -59,7 +59,7 @@ async function main(base){
     await page.evaluate(()=>window.scrollTo(0,0));
     const m=await measure(page);const tag=`${w}×${h}`;
     check(`${tag}: 本番操作（次へ・音声・前へ・暗転・音声停止・プレビュー・今の画面）が、スクロールなしで画面内に収まる`,
-      !m.rightInner&&['#go','#goA','#prev','#black','#stopA','#pvBox','#curName'].every(s=>m.ctl[s]&&m.ctl[s].b<=m.ih&&m.ctl[s].t>=0),JSON.stringify({ih:m.ih,rightB:m.rightB,stopA:m.ctl['#stopA']}));
+      !m.rightInner&&['#go','#goA','#prev','#black','#aPause','#vPause','#pvBox','#curName'].every(s=>m.ctl[s]&&m.ctl[s].b<=m.ih&&m.ctl[s].t>=0),JSON.stringify({ih:m.ih,rightB:m.rightB,aPause:m.ctl['#aPause']}));
     check(`${tag}: 本番操作の欄の中でスクロールしない（枠内スクロールなし）`,!m.rightInner);
   }
   // 一覧が長くなったら欄が縦に伸び、ページ全体が縦に伸びる（本番操作は画面に付いてくる）
@@ -74,7 +74,7 @@ async function main(base){
   await page.click('#startBtn');await page.waitForTimeout(300);
   for(const [w,h] of [[1920,1080],[1536,864],[1366,768]]){
     await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250);
-    const q=await page.evaluate(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {t:b.top,b:b.bottom}};const right=document.querySelector('.right');return {ih:innerHeight,rightInner:right.scrollHeight>right.clientHeight+1,ids:['#go','#goA','#stopA','#stopV','#prev','#black','#pvBox','#vSeek','#aSeek','#curName'].map(s=>[s,r(s)])}});
+    const q=await page.evaluate(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {t:b.top,b:b.bottom}};const right=document.querySelector('.right');return {ih:innerHeight,rightInner:right.scrollHeight>right.clientHeight+1,ids:['#go','#goA','#aPause','#vPause','#prev','#black','#pvBox','#vSeek','#aSeek','#curName'].map(s=>[s,r(s)])}});
     check(`本番モード中 ${w}×${h}: 本番操作・停止ボタン・シークバー・今の画面がスクロールなしで画面内に収まる`,!q.rightInner&&q.ids.every(([s,r])=>r.t>=0&&r.b<=q.ih),JSON.stringify({ih:q.ih,over:q.ids.filter(([s,r])=>r.b>q.ih||r.t<0)}));
   }
   await page.setViewportSize({width:1366,height:768});await page.waitForTimeout(200);

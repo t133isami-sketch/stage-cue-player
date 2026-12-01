@@ -226,7 +226,7 @@ async function main(base){
     };
     await page.click('#startBtn');
     await works('スタート直後');
-    for(const [sel,lab] of [['#prev','「前へ」ボタンをクリックした直後'],['#go','「次へ」ボタンをクリックした直後'],['#goA','「音声を再生」ボタンをクリックした直後'],['#stopA','「音声を停止」ボタンをクリックした直後'],['#black','「暗転」ボタンをクリックした直後']]){
+    for(const [sel,lab] of [['#prev','「前へ」ボタンをクリックした直後'],['#go','「次へ」ボタンをクリックした直後'],['#goA','「音声を再生」ボタンをクリックした直後'],['#aRestart','「音声の最初から」ボタンをクリックした直後'],['#aPause','「音声の一時停止」ボタンをクリックした直後'],['#aResume','「音声の再開」ボタンをクリックした直後'],['#vPause','「動画の一時停止」ボタンをクリックした直後'],['#black','「暗転」ボタンをクリックした直後']]){
       const dis=await page.evaluate(s=>document.querySelector(s).disabled,sel);
       if(dis)continue;
       await page.click(sel);await page.waitForTimeout(200);

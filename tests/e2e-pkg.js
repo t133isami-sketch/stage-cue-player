@@ -90,7 +90,7 @@ const names=async(page,k)=>page.evaluate(k=>[...document.querySelectorAll('#list
       await B.waitForFunction(()=>document.getElementById('curName').textContent.includes('VIDEO'),null,{timeout:8000}).catch(()=>{});
       check('取り込んだ動画が出力画面で再生される',await popup.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&v.currentTime>0.2&&!v.paused},null,{timeout:10000}).then(()=>true).catch(()=>false));
     }
-    await B.click('#stopA').catch(()=>{});await H.goHome(B);
+    await B.keyboard.press('s').catch(()=>{});await H.goHome(B);
 
     head('提出パッケージ: 同じID（同じプロジェクト）が既にあるときの選択肢');
     await importViaUI(B,{name:exp.fname,mimeType:'application/zip',buffer:exp.buf});

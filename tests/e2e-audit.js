@@ -279,14 +279,14 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await page.evaluate(()=>{window.__plays.length=0});
       await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');
       check('10: 閉じた直後でも音声はこの端末で再生され、再生を開始している',await page.waitForFunction(()=>window.__plays.some(p=>p.tag==='AUDIO'&&!p.muted),null,{timeout:4000}).then(()=>true).catch(()=>false)&&(await H.text(page,'#aCurLbl')).includes('再生中'));
-      await page.click('#stopA');
+      await page.keyboard.press('s');
       // 出力画面が開いているのに音声開始通知が来ない → ローカルへフォールバック
       const p2=await H.openOutput(ctx,page);
       await p2.evaluate(()=>{const o=bc.onmessage;bc.onmessage=e=>{if(e.data.type==='audio'||e.data.type==='audioStop')return;o(e)}});
       await page.evaluate(()=>{window.__plays.length=0});
       await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');
       check('10: 出力画面が開始通知を返さないときは、約2.5秒でこの端末の再生へフォールバックする',await page.waitForFunction(()=>window.__plays.some(p=>p.tag==='AUDIO'&&!p.muted),null,{timeout:6000}).then(()=>true).catch(()=>false));
-      await page.click('#stopA');
+      await page.keyboard.press('s');
       // 28: 裏タブでは判定を緩め、表に戻ったら再判定
       await p2.evaluate(()=>{bc.onmessage=null}); // 以後 ack が来ない
       await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true})});
@@ -333,8 +333,8 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await page.waitForFunction(()=>document.querySelectorAll('#list-s .item').length===1);
       await page.waitForTimeout(500);
       check('25: 表示中の画面キューを削除すると、画面だけ黒くなる（出力画面の映像が消える）',(await curName(page))==='（暗転）'&&await popup.waitForFunction(()=>!document.querySelector('#layer img'),null,{timeout:4000}).then(()=>true).catch(()=>false));
-      check('25: 再生中の音声は止まらない（再生中表示のまま・停止ボタンが有効）',(await H.text(page,'#aCurLbl')).includes('再生中')&&await page.evaluate(()=>!document.getElementById('stopA').disabled));
-      await page.click('#stopA');
+      check('25: 再生中の音声は止まらない（再生中表示のまま・一時停止ボタンが有効）',(await H.text(page,'#aCurLbl')).includes('再生中')&&await page.evaluate(()=>!document.getElementById('aPause').disabled));
+      await page.keyboard.press('s');
       await H.goHome(page);
       // 19: 表示するキューが無い状態で暗転トグル
       await H.newProject(page,st,'空の班');await H.openProject(page,st,'空の班');

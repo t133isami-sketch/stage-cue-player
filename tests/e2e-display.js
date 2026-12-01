@@ -185,7 +185,7 @@ async function main(base){
       const played=await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.1),null,{timeout:8000}).then(()=>true).catch(()=>false);
       const st1=await outState(pop);
       check('1-9: 音声のみのキュー: 出力画面で音声が鳴り、画面（直前の画像）は変わらない',played&&st1.tag==='IMG'&&st1.w===450&&(await H.text(page,'#aCurName'))==='AUD-ONLY'&&(await cur(page))===(await page.evaluate(()=>document.querySelectorAll('#list-s .item input')[1].value)),JSON.stringify(st1));
-      await page.click('#stopA');
+      await page.keyboard.press('s');
       check('1-10: 音声の停止で鳴り止み、画面は変わらない',await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused),null,{timeout:5000}).then(()=>true).catch(()=>false)&&(await outState(pop)).w===450);
     }
     errs(st,'1-11: ページエラー・コンソールエラーが無い');

@@ -83,7 +83,7 @@ async function regression(base){
   await page.click('#goA');
   await page.waitForFunction(()=>document.getElementById('aCurName').textContent!=='—',null,{timeout:8000}).catch(()=>{});
   check('音声キューの再生操作が動く',(await H.text(page,'#aCurName'))===M.wavName);
-  await page.click('#stopA');
+  await page.keyboard.press('s');
   const before=await H.text(page,'#curName');{const b=await blankPt();await page.mouse.click(b.x,b.y)}await page.waitForTimeout(250);
   check('本番モード中の左クリックで「次へ」',(await H.text(page,'#curName'))!==before);
   check('本番モード中はホームへ戻れない',await (async()=>{await page.evaluate(()=>document.getElementById('homeBtn').click());return !(await page.evaluate(()=>document.body.classList.contains('home')))})());

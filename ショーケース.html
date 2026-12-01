@@ -588,7 +588,7 @@ if(IS_OUTPUT){
     if(aEl){aEl.onended=null;aEl.pause();aEl.removeAttribute('src');aEl.load();aEl=null}
     if(aURL){URL.revokeObjectURL(aURL);aURL=null}
   }
-  async function playAudio(fileId){
+  async function playAudio(fileId,at){
     stopAudio();
     const my=aTok;
     const rec=await getFile(fileId);
@@ -596,6 +596,7 @@ if(IS_OUTPUT){
     if(!rec){bc.postMessage({type:'fileMissing',fileId,audio:true});return}
     aURL=URL.createObjectURL(rec.blob);
     const a=new Audio(aURL);aEl=a;
+    if(at>0)a.addEventListener('loadedmetadata',()=>{try{a.currentTime=Math.min(at,Math.max(0,(a.duration||at)-0.05))}catch(e){}},{once:true}); // 止めたところから再開
     a.onended=()=>bc.postMessage({type:'audioEnded'});
     // 再生位置を操作画面へ知らせる（操作画面のシークバー用。出力画面には何も表示しない）
     let lastP=0;
@@ -644,7 +645,7 @@ if(IS_OUTPUT){
     else if(m.type==='audio'){ // 音声は、操作画面が指名した出力画面（複数あるときは先に開いた1つ）だけで鳴らす
       if(m.to&&m.to!==OUT_ID)return;
       bc.postMessage({type:'audioAck',id:OUT_ID}); // 受け取った（読み込みに時間がかかっても、操作側で代わりに鳴らさない）
-      playAudio(m.fileId);
+      playAudio(m.fileId,m.at);
     }
     else if(m.type==='audioStop')stopAudio();
     else if(m.type==='vctl'){const v=layer.querySelector('video');if(v){if(m.op==='pause')v.pause();else{if(m.op==='restart')v.currentTime=0;v.play().catch(()=>{})}}}
@@ -1326,7 +1327,7 @@ function updateNow(){
   $('aCurLbl').textContent='今の音声'+(audioPlaying?(audioHeld?'（一時停止中）':'（再生中）'):'');
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
-  $('goA').disabled=!ac[aidx+1]; // 次の音声が無いとき（最後の音声・音声なし）は押せない
+  $('goA').disabled=!(ac[aidx+1]||(!audioPlaying&&audioStoppedOk())); // 次の音声が無いとき（最後の音声・音声なし）は押せない
   updateMediaBtns();
   updateMarks();
 }
@@ -1501,7 +1502,7 @@ function toggleBlack(){
 let lAudio=null,lTok=0,audioStartTimer=null;
 const BROKEN_AUDIO='この音声ファイルは再生できません（ファイルが壊れているか、対応していない形式です）。';
 function localStop(){lTok++;if(lAudio){lAudio.onended=null;lAudio.pause();lAudio=null}}
-async function localPlay(c){
+async function localPlay(c,at){
   localStop();const my=lTok;
   const failPlay=msg=>{if(my!==lTok)return;lAudio=null;audioPlaying=false;$('audioWarn').textContent=msg;updateNow()}; // 実際に始まらなかったら「再生中」を戻す
   let url=thumbCache.get(c.fileId);
@@ -1512,20 +1513,22 @@ async function localPlay(c){
     url=URL.createObjectURL(rec.blob);thumbCache.set(c.fileId,url);
   }
   const a=new Audio(url);lAudio=a;
+  if(at>0)a.addEventListener('loadedmetadata',()=>{try{a.currentTime=Math.min(at,Math.max(0,(a.duration||at)-0.05))}catch(e){}},{once:true});
   a.onended=()=>{if(lAudio===a){lAudio=null;audioPlaying=false;updateNow()}};
   try{await a.play()}catch(e){failPlay(e&&e.name==='NotAllowedError'?'音声を再生できませんでした。もう一度タップしてください。':BROKEN_AUDIO)}
 }
-function playAudio(i){
+function playAudio(i,at){
+  at=at>0?at:0;
   const ac=proj().audioCues;
   if(i<0||i>=ac.length)return;
   const c=ac[i];
-  aidx=i;audioPlaying=true;audioHeld=false;audioUserPaused=false;aProg={t:0,d:0};$('audioWarn').textContent='';
+  aidx=i;audioPlaying=true;audioHeld=false;audioUserPaused=false;audioStopped=null;aProg={t:at,d:0};$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
-  if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c)}
+  if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c,at)}
   else{
-    localStop();send({type:'audio',fileId:c.fileId,to:audioTarget()});
+    localStop();send({type:'audio',fileId:c.fileId,to:audioTarget(),at});
     // 出力画面から開始（または再生ブロック）の通知が来なければ、この端末で再生する
-    const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});localPlay(c)}},2500);
+    const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});localPlay(c,at)}},2500);
   }
   updateNow();
 }
@@ -1534,6 +1537,7 @@ function playNextAudio(){
   flash('goA');
   // Enter＝「次の音声を再生」。再生中に押すと、いまの音声を中断して次が始まる。次が無い（最後の音声）ときは何も起きない
   // （終了後も、最後の音声のリピートにはならない。もう一度聞くときは一覧の▶）
+  if(audioStopped&&audioStoppedOk()){resumeStopped();return} // Sで止めたあとは、止めた音声を止めた位置から再開（次の音声へは進まない）
   if(!ac[aidx+1])return;
   playAudio(aidx+1);
 }
@@ -1561,7 +1565,10 @@ function videoOp(op){ // 'pause' | 'play' | 'restart'
 // 音声の操作。一時停止は位置を保持し（自動の「暗転で一時停止→解除で再開」とは別に、本人が止めたものは暗転解除では再開しない）、最初からは0秒から鳴らし直す
 let audioUserPaused=false;
 function userPauseAudio(){if(!audioPlaying||audioHeld)return;flash('aPause');audioUserPaused=true;pauseAudio()}
-function userResumeAudio(){if(!audioPlaying||!audioHeld)return;flash('aResume');resumeAudio(true)}
+function userResumeAudio(){
+  if(!audioPlaying&&audioStoppedOk()){resumeStopped();return}
+  if(!audioPlaying||!audioHeld)return;flash('aResume');resumeAudio(true);
+}
 function userRestartAudio(){
   const ac=(proj()||{}).audioCues||[];
   if(!ac.length)return;
@@ -1578,9 +1585,16 @@ function updateMediaBtns(){
   set('vResume',!(vc&&(blackOn?canResume:(v&&(v.paused||v.ended)))));
   set('aRestart',!ac.length);
   set('aPause',!(audioPlaying&&!audioHeld));
-  set('aResume',!(audioPlaying&&audioHeld));
+  set('aResume',!((audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk())));
 }
-function userStopAudio(){stopAudio()}
+// Sキー・停止: 音声を止める。止めた音声と位置を覚えておき、「再開」（止めた位置から）・「最初から」（0秒から）・Enter／次の音声ボタン（再開）で鳴らし直せる
+let audioStopped=null; // {pid,i,t}
+const audioStoppedOk=()=>!!audioStopped&&audioStopped.pid===pid&&!!((proj()||{}).audioCues||[])[audioStopped.i];
+function userStopAudio(){
+  if(audioPlaying){const t=lAudio?lAudio.currentTime:aProg.t,i=aidx;stopAudio();audioStopped={pid,i,t:isFinite(t)?t:0};aProg={t:audioStopped.t,d:aProg.d};updateNow()}
+  else stopAudio();
+}
+function resumeStopped(){if(!audioStoppedOk())return;const {i,t}=audioStopped;flash('aResume');playAudio(i,t)}
 // 暗転（B・末尾の先）: 画面を隠し、音声は一時停止（位置を保持）。暗転を解除すると続きから再生する
 let audioHeld=false;
 function pauseAudio(){
@@ -1597,7 +1611,7 @@ function resumeAudio(force){
   updateNow();
 }
 function stopAudio(){
-  audioHeld=false;audioUserPaused=false;
+  audioHeld=false;audioUserPaused=false;audioStopped=null;
   audioPlaying=false;$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
   localStop();
