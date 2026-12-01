@@ -77,11 +77,18 @@ function wire(page,state){
   state.errors=[];state.alerts=[];state.promptText='';state.confirmAnswer=true;
   page.on('pageerror',e=>{if(!/注入/.test(e.message))state.errors.push('pageerror: '+e.message)});
   page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|favicon/.test(m.text())&&!(state.ignoreConsole&&state.ignoreConsole.test(m.text())))state.errors.push('console: '+m.text())});
-  page.on('dialog',async d=>{
-    if(d.type()==='prompt')await d.accept(state.promptText);
-    else if(d.type()==='confirm')state.confirmAnswer?await d.accept():await d.dismiss();
-    else{state.alerts.push(d.message());await d.accept()}
+  // アプリは標準ダイアログを使わずページ内モーダル（#mdl[data-ask]）を出す。テストでは state の値で自動応答する
+  page.exposeFunction('__scpAsk',()=>({text:state.promptText,yes:state.confirmAnswer})).catch(()=>{});
+  page.addInitScript(()=>{
+    const answer=async ov=>{
+      const a=await window.__scpAsk();
+      if(ov.dataset.ask==='text'){ov.querySelector('input[name=v]').value=a.text;ov.querySelector('.mok').click()}
+      else ov.querySelector(a.yes?'.mok':'.mc').click();
+    };
+    new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.id==='mdl'&&n.dataset.ask)setTimeout(()=>answer(n),0)})
+      .observe(document,{childList:true,subtree:true});
   });
+  page.on('dialog',async d=>{state.alerts.push(d.message());await d.accept()}); // 標準ダイアログが出たら記録（出ないのが正）
 }
 const appUrl=base=>base+encodeURI(APPFILE);
 async function boot(base,ctx,opt={}){

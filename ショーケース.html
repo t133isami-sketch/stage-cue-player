@@ -688,12 +688,12 @@ async function resyncCurrent(){
 /* ---------- ダイアログ・処理中表示 ---------- */
 // fields: [{name,label,ac}]（パスワード入力欄）。run(values) は {ok:true,result}|{error:'...'} を返す（入力欄を閉じる前に検証できる）。
 // extra: [{label,value,keep?,fn?}]（keep なら閉じずに fn を実行）。戻り値: {values,result,choice}|null（キャンセル）
-function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャンセル',extra=[],run}){
+function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャンセル',extra=[],run,ask}){
   return new Promise(resolve=>{
-    const ov=document.createElement('div');ov.id='mdl';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+    const ov=document.createElement('div');ov.id='mdl';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');if(ask)ov.dataset.ask=ask;
     ov.innerHTML=`<form class="mbox" autocomplete="off"><h2>${esc(title)}</h2>${body}`
-      +fields.map(x=>`<label>${esc(x.label)}<input type="password" name="${x.name}" autocomplete="${x.ac||'off'}" spellcheck="false" autocapitalize="off" autocorrect="off"></label>`).join('')
-      +(fields.length?'<label class="chk"><input type="checkbox" class="showpw"> パスワードを表示する</label>':'')
+      +fields.map(x=>`<label>${esc(x.label)}<input type="${x.type||'password'}"${x.type==='text'?'':' data-pw="1"'} name="${x.name}" value="${esc(x.value||'')}" autocomplete="${x.ac||'off'}" spellcheck="false" autocapitalize="off" autocorrect="off"${x.type==='text'?' enterkeyhint="done"':''}></label>`).join('')
+      +(fields.some(x=>!x.type||x.type==='password')?'<label class="chk"><input type="checkbox" class="showpw"> パスワードを表示する</label>':'')
       +(ack?`<label class="chk"><input type="checkbox" name="ack"> <span>${esc(ack)}</span></label>`:'')
       +`<div class="err" role="alert"></div><div class="mops">${extra.map((x,i)=>`<button type="button" class="ex${x.keep?' keep':''}" data-i="${i}">${esc(x.label)}</button>`).join('')}<button type="button" class="mc">${esc(cancelText)}</button>${okText?`<button type="submit" class="mok go">${esc(okText)}</button>`:''}</div></form>`;
     const form=ov.firstChild,err=ov.querySelector('.err');
@@ -709,7 +709,7 @@ function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャン�
       close({choice:x.value});
     });
     const sp=ov.querySelector('.showpw');
-    if(sp)sp.onchange=()=>form.querySelectorAll('input[name]').forEach(i=>{if(i.type==='password'||i.type==='text'){if(i.name!=='ack')i.type=sp.checked?'text':'password'}});
+    if(sp)sp.onchange=()=>form.querySelectorAll('input[data-pw]').forEach(i=>{i.type=sp.checked?'text':'password'});
     form.onsubmit=async e=>{
       e.preventDefault();if(working)return;
       const values={};
@@ -720,13 +720,22 @@ function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャン�
       try{r=run?await run(values):{ok:true}}catch(ex){r={error:'処理に失敗しました: '+(ex&&ex.message||ex)}}
       if(r&&r.ok){close({values,result:r.result});return}
       working=false;form.querySelectorAll('button,input').forEach(x=>x.disabled=false);
-      form.querySelectorAll('input[name]').forEach(i=>{if(i.name!=='ack'&&(i.type==='password'||i.type==='text'))i.value=''});
+      form.querySelectorAll('input[data-pw]').forEach(i=>{i.value=''});
       err.style.color='';err.textContent=(r&&r.error)||'エラー';
       const first=form.querySelector('input[name]');if(first)first.focus();
     };
     app.inert=true;document.body.appendChild(ov);
-    const first=form.querySelector('input[name]')||ov.querySelector('.mc');first.focus();
+    const first=form.querySelector('input[name]:not([name=ack])')||ov.querySelector('.mok')||ov.querySelector('.mc');first.focus();if(first.select&&first.type==='text')first.select();
   });
+}
+// ブラウザ標準のダイアログ（入力・確認・通知）は埋め込みブラウザ（WebView）で表示されないため、ページ内ダイアログで代用する
+async function promptDialog(title,label,def,okText='OK'){
+  const r=await dialog({title,fields:[{name:'v',label,type:'text',value:def}],okText,ask:'text'});
+  return r?r.values.v:null;
+}
+async function confirmDialog(title,text,okText='削除する'){
+  const r=await dialog({title,body:`<p style="white-space:pre-wrap">${esc(text)}</p>`,okText,ask:'confirm'});
+  return !!r;
 }
 const infoDialog=(title,text,extraHtml='')=>dialog({title,body:`<p style="white-space:pre-wrap">${esc(text)}</p>${extraHtml}`,okText:'',cancelText:'閉じる'});
 // 処理中表示（操作をブロック）。set(メッセージ, 進捗0〜1)
@@ -1077,7 +1086,7 @@ function clearIns(){document.querySelectorAll('.ins-before,.ins-after').forEach(
 
 async function removeCue(k,i){
   const a=arr(k),c=a[i];
-  if(!c||!confirm(`「${c.name}」を削除しますか？`))return;
+  if(!c||!await confirmDialog('キューの削除',`「${c.name}」を削除しますか？`))return;
   const cur=getIdx(k)>=0?a[getIdx(k)]:null;
   a.splice(i,1);
   if(cur===c){
@@ -1341,15 +1350,15 @@ $('projSel').onchange=async e=>{
   if(!ok)$('projSel').value=pid;
 };
 // プロジェクト名: 前後の空白は取り除き、空白だけの名前は禁止
-function askName(msg,def){
-  const n=prompt(msg,def);
+async function askName(msg,def){
+  const n=await promptDialog(msg,'プロジェクト名',def);
   if(n===null)return null;
   const name=n.trim();
   if(!name){toast('プロジェクト名を空（空白だけ）にはできません。');return null}
   return name;
 }
 async function createProject(){
-  const name=askName('新しいプロジェクト名','プロジェクト'+(projects.length+1));
+  const name=await askName('新しいプロジェクト名','プロジェクト'+(projects.length+1));
   if(!name)return null;
   const p={id:uid(),name,cues:[],audioCues:[]};
   try{await dbPut('projects',p)}catch(e){toast('プロジェクトを作成できませんでした。\n理由: '+errMsg(e));return null}
@@ -1358,7 +1367,7 @@ async function createProject(){
 $('projNew').onclick=async()=>{const p=await createProject();if(p)await switchProject(p.id)};
 $('projRen').onclick=async()=>{
   const p=proj();if(!p)return;
-  const name=askName('プロジェクト名を変更',p.name);
+  const name=await askName('プロジェクト名を変更',p.name);
   if(!name)return;
   p.name=name;await saveProj();renderProjSel(); // 失敗時は保存失敗の通知と、元の名前への巻き戻しが行われる
 };
@@ -1373,7 +1382,7 @@ async function deleteProjectData(p){
 }
 $('projDel').onclick=async()=>{
   const p=proj();if(!p)return;
-  if(!confirm(`プロジェクト「${p.name}」とそのファイルをすべて削除しますか？`))return;
+  if(!await confirmDialog('プロジェクトの削除',`プロジェクト「${p.name}」とそのファイルをすべて削除しますか？`))return;
   await flushSaves();
   try{await deleteProjectData(p)}catch(e){toast('削除に失敗しました。\n理由: '+errMsg(e));return}
   sendBlack();if(stageOn)exitStage();
@@ -1405,7 +1414,7 @@ function renderHome(){
     c.querySelector('.open').onclick=()=>openProject(p.id);
     const ren=c.querySelector('.ren');
     if(ren)ren.onclick=async()=>{
-      const n=askName('プロジェクト名を変更',p.name);
+      const n=await askName('プロジェクト名を変更',p.name);
       if(!n)return;
       const old=p.name;p.name=n;
       try{await dbPut('projects',p);notifyChanged(p.id)}catch(e){p.name=old;toast('名前を変更できませんでした（保存に失敗）。\n理由: '+errMsg(e))}
@@ -1417,7 +1426,7 @@ function renderHome(){
       const msg=p.locked?`「${p.name}」は旧パスワード保護のプロジェクトです。\nパスワードがなくても削除できますが、削除したデータは元に戻せません。\n本当に、プロジェクトとそのファイルをすべて削除しますか？`
         :p.broken?`壊れたプロジェクト「${p.name}」とそのファイルをすべて削除しますか？（元に戻せません）`
         :`プロジェクト「${p.name}」とそのファイルをすべて削除しますか？`;
-      if(!confirm(msg))return;
+      if(!await confirmDialog('プロジェクトの削除',msg))return;
       try{await deleteProjectData(p)}catch(e){toast('削除に失敗しました。\n理由: '+errMsg(e));return}
       projects=projects.filter(x=>x.id!==p.id);renderHome();
     };

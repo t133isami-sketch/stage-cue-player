@@ -140,6 +140,7 @@ async function legacyMigration(base){
   await H.openCard(page,secondName);await page.waitForSelector('#mdl input[name=pw]');
   await page.fill('#mdl input[name=pw]',secondName==='暗号班A'?PW_A:PW_B);await page.click('#mdl .mok');
   await page.waitForFunction(()=>!document.getElementById('mdl')&&!document.body.classList.contains('home'),null,{timeout:60000});
+  await page.waitForFunction(()=>document.querySelectorAll('#list-s .item').length>=1,null,{timeout:8000}).catch(()=>{});
   check('ホームのカードから後で変換して、そのまま開ける',(await H.itemCount(page,'s'))>=1);
   const fin=await H.dumpDB(page);
   check('全プロジェクトが通常形式になり、暗号レコードが1件も残らない',fin.projects.every(p=>!p.enc)&&fin.files.every(f=>!f.enc)&&fin.projects.length===3);
