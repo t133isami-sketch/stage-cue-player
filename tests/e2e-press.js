@@ -108,7 +108,7 @@ async function main(base){
     const names0=await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value));
     await page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(3)');await page.waitForTimeout(500);
     check('並べ替え（↓ボタン）は従来どおり使える',(await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value))).join()===[names0[1],names0[0],...names0.slice(2)].join(),JSON.stringify({names0,now:await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value))}));
-    const g1=await center(page,'#list-s .item:nth-child(1) .grip'),g2=await center(page,'#list-s .item:nth-child(2)');
+    const [g1,g2]=await page.evaluate(()=>{const a=document.querySelector('#list-s .item:nth-child(1) .grip');a.scrollIntoView({block:'center'});const c=e=>{const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}};return [c(a),c(document.querySelector('#list-s .item:nth-child(2)'))]}); // 同じスクロール位置で両方の座標を取る
     await page.mouse.move(g1.x,g1.y);await page.mouse.down();await page.mouse.move(g1.x,g1.y+20,{steps:4});await page.mouse.move(g2.x,g2.y+25,{steps:6});await page.mouse.up();
     await page.waitForTimeout(600);
     check('並べ替え（つまみ☰のドラッグ）は従来どおり使える',(await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value))).join()===names0.join(),String(await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value))));

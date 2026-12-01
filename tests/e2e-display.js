@@ -283,9 +283,10 @@ async function main(base){
     await pop3.close();
     const pop4=await H.openOutput(B.ctx,B.page);
     await B.page.click('#startBtn');
-    check('3-10: 本番終了→出力画面を開く→スタート: 直前のキューが出力画面にそのまま出ている',await waitOut(pop4,{img:450},10000));
+    check('3-10: 本番終了→出力画面を開く→スタート: 本番終了で開始前に戻っているので、出力画面は暗転のまま（開始前）',await waitOut(pop4,{dark:1},10000));
+    await ctlKey(B.page,'ArrowRight');await waitOut(pop4,{img:800},10000);await ctlKey(B.page,'ArrowRight');await waitOut(pop4,{img:450},10000);
     await ctlKey(B.page,'ArrowRight');
-    check('3-11: 続けて「次へ」で末尾を過ぎると暗転',await waitOut(pop4,{dark:1}));
+    check('3-11: 1番目から「次へ」で進め、末尾を過ぎると暗転',await waitOut(pop4,{dark:1}));
     errs(B.st,'3-12: ページエラー・コンソールエラーが無い（開閉）');
     await B.ctx.close();
 
@@ -552,9 +553,9 @@ async function main(base){
     await page.bringToFront();await page.click('#startBtn');await ctlKey(page,'ArrowRight');await waitOut(pop,{img:800});
     await ctlKey(page,'Escape');
     check('7-16: 本番中にEscで本番モードを終了できる',await page.waitForFunction(()=>!document.body.classList.contains('live'),null,{timeout:4000}).then(()=>true).catch(()=>false));
-    check('7-17: 本番終了後も出力画面の表示はそのまま（勝手に消えない）',(await outState(pop)).w===800);
+    check('7-17: 本番終了後は出力画面が暗転し、音声も止まる（映像が出たまま残らない）',await waitOut(pop,{dark:1},4000));
     await pop.bringToFront();await pop.keyboard.press('ArrowRight');await pop.waitForTimeout(500);
-    check('7-18: 本番終了後は出力画面のキー・クリックでキューが進まない',(await cur(page))==='IMG-L'&&(await outState(pop)).w===800);
+    check('7-18: 本番終了後は出力画面のキー・クリックでキューが進まない（暗転のまま）',(await cur(page))==='（暗転）'&&await waitOut(pop,{dark:1},2000));
     await page.bringToFront();await H.goHome(page);
     check('7-19: ホームへ戻ると出力画面は暗転する（映像・画像が残らない）',await waitOut(pop,{dark:1})&&await centerIs(pop,BLK));
     await H.openProject(page,st,'表示検証班');

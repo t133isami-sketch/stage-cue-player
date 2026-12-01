@@ -42,6 +42,8 @@ async function regression(base){
   check('本番モード中は←キーで前のキューへ',true);
   // 1番目で「前へ」→ 開始前（暗転）へ戻り、「次へ」で1番目が出る（←キー・右クリック・「前へ」ボタン）
   const firstName=await page.evaluate(()=>document.querySelector('#list-s .item input').value);
+  // 何もない場所（セクション見出しの余白）の座標。固定の座標だと、画面の部品の配置が変わったときにボタンの上に当たってしまう
+  const blankPt=()=>page.evaluate(()=>{const r=document.querySelector('.left>section:nth-of-type(1)>h2').getBoundingClientRect();return {x:r.left+12,y:r.top+r.height/2}});
   const backToStart=async how=>{
     await how();
     await page.waitForFunction(()=>document.getElementById('curName').textContent==='（暗転）',null,{timeout:3000}).catch(()=>{});
@@ -52,7 +54,7 @@ async function regression(base){
     return dark&&outDark&&(await H.text(page,'#curName'))===firstName;
   };
   check('1番目で←キー: 開始前（暗転）に戻り、次へで1番目が出る',await backToStart(()=>page.keyboard.press('ArrowLeft')));
-  check('1番目で右クリック: 開始前（暗転）に戻り、次へで1番目が出る',await backToStart(()=>page.mouse.click(300,400,{button:'right'})));
+  check('1番目で右クリック: 開始前（暗転）に戻り、次へで1番目が出る',await backToStart(async()=>{const b=await blankPt();await page.mouse.click(b.x,b.y,{button:'right'})}));
   check('1番目で「前へ」ボタン: 開始前（暗転）に戻り、次へで1番目が出る',await backToStart(()=>page.click('#prev')));
   // 出力画面の全画面: F キーとダブルクリックで開始・終了（出力ウィンドウ自身の document）
   await popup.bringToFront();
@@ -82,7 +84,7 @@ async function regression(base){
   await page.waitForFunction(()=>document.getElementById('aCurName').textContent!=='—',null,{timeout:8000}).catch(()=>{});
   check('音声キューの再生操作が動く',(await H.text(page,'#aCurName'))===M.wavName);
   await page.click('#stopA');
-  const before=await H.text(page,'#curName');await page.mouse.click(300,400);await page.waitForTimeout(250);
+  const before=await H.text(page,'#curName');{const b=await blankPt();await page.mouse.click(b.x,b.y)}await page.waitForTimeout(250);
   check('本番モード中の左クリックで「次へ」',(await H.text(page,'#curName'))!==before);
   check('本番モード中はホームへ戻れない',await (async()=>{await page.evaluate(()=>document.getElementById('homeBtn').click());return !(await page.evaluate(()=>document.body.classList.contains('home')))})());
   await page.click('#endBtn');

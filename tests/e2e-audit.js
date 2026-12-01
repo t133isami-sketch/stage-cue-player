@@ -56,6 +56,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await popup.mouse.click(200,200);await popup.keyboard.press('ArrowRight');await page.waitForTimeout(500);
       check('16: 本番モード外では、出力画面のクリック・→キーで進行しない',(await curName(page))===c0,await curName(page));
       // 1: 動画の自動再生がブロックされる
+      await popup.evaluate(()=>{window.__ug=false}); // 16 のクリック・キー操作で「操作済み」になった状態を戻し、ブロックされた状態から始める
       const vi=await page.evaluate(()=>[...document.querySelectorAll('#list-s .item .badge')].findIndex(b=>b.textContent==='動画')+1);
       await page.click(`#list-s .item:nth-child(${vi}) .ops button:nth-of-type(1)`);
       check('1: 動画の自動再生がブロックされたら、操作画面に警告が出る',await H.waitText(page,'#outWarn','/自動再生がブロック/.test(t)',8000),await warnText(page));
@@ -451,10 +452,13 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       st.promptText='   ';
       await H.goHome(page);
       await page.click('.pnew');
-      await page.waitForTimeout(300);
-      check('29: 空白だけのプロジェクト名では作成されず、理由が通知される',(await page.$$('.pcard')).length===1&&/空/.test(await H.toastText(page)));
-      st.promptText='　　';await page.click('.pcard .ren');await page.waitForTimeout(300);
-      check('29: 空白だけへの名前変更も拒否される（全角空白も）',(await H.text(page,'.pcard .pn'))==='削除班1');
+      await page.waitForFunction(()=>{const e=document.querySelector('#mdl .err');return e&&/空/.test(e.textContent)},null,{timeout:5000}).catch(()=>{});
+      check('29: 空白だけのプロジェクト名では作成されず、ダイアログは開いたまま理由が表示される（開き直し不要）',(await page.$$('.pcard')).length===1&&!!(await page.$('#mdl'))&&/空/.test(await page.evaluate(()=>document.querySelector('#mdl .err').textContent)));
+      await H.closeDlg(page);
+      st.promptText='　　';await page.click('.pcard .ren');
+      await page.waitForFunction(()=>{const e=document.querySelector('#mdl .err');return e&&/空/.test(e.textContent)},null,{timeout:5000}).catch(()=>{});
+      check('29: 空白だけへの名前変更も拒否される（全角空白も）',(await H.text(page,'.pcard .pn'))==='削除班1'&&!!(await page.$('#mdl')));
+      await H.closeDlg(page);
       st.promptText='  前後空白あり  ';await page.click('.pnew');await page.waitForTimeout(400);
       check('29: 前後の空白は取り除いて保存される',await page.evaluate(()=>[...document.querySelectorAll('.pcard .pn')].some(e=>e.textContent==='前後空白あり')));
       // ホームから1件ずつ削除して0件へ
@@ -520,10 +524,12 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
       const black0=await page.evaluate(()=>document.getElementById('black').classList.contains('on'));
       await page.waitForFunction(()=>!document.querySelector('#aCurLbl').textContent.includes('再生中'),null,{timeout:10000});
-      check('32: 自然終了後に「音声を再生」ボタンが有効になる',await page.evaluate(()=>!document.getElementById('goA').disabled));
-      await page.click('#goA');
+      check('32: 最後の音声が自然終了したら「音声を再生」ボタンは無効（次の音声が無い。Enterも何も起きない）',await page.evaluate(()=>document.getElementById('goA').disabled));
+      await page.keyboard.press('Enter');await page.waitForTimeout(300);
+      check('32: 終了後のEnterで最後の音声は繰り返さない',!(await page.evaluate(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'))));
+      await page.click('#list-a .item .ops button:first-child');
       await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
-      check('32: 終了後に再生ボタンでもう一度再生できる',true);
+      check('32: 終了後は一覧の▶でもう一度再生できる',true);
       await page.waitForFunction(()=>!document.querySelector('#aCurLbl').textContent.includes('再生中'),null,{timeout:10000});
       await page.click('#list-a .item .ops button:first-child');
       await page.waitForFunction(()=>document.querySelector('#aCurLbl').textContent.includes('再生中'));
@@ -532,7 +538,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       // 実マウスクリック（el.click()ではなく座標クリック）で、▶の位置にある要素が▶自身であることも確認
       const hit=await page.evaluate(()=>{const b=document.querySelector('#list-a .item .ops button');const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b});
       check('32: 本番モード中も▶ボタンが最前面にあり、実クリックが▶に届く（main に遮られない）',hit);
-      const locked=await page.evaluate(()=>[...document.querySelectorAll('#list-a .item .ops button')].slice(1).every(b=>b.closest('[inert]'))&&!!document.querySelector('#list-s').closest('[inert]'));
+      const locked=await page.evaluate(()=>[...document.querySelectorAll('#list-a .item .ops button')].slice(1).every(b=>b.closest('[inert]'))&&[...document.querySelectorAll('#list-s .item .ops button')].every(b=>b.closest('[inert]'))&&[...document.querySelectorAll('[data-drop]')].every(d=>d.closest('[inert]')));
       check('32: 本番モード中、▶以外（↑↓削除・画面キュー一覧）は編集不可のまま',locked);
       await s.ctx.close();
     }

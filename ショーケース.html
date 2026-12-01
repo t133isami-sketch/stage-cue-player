@@ -108,6 +108,7 @@ body.live-out #liveBar{animation:barOut .2s ease both;pointer-events:none}
 body.live #liveFrame{opacity:1}
 #liveBar>span:first-child{color:#f44}
 body.live [inert]{opacity:.45}
+body.live .item>.thumb[inert]{opacity:1} /* 白画面などのサムネイルが灰色に見えないように */
 #startBtn{background:#b00;border-color:#e44;font-weight:700}
 #startBtn:hover{background:#d11}
 @media(max-width:900px){#app{display:block;min-height:0}main{grid-template-columns:minmax(0,1fr)}.right{position:static;max-height:none;overflow:visible;order:-1}}
@@ -209,6 +210,7 @@ button:disabled{box-shadow:none;border-color:#555}
 .mainBtn:disabled{opacity:.38;cursor:default}
 /* シークバー（操作画面だけ。出力画面には付けない） */
 .seek{display:flex;align-items:center;gap:8px;margin-top:6px}
+.seek .seekBtn{min-width:44px;min-height:44px;padding:2px 8px;font-size:14px}
 .seek .tm{font-size:12px;color:#bbb;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:5.6em}
 .seek input[type=range]{flex:1;min-width:0;min-height:28px;padding:0;margin:0;accent-color:#4a9;background:transparent;border:0;cursor:pointer}
 .seek input[type=range]:disabled{opacity:.35;cursor:default}
@@ -223,18 +225,27 @@ body.home #app{min-height:100vh;min-height:100dvh}
 #home{flex:1 0 auto}
 .hwrap{max-width:1000px;margin:0 auto}
 #home h1{font-size:28px;margin:0 0 6px}
-#home .sub{color:#999;margin:0 0 22px}
+#home .sub{color:#c8c8c8;margin:0 0 18px}
+#howto{border:1px solid #4a9;border-radius:10px;background:#101c18;margin:0 0 20px;padding:0}
+#howto summary{cursor:pointer;padding:12px 16px;font-weight:700;font-size:16px;color:#d8f3e6;min-height:44px;display:flex;align-items:center}
+#howto .howbody{padding:0 18px 14px;font-size:14px;line-height:1.75;color:#e2e2e2}
+#howto .howbody p{margin:0 0 10px}
+#howto .howbody ol{margin:0 0 10px;padding-left:22px}
+#howto .howbody kbd{border:1px solid #777;border-radius:4px;padding:0 5px;background:#222;font-size:12px}
+#howto .howbody dl{margin:0 0 10px}#howto .howbody dt{font-weight:700;color:#d8f3e6}#howto .howbody dd{margin:0 0 6px 1em}
 #pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .pcard{border:1px solid #555;border-radius:12px;background:#111;padding:10px;display:flex;flex-direction:column;gap:10px}
 .pcard .open{min-height:120px;text-align:left;padding:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;border-radius:9px;background:#14382b;border-color:#5fd0a0;box-shadow:0 4px 0 #0a0a0a,inset 0 1px 0 rgba(255,255,255,.2)}
 .pcard .open:hover{background:#1a4c3a}
 .pcard .pn{font-size:24px;font-weight:700;word-break:break-all}
-.pcard .pm{font-size:14px;font-weight:400;color:#b6e6cf}
+.pcard .pm{font-size:14px;font-weight:400;color:#b6e6cf;white-space:pre-line}
 .pcard .pops{display:flex;gap:8px}
-.pcard .pops button{flex:1;min-height:46px}
+.pcard .pops{flex-wrap:wrap}
+.pcard .pops button{flex:1 1 auto;min-height:46px;white-space:nowrap;padding:8px 8px}
+.fmts{font-size:12px;color:#aaa}
 .pnew{min-height:196px;border:2px dashed #aaa;border-radius:12px;font-size:20px;background:#1c1c1c}
 .pnew:hover{background:#222}
-#homeEmpty{color:#999;margin:0 0 16px}
+#homeEmpty{color:#f0f0f0;font-size:16px;font-weight:600;margin:0 0 16px;padding:14px 16px;border:1px dashed #8a8;border-radius:10px;background:#16201c}
 @media(max-width:700px){#home{padding:18px 14px 40px}#home h1{font-size:24px}#pgrid{grid-template-columns:1fr}.pnew{min-height:90px}}
 @media(max-width:700px){.mainops{gap:4px}.mainBtn{min-height:56px;padding:6px 2px}.mainBtn .bl{font-size:12px}.mainBtn .bk{font-size:12px;min-width:30px;padding:2px 4px}}
 .pvbox{position:relative;aspect-ratio:16/9;background:#000;border:1px solid #666;border-radius:4px;overflow:hidden}
@@ -270,6 +281,7 @@ button.pressed:not(:disabled){transform:scale(.94);filter:brightness(1.4);box-sh
 #mdl .mops{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #mdl .mops button{min-width:96px}
 #mdl .mops button.go{background:#0b6b46;border-color:#5fd0a0}
+#mdl .mops button.danger{background:#a11818;border-color:#ff7a7a;color:#fff}
 #mdl .spin{width:26px;height:26px;border:3px solid #444;border-top-color:#8cf;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto}
 @keyframes spin{to{transform:rotate(360deg)}}
 .pcard .pn .lk{font-size:20px}
@@ -291,7 +303,7 @@ button.pressed:not(:disabled){transform:scale(.94);filter:brightness(1.4);box-sh
 .pcard.lockd .open{background:#2e2410;border-color:#c93}
 .hbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
 .hbar .imp{min-height:48px;padding:8px 18px}
-.hbar .hint{color:#999;font-size:13px}
+.hbar .hint{color:#c0c0c0;font-size:13px}
 #homeErr{border:1px solid #c33;background:#2a0d0d;color:#ffd0d0;border-radius:8px;padding:12px;margin:0 0 16px;line-height:1.6}
 #homeErr[hidden]{display:none}
 body.home.dropping #home{outline:3px dashed #4a9;outline-offset:-10px}
@@ -420,8 +432,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 操作タブごとに固有の通信路（複数タブで開いても互いに干渉しない）。出力画面は ?ch= で指定された通信路につなぐ。
 const TAB=(()=>{try{let t=sessionStorage.getItem('scp_tab');if(!t){t=uid();sessionStorage.setItem('scp_tab',t)}return t}catch(e){return uid()}})();
-const CH=IS_OUTPUT?(params.get('ch')||'stage-cue-player'):'scp-'+TAB;
-const bc=new BroadcastChannel(CH);
+let CH=IS_OUTPUT?(params.get('ch')||'stage-cue-player'):'scp-'+TAB;
+let bc=new BroadcastChannel(CH);
+// 出力画面と、開き直した操作画面を再接続するための探索用の共通の通信路（操作画面が居なくなった出力画面だけが応える）
+const disc=new BroadcastChannel('scp-disc');
+const LOCK='scp-ctl-';
 
 /* ---------- IndexedDB ---------- */
 let db;
@@ -485,10 +500,11 @@ if(IS_OUTPUT){
   document.title='ショーケース（出力）';
   document.getElementById('app').innerHTML='<style>html,body{background:#000;cursor:none;overflow:hidden;user-select:none;-webkit-user-select:none}body.showcur,body.showcur #out{cursor:default}#out{position:fixed;inset:0;background:#000}#layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}#layer>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;outline:none}</style><div id="out"><div id="layer"></div></div>';
   const layer=document.getElementById('layer');
+  const OUT_ID=uid(),OUT_T=Date.now(); // この出力画面の識別（複数開いたとき、音声を鳴らす1つを決めるため）
   let token=0,curURL=null,shownKey='b',pendingVideo=null,resumeAt=null; // resumeAt: 「動画を停止」した位置（同じ動画を続けて表示するとき、そこから再開する）
   // DBの準備が終わってから接続を知らせる（準備前に届いた再同期要求が消えて黒のままになるのを防ぐ）
   const dbReady=openDB().then(d=>{db=d;return d}).catch(e=>{console.warn('出力画面: DBを開けません',e);return null});
-  dbReady.then(()=>bc.postMessage({type:'pong'}));
+  dbReady.then(()=>bc.postMessage({type:'pong',id:OUT_ID,t:OUT_T}));
   // ファイル取得: DB準備待ち＋失敗時は数回リトライ
   async function getFile(id){
     for(let i=0;i<4;i++){
@@ -550,7 +566,7 @@ if(IS_OUTPUT){
         bc.postMessage({type:'videoBlocked'});
       });
     }else if(rec.kind==='image'){
-      el=document.createElement('img');el.alt='';el.onerror=()=>el.remove();el.src=curURL;layer.appendChild(el);
+      el=document.createElement('img');el.alt='';el.onerror=()=>{el.remove();bc.postMessage({type:'imageFailed'})};el.src=curURL;layer.appendChild(el);
     }
     await fade(1,ms/2);
   }
@@ -572,9 +588,12 @@ if(IS_OUTPUT){
     a.onended=()=>bc.postMessage({type:'audioEnded'});
     // 再生位置を操作画面へ知らせる（操作画面のシークバー用。出力画面には何も表示しない）
     let lastP=0;
-    const prog=()=>{if(aEl!==a)return;const n=performance.now();if(n-lastP<200)return;lastP=n;bc.postMessage({type:'aprog',t:a.currentTime,d:a.duration})};
+    const prog=()=>{if(aEl!==a)return;const n=performance.now();if(n-lastP<200)return;lastP=n;bc.postMessage({type:'aprog',t:a.currentTime,d:a.duration,p:!a.paused})};
     a.ontimeupdate=prog;a.onloadedmetadata=()=>{lastP=0;prog()};
-    a.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(()=>{aPending=true;bc.postMessage({type:'audioBlocked'})});
+    a.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(e=>{
+      if(e&&e.name==='NotAllowedError'){aPending=true;bc.postMessage({type:'audioBlocked'})}
+      else if(aEl===a)bc.postMessage({type:'audioFailed'}); // 壊れた・対応外の音声（再試行しても直らない）
+    });
   }
   // ブロックされた動画・音声の再生を再開する。何かを再開しようとしたら true（そのクリック・操作は「再開専用」）
   function resumeBlocked(){
@@ -590,15 +609,40 @@ if(IS_OUTPUT){
     }
     return did;
   }
+  // 操作画面の生存確認: 操作画面は自分の通信路の Web Lock を持ち続け、閉じる・落ちると自動で解放される。
+  // 解放を見つけたら（または「閉じる」通知を受けたら）出力は黒にして、再接続を待つ（文言は出さない）。
+  let orphan=false,ctlEverAlive=false,ctlSeen=Date.now();
+  function goOrphan(){if(orphan)return;orphan=true;stopAudio();shownKey='b';show({type:'black'})}
+  async function checkCtl(){
+    if(!navigator.locks||!navigator.locks.query)return;
+    try{
+      const q=await navigator.locks.query();
+      const alive=q.held.some(l=>l.name===LOCK+CH);
+      if(alive){ctlEverAlive=true;if(orphan)orphan=false}
+      else if(ctlEverAlive)goOrphan();
+    }catch(e){}
+  }
+  setInterval(checkCtl,2000);
+  if(!(navigator.locks&&navigator.locks.query))setInterval(()=>{if(Date.now()-ctlSeen>300000)goOrphan()},10000); // Web Locks が無い環境: 5分間なにも届かなければ
+  disc.onmessage=e=>{if(e.data&&e.data.type==='who'&&orphan)disc.postMessage({type:'here',ch:CH,orphan:true})};
   bc.onmessage=e=>{
     const m=e.data;
+    ctlSeen=Date.now();if(orphan&&m.type!=='ctlBye')orphan=false;
+    if(m.type==='ctlBye'){goOrphan();return}
     if(m.type==='show'||m.type==='black')show(m);
-    else if(m.type==='audio')playAudio(m.fileId);
+    else if(m.type==='audio'){ // 音声は、操作画面が指名した出力画面（複数あるときは先に開いた1つ）だけで鳴らす
+      if(m.to&&m.to!==OUT_ID)return;
+      bc.postMessage({type:'audioAck',id:OUT_ID}); // 受け取った（読み込みに時間がかかっても、操作側で代わりに鳴らさない）
+      playAudio(m.fileId);
+    }
     else if(m.type==='audioStop')stopAudio();
+    else if(m.type==='vctl'){const v=layer.querySelector('video');if(v){if(m.op==='pause')v.pause();else v.play().catch(()=>{})}}
+    else if(m.type==='audioPause'){if(aEl&&!aEl.paused)aEl.pause()}
+    else if(m.type==='audioResume'){if(aEl&&aEl.paused&&!aEl.ended)aEl.play().catch(()=>{aPending=true;bc.postMessage({type:'audioBlocked'})})}
     else if(m.type==='aseek'){if(aEl&&isFinite(aEl.duration))aEl.currentTime=Math.max(0,Math.min(m.t,aEl.duration))}
-    else if(m.type==='vseek'){const v=layer.querySelector('video');if(v&&isFinite(v.duration))v.currentTime=Math.max(0,Math.min(m.t,v.duration))}
-    else if(m.type==='ping')dbReady.then(()=>bc.postMessage({type:'pong'}));
-    else if(m.type==='hb')bc.postMessage({type:'hbAck',shown:shownKey});
+    else if(m.type==='vseek'){const v=layer.querySelector('video');if(v&&isFinite(v.duration)){v.currentTime=Math.max(0,Math.min(m.t,v.duration));if(m.play){v.play().catch(()=>{});v.addEventListener('seeked',()=>{if(v.paused)v.play().catch(()=>{})},{once:true})}}}
+    else if(m.type==='ping')dbReady.then(()=>bc.postMessage({type:'pong',id:OUT_ID,t:OUT_T}));
+    else if(m.type==='hb')bc.postMessage({type:'hbAck',shown:shownKey,id:OUT_ID,t:OUT_T});
   };
   document.addEventListener('keydown',e=>{
     resumeBlocked();
@@ -607,6 +651,7 @@ if(IS_OUTPUT){
     else if(e.key==='b'||e.key==='B'){bc.postMessage({type:'blackReq'})}
     else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)bc.postMessage({type:'audioNextReq'})}
     else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){bc.postMessage({type:'audioStopReq'})}
+    else if(e.key==='Escape'){bc.postMessage({type:'endReq'})} // 操作画面と同じく、Esc で本番を終了（操作画面側が本番中のときだけ受け付ける）
     else if((e.code==='KeyF'||e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)toggleFS()} // IME（日本語入力）オンでも e.code で拾う
   });
   // 全画面: この出力ウィンドウ自身の document に対して、キー・ダブルクリック（ユーザー操作）の中で要求する
@@ -618,16 +663,33 @@ if(IS_OUTPUT){
   const DBL_MS=260;
   document.addEventListener('dblclick',e=>{e.preventDefault();clearTimeout(clickT);clickT=null;toggleFS()});
   // スライドショー: 左クリック=次へ、右クリック=前へ（メニューなし）。ただしブロックされた再生の復旧に使ったクリックは「再開専用」で、次へは進めない。
-  document.addEventListener('contextmenu',e=>{e.preventDefault();if(resumeBlocked())return;bc.postMessage({type:'prev'})});
+  // クリックは「押してから離すまでの移動が小さい」ときだけ有効（ウィンドウの端をつかんで動かす・ドラッグでは進まない・戻らない）。左右とも。
+  const MOVE_MAX=6;let dn=null,rSeq=null;
+  const farFrom=(d,e)=>!!d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>MOVE_MAX;
+  document.addEventListener('pointerdown',e=>{if(e.button===0)dn={x:e.clientX,y:e.clientY}},true);
+  document.addEventListener('mousedown',e=>{if(e.button===2)rSeq={x:e.clientX,y:e.clientY,t:Date.now(),done:false}},true);
+  document.addEventListener('mouseup',e=>{ // 右クリック=前へ（右ボタンを離した位置が、押した位置とほぼ同じとき）
+    if(e.button!==2||!rSeq||rSeq.done)return;
+    rSeq.done=true;
+    if(farFrom(rSeq,e))return;
+    if(resumeBlocked())return;
+    bc.postMessage({type:'prev'});
+  },true);
+  document.addEventListener('contextmenu',e=>{
+    e.preventDefault();
+    if(rSeq&&Date.now()-rSeq.t<5000)return; // 実際の右ボタン操作は mouseup で処理済み（OSによって contextmenu は押下時にも離し時にも来る）
+    if(resumeBlocked())return;bc.postMessage({type:'prev'}); // ボタン操作を伴わない contextmenu（キーボードのメニューキーなど）
+  });
   document.addEventListener('dragstart',e=>e.preventDefault());
   // シングルクリック=次へ。ダブルクリック(全画面の開始・終了)のときは「次へ」を送らないよう、少しだけ待って2回目が来なければ送る。
   let clickT=null;
-  document.addEventListener('click',()=>{
+  document.addEventListener('click',e=>{
+    if(farFrom(dn,e)){dn=null;return} // ドラッグ（押した位置から離れて離した）は「次へ」にしない
     if(clickT){clearTimeout(clickT);clickT=null;return} // 2回目のクリック: ダブルクリック扱い（次へは送らない）
     if(resumeBlocked())return;
     clickT=setTimeout(()=>{clickT=null;bc.postMessage({type:'next'})},DBL_MS);
   });
-  addEventListener('pagehide',()=>{try{bc.postMessage({type:'bye'})}catch(e){}});
+  addEventListener('pagehide',()=>{try{bc.postMessage({type:'bye',id:OUT_ID})}catch(e){}});
   // カーソルは数秒無操作で自動的に隠す
   let curT=null;
   document.addEventListener('mousemove',()=>{
@@ -638,6 +700,19 @@ if(IS_OUTPUT){
 /* ---------- 操作画面 ---------- */
 document.getElementById('app').innerHTML=`
 <div id="home"><div class="hwrap"><h1>ショーケース</h1><p class="sub">班（プロジェクト）を選んでください</p>
+<details id="howto"><summary>はじめての方へ — 使い方（クリックで開く）</summary><div class="howbody">
+<p><b>ショーケース</b>は、発表・舞台の本番で、画像・動画・音声を「次へ」で順番に出していくためのアプリです（ブラウザだけで動き、データはこの端末の中に保存されます）。</p>
+<p><b>班（プロジェクト）</b>は、1つの発表ぶんのデータのまとまりです。<b>提出ファイル</b>は、「📤 書き出し」で作る<b>zipファイル</b>のことで、提出や、ほかの端末への受け渡しに使います（「📥 提出ファイルを取り込む」で読み込めます）。</p>
+<p><b>本番の回し方</b></p>
+<ol>
+<li>「＋ 新しい班」で作成し、画像・動画（画面キュー）と音声（音声キュー）を追加して並べる</li>
+<li>「出力画面を開く」で投影用のウィンドウを開き、プロジェクターの画面へ動かして、ダブルクリックか <kbd>F</kbd> キーで全画面にする</li>
+<li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転、<kbd>Enter</kbd> で次の音声、<kbd>S</kbd> で音声停止、<kbd>Esc</kbd> で本番を終了</li>
+</ol>
+<dl><dt>出力画面を開く</dt><dd>別ウィンドウ（投影用）を開きます。押すたびに新しいウィンドウが開き、どれも同じ表示になります。</dd>
+<dt>ステージ表示</dt><dd>いま見ている画面をそのまま全画面にして映します（ウィンドウを分けられないスマホ・1画面だけのとき用）。✕ で戻ります。</dd></dl>
+<p><b>対応しているファイル</b>　画像: PNG・JPG・GIF・WebP・BMP・SVG・AVIF ／ 動画: MP4・WebM・MOV・M4V・OGV・MKV ／ 音声: MP3・WAV・OGG・M4A・AAC・FLAC・OPUS（実際に再生できるかは、お使いのブラウザによります）</p>
+</div></details>
 <div id="homeErr" role="alert" hidden></div>
 <div class="hbar"><button id="impBtn" class="imp">📥 提出ファイルを取り込む</button><span class="hint">または、提出ファイル（.zip）をこの画面へドラッグ&ドロップ</span></div>
 <div id="homeEmpty" hidden>プロジェクトがありません。「＋ 新しい班」から作成するか、提出ファイルを取り込んでください。</div><div id="pgrid"></div></div></div>
@@ -654,8 +729,8 @@ document.getElementById('app').innerHTML=`
   <label>フェード <select id="fadeSel">
     <option value="0">なし</option><option value="0.2">0.2秒</option>
     <option value="0.5" selected>0.5秒</option><option value="1">1秒</option></select></label>
-  <button id="openOut">出力画面を開く</button>
-  <button id="stageBtn">ステージ表示</button>
+  <button id="openOut" title="投影用の別ウィンドウを開きます（押すたびに新しいウィンドウ。プロジェクター・別モニター用）">出力画面を開く</button>
+  <button id="stageBtn" title="いまの画面をそのまま全画面にして映します（スマホ・1画面だけのとき用。✕で戻る）">ステージ表示</button>
   <button id="startBtn">スタート（本番モード）</button>
   <span id="status">出力画面: 未接続</span>
 </header>
@@ -666,13 +741,13 @@ document.getElementById('app').innerHTML=`
   <div class="left">
     <section>
       <h2>画面キュー（画像・動画）</h2>
-      <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（音声は自動で音声キューへ）<button data-add="s">ファイルを追加</button></div>
+      <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（音声は自動で音声キューへ）<br><span class="fmts">対応: 画像 PNG・JPG・GIF・WebP・BMP・SVG・AVIF ／ 動画 MP4・WebM・MOV・M4V・OGV・MKV</span><br><button data-add="s">ファイルを追加</button></div>
       <div class="spbtns"><span class="splbl">ファイルなしのキュー（何個でも追加可）:</span><button data-sp="black">＋ 黒画面</button><button data-sp="white">＋ 白画面</button><button data-sp="none">＋ 無表示</button></div>
       <div class="list" id="list-s"></div>
     </section>
     <section>
       <h2>音声キュー（音声のみ・画面には出ません）</h2>
-      <div class="drop" data-drop>ここにファイルをドラッグ&ドロップ（画像・動画は自動で画面キューへ）<button data-add="a">ファイルを追加</button></div>
+      <div class="drop" data-drop>ここにドラッグ&ドロップ（種類ごとに自動で振り分け: 画像・動画→画面キュー／音声→音声キュー）<br>「ファイルを追加」から選んだ動画は、音声だけが音声キューに入ります<br><span class="fmts">対応: 音声 MP3・WAV・OGG・M4A・AAC・FLAC・OPUS</span><br><button data-add="a">ファイルを追加</button></div>
       <div class="list" id="list-a"></div>
     </section>
     <input type="file" id="fileIn" multiple accept="video/*,image/*,audio/*" hidden>
@@ -696,7 +771,7 @@ document.getElementById('app').innerHTML=`
     <div class="scr">
       <div class="card prv"><div class="lbl">前の画像・動画</div><div class="th" id="prevTh"></div><div class="nm" id="prevName">—</div></div>
       <div class="card cur"><div class="lbl">今の画面（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div><div id="pvDark">暗転中</div><div id="pvNone">無表示</div></div>
-        <div class="seek" id="vSeekRow"><span class="tm" id="vTime">0:00 / 0:00</span><input type="range" id="vSeek" min="0" max="1000" value="0" step="1" disabled aria-label="動画の再生位置（ドラッグで移動）"></div>
+        <div class="seek" id="vSeekRow"><button type="button" id="vPlay" class="seekBtn" disabled aria-label="動画の一時停止・再生" title="一時停止・再生（プレビューをクリックしても切り替わります）">⏸</button><span class="tm" id="vTime">0:00 / 0:00</span><input type="range" id="vSeek" min="0" max="1000" value="0" step="1" disabled aria-label="動画の再生位置（ドラッグで移動）"></div>
         <div class="nm" id="curName">—</div></div>
       <div class="card nxt"><div class="lbl">次の画像・動画</div><div class="th" id="nextTh"></div><div class="nm" id="nextName">—</div></div>
     </div>
@@ -721,7 +796,7 @@ document.getElementById('app').innerHTML=`
   <div id="stBtns"><button id="stA" title="次の音声を再生">♪</button><button id="stS" title="音声を停止">■</button><button id="stB" title="暗転">暗転</button><button id="stX" title="ステージ表示を終わる">✕</button></div></div>
 <div id="toasts" aria-live="assertive"></div>`;
 const $=id=>document.getElementById(id);
-let live=false,projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWin=null,lastAck=0,stageOn=false,stFS=false,lastSendAt=0,dbFail=null,busyOp=false,graceUntil=0;
+let live=false,projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWins=[],byeAt=0,allClosedAt=0,outSeq=0,lastAck=0,stageOn=false,stFS=false,lastSendAt=0,dbFail=null,busyOp=false,graceUntil=0;
 const thumbCache=new Map(); // fileId -> objectURL（サムネイル・ステージ表示・ローカル音声で共用）
 const state={fade:0.5};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -852,14 +927,14 @@ async function resyncCurrent(){
 /* ---------- ダイアログ・処理中表示 ---------- */
 // fields: [{name,label,ac}]（パスワード入力欄）。run(values) は {ok:true,result}|{error:'...'} を返す（入力欄を閉じる前に検証できる）。
 // extra: [{label,value,keep?,fn?}]（keep なら閉じずに fn を実行）。戻り値: {values,result,choice}|null（キャンセル）
-function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャンセル',extra=[],run,ask}){
+function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャンセル',extra=[],run,ask,danger=false}){
   return new Promise(resolve=>{
     const ov=document.createElement('div');ov.id='mdl';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');if(ask)ov.dataset.ask=ask;
     ov.innerHTML=`<form class="mbox" autocomplete="off"><h2>${esc(title)}</h2>${body}`
       +fields.map(x=>`<label>${esc(x.label)}<input type="${x.type||'password'}"${x.type==='text'?'':' data-pw="1"'} name="${x.name}" value="${esc(x.value||'')}" autocomplete="${x.ac||'off'}" spellcheck="false" autocapitalize="off" autocorrect="off"${x.type==='text'?' enterkeyhint="done"':''}></label>`).join('')
       +(fields.some(x=>!x.type||x.type==='password')?'<label class="chk"><input type="checkbox" class="showpw"> パスワードを表示する</label>':'')
       +(ack?`<label class="chk"><input type="checkbox" name="ack"> <span>${esc(ack)}</span></label>`:'')
-      +`<div class="err" role="alert"></div><div class="mops">${extra.map((x,i)=>`<button type="button" class="ex${x.keep?' keep':''}" data-i="${i}">${esc(x.label)}</button>`).join('')}<button type="button" class="mc">${esc(cancelText)}</button>${okText?`<button type="submit" class="mok go">${esc(okText)}</button>`:''}</div></form>`;
+      +`<div class="err" role="alert"></div><div class="mops">${extra.map((x,i)=>`<button type="button" class="ex${x.keep?' keep':''}" data-i="${i}">${esc(x.label)}</button>`).join('')}<button type="button" class="mc">${esc(cancelText)}</button>${okText?`<button type="submit" class="mok ${danger?'danger':'go'}">${esc(okText)}</button>`:''}</div></form>`;
     const form=ov.firstChild,err=ov.querySelector('.err');
     const app=$('app'),prev=document.activeElement;
     let working=false;
@@ -889,7 +964,8 @@ function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャン�
       const first=form.querySelector('input[name]');if(first)first.focus();
     };
     app.inert=true;document.body.appendChild(ov);
-    const first=form.querySelector('input[name]:not([name=ack])')||ov.querySelector('.mok')||ov.querySelector('.mc');first.focus();if(first.select&&first.type==='text')first.select();
+    // 最初のフォーカス: 入力欄があればそこ。危険な操作（削除）の確認は「キャンセル」（Enter だけで実行されない）。それ以外は「OK」
+    const first=form.querySelector('input[name]:not([name=ack])')||(danger?ov.querySelector('.mc'):ov.querySelector('.mok'))||ov.querySelector('.mc');first.focus();if(first.select&&first.type==='text')first.select();
   });
 }
 // ブラウザ標準のダイアログ（入力・確認・通知）は埋め込みブラウザ（WebView）で表示されないため、ページ内ダイアログで代用する
@@ -898,7 +974,7 @@ async function promptDialog(title,label,def,okText='OK'){
   return r?r.values.v:null;
 }
 async function confirmDialog(title,text,okText='削除する'){
-  const r=await dialog({title,body:`<p style="white-space:pre-wrap">${esc(text)}</p>`,okText,ask:'confirm'});
+  const r=await dialog({title,body:`<p style="white-space:pre-wrap">${esc(text)}</p>`,okText,ask:'confirm',danger:true});
   return !!r;
 }
 const infoDialog=(title,text,extraHtml='')=>dialog({title,body:`<p style="white-space:pre-wrap">${esc(text)}</p>${extraHtml}`,okText:'',cancelText:'閉じる'});
@@ -1061,19 +1137,36 @@ function forceHome(){
   toHomeScreen();
 }
 
+// プロジェクトの作成日時（IDの先頭が作成時刻 Date.now() の36進表記）。同名プロジェクトを見分ける材料にする
+function createdOf(p){
+  const id=p&&typeof p.id==='string'?p.id:'';
+  if(!/^[0-9a-z]{13,16}$/.test(id))return null;
+  const t=parseInt(id.slice(0,id.length-6),36);
+  return (t>1.4e12&&t<4.1e12)?t:null;
+}
+const fmtDT=(t,full)=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return (full?d.getFullYear()+'/':'')+(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+z(d.getMinutes())};
+// 同名のプロジェクトが複数あるとき「同名 2/3」（作成の古い順）。作成日時が同じ分でも見分けられる
+function dupTag(p){
+  const same=projects.filter(x=>x.name===p.name&&!x.broken&&!x.locked);
+  if(same.length<2)return '';
+  same.sort((a,b)=>(createdOf(a)||0)-(createdOf(b)||0)||(a.id<b.id?-1:1));
+  return `同名 ${same.indexOf(p)+1}/${same.length}`;
+}
+const sameNameCount=(name,exceptId)=>projects.filter(x=>x.name===name&&x.id!==exceptId).length;
 function renderProjSel(){
   const ok=projects.filter(p=>!p.locked&&!p.broken);
-  $('projSel').innerHTML=ok.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  $('projSel').innerHTML=ok.map(p=>{const dup=ok.filter(x=>x.name===p.name).length>1,t=createdOf(p);return `<option value="${esc(p.id)}">${esc(p.name)}${dup?'（'+(t?'作成 '+esc(fmtDT(t))+'・':'')+esc(dupTag(p))+'）':''}</option>`}).join('');
   $('projSel').value=pid;
 }
 
 async function switchProject(id){
   await flushSaves();
   pid=id;
+  try{if(!(history.state&&history.state.scp==='proj'))history.pushState({scp:'proj'},'')}catch(e){} // ブラウザの「戻る」でホームへ戻れるようにする
   document.body.classList.remove('home');
   idx=-1;aidx=-1;
   thumbCache.forEach(u=>URL.revokeObjectURL(u));thumbCache.clear();
-  warn('video','');warn('file','');warn('reload','');
+  warn('video','');warn('file','');warn('image','');warn('reload','');
   sendBlack();
   renderProjSel();await render();
   pulse(document.querySelector('main'),'swap');
@@ -1148,7 +1241,7 @@ async function renderList(k){
   list.innerHTML='';
   if(!a.length){list.innerHTML='<div style="color:#666;padding:10px">'+(k==='a'?'音声キューがありません。':'画面キューがありません。')+'ファイルを追加してください。</div>'}
   items.forEach(d=>list.appendChild(d));
-  if(k==='a'&&live)liveLockItems();
+  if(live)liveLockItems();
   updateMarks();
 }
 async function thumbEl(cue){
@@ -1170,7 +1263,7 @@ function pulse(el,cls='chg'){el.classList.remove(cls);void el.offsetWidth;el.cla
 function setTxt(id,t){const el=$(id);if(el.textContent!==t){el.textContent=t;pulse(el)}}
 async function renderCards(){
   const my=++cardTok,sc=cues();
-  const targets=[['prevTh',sc[idx-1],'（なし）'],['nextTh',sc[idx+1],'（なし）']];
+  const targets=[['prevTh',prevCueOf(sc),'（なし）'],['nextTh',sc[idx+1],'（なし）']];
   const els=await Promise.all(targets.map(t=>thumbEl(t[1])));
   if(my!==cardTok)return;
   targets.forEach((t,i)=>{
@@ -1191,10 +1284,13 @@ function updateMarks(){
     el.classList.toggle('next',i===aidx+1);
   });
 }
+// 「前へ」で戻る先のキュー。暗転中（Bキー・末尾の先）は、暗転を解除して表示中だったキューに戻るので、それを前として示す
+const prevCueOf=sc=>blackOn&&idx>=0&&sc[idx]?sc[idx]:(idx>0?sc[idx-1]:null);
 function updateNow(){
   const p=proj();if(!p)return;
   const sc=p.cues,ac=p.audioCues;
-  setTxt('prevName',idx>0&&sc[idx-1]?sc[idx-1].name:'（なし）');
+  const pc=prevCueOf(sc);
+  setTxt('prevName',pc?pc.name:'（なし）');
   setTxt('curName',blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—'));
   setTxt('nextName',sc[idx+1]?sc[idx+1].name:'（なし）');
   renderCards();
@@ -1211,10 +1307,10 @@ function updateNow(){
   const sv=$('stopV'),lbl=sv.querySelector('.bl'),want=canResume?'動画を再生':'動画を停止';
   if(lbl.textContent!==want)lbl.textContent=want;
   sv.classList.toggle('resume',canResume);
-  $('aCurLbl').textContent='今の音声'+(audioPlaying?'（再生中）':'');
+  $('aCurLbl').textContent='今の音声'+(audioPlaying?(audioHeld?'（一時停止中）':'（再生中）'):'');
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
-  $('goA').disabled=!(ac[aidx+1]||(!audioPlaying&&ac[aidx])); // 次が無くても、止まっている現在の音声は再再生できる
+  $('goA').disabled=!ac[aidx+1]; // 次の音声が無いとき（最後の音声・音声なし）は押せない
   $('stopA').disabled=!audioPlaying;
   updateMarks();
 }
@@ -1229,7 +1325,17 @@ async function reorder(k,from,to){ // to: 移動後のインデックス
   if(cur)setIdx(k,a.indexOf(cur));
   await saveProj();await render();
 }
-let dragFrom=-1,dragK=null;
+let dragFrom=-1,dragK=null,dragCancel=false;
+// ドロップ位置の判定（挿入位置の表示とドロップで同じ関数を使う）。行の上寄り（上40%）=その行の前、下寄り（下40%）=後ろ、
+// 中央付近（40〜60%）=「その行の位置に入る」（上へ動かすときは前、下へ動かすときは後ろ）。先頭行の中央に落とすと先頭になる。
+function dropAfter(div,i,y){
+  const r=div.getBoundingClientRect(),f=(y-r.top)/(r.height||1);
+  if(f<0.4)return false;
+  if(f>0.6)return true;
+  return dragFrom<i;
+}
+// ドラッグ中の Esc はキャンセル（その時点の挿入位置で確定しない）
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dragFrom>=0){dragCancel=true;clearIns()}},true);
 // 並べ替えの「ドラッグできる」状態が残らないようにする（つまみを押したまま別の場所で離した・ウィンドウが切り替わった等で
 // 残ると、行の中のボタンを押したときにドラッグが始まってしまい、クリックが成立しない）
 {
@@ -1243,24 +1349,23 @@ function setupDrag(div,k,i){
   grip.onmousedown=()=>{div.draggable=true}; // つまみ（☰）を押している間だけ行を動かせる。それ以外では行のボタンを普通にクリックできる
   div.ondragstart=e=>{
     if(!div.draggable){e.preventDefault();return}
-    dragFrom=i;dragK=k;e.dataTransfer.effectAllowed='move';
+    dragFrom=i;dragK=k;dragCancel=false;e.dataTransfer.effectAllowed='move';
     e.dataTransfer.setData('text/x-cue',k+i);
     e.dataTransfer.setDragImage(div,10,10);
     setTimeout(()=>div.classList.add('dragging'),0);
   };
-  div.ondragend=()=>{dragFrom=-1;dragK=null;div.draggable=false;clearIns();div.classList.remove('dragging')};
+  div.ondragend=()=>{dragFrom=-1;dragK=null;dragCancel=false;div.draggable=false;clearIns();div.classList.remove('dragging')};
   div.ondragover=e=>{
     if(dragFrom<0||dragK!==k)return;
-    e.preventDefault();e.dataTransfer.dropEffect='move';
-    const r=div.getBoundingClientRect();
-    const after=e.clientY>r.top+r.height/2;
-    clearIns();div.classList.add(after?'ins-after':'ins-before');
+    e.preventDefault();e.dataTransfer.dropEffect=dragCancel?'none':'move';
+    if(dragCancel){clearIns();return}
+    clearIns();div.classList.add(dropAfter(div,i,e.clientY)?'ins-after':'ins-before');
   };
   div.ondrop=e=>{
     if(dragFrom<0||dragK!==k)return;
     e.preventDefault();e.stopPropagation();
-    const r=div.getBoundingClientRect();
-    const after=e.clientY>r.top+r.height/2;
+    if(dragCancel){dragFrom=-1;dragK=null;dragCancel=false;clearIns();return} // Esc でキャンセルされたドラッグは動かさない
+    const after=dropAfter(div,i,e.clientY);
     let to=i+(after?1:0);
     if(dragFrom<to)to--;
     const from=dragFrom;dragFrom=-1;dragK=null;clearIns();
@@ -1323,7 +1428,7 @@ function send(m){
   try{bc.postMessage(m)}catch(e){}
   if(m.type==='show'||m.type==='black'){
     lastSendAt=Date.now();
-    if(!m.resync){warn('video','');warn('file','')}
+    if(!m.resync){warn('video','');warn('file','');warn('image','')}
     if(stageOn)stageRender(m);
     if(!m.resync)pvR.render(m); // プレビュー: 出力画面と同じ内容を、出力画面が無くても映す
   }
@@ -1331,6 +1436,8 @@ function send(m){
 // 画面だけ黒くする（音声は止めない）
 function blackScreen(keep){blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});updateNow()}
 // 暗転: 画面を黒くし、音声も止める
+// 暗転（保持）: 画面を黒にし、止めた動画・音声の位置を覚える（解除で続きから）
+function holdBlack(){notePaused();blackOn=true;send(vPaused?{type:'black',keep:true}:{type:'black'});pauseAudio();updateNow()}
 function sendBlack(keep){blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});stopAudio()}
 function goTo(i){
   const sc=cues();
@@ -1338,8 +1445,10 @@ function goTo(i){
   // 「動画を停止」「暗転（B）」で止めた動画を、そのまま同じキューとして再表示するときは、止めた位置から再開する
   const resume=!!(vPaused&&vPaused.idx===i&&sc[i].fileId&&vPaused.id===sc[i].fileId);
   vPaused=null;
+  const wasBlack=blackOn;
   idx=i;blackOn=false;
   send(showMsg(sc[i],state.fade,resume?{resume:true}:null));
+  if(wasBlack)resumeAudio(); // 暗転で一時停止した音声は、画面が戻るときに続きから再生
   updateNow();
 }
 let vPaused=null; // {idx,id}: 止めた動画（再表示で位置を引き継ぐ）
@@ -1355,7 +1464,8 @@ function next(){
   const sc=cues();
   if(!sc.length)return;
   if(blackOn&&idx>=0){goTo(idx);return} // 暗転中はまず暗転解除（同じキューを再表示）
-  if(idx+1>=sc.length){ if(!blackOn&&idx===sc.length-1){sendBlack()} return }
+  // 末尾の先の暗転は「画面を進める操作」なので、音声には触らない（音声は流れ続ける）。動画の位置だけ覚えて、解除で続きから
+  if(idx+1>=sc.length){ if(!blackOn&&idx===sc.length-1){notePaused();blackScreen(!!vPaused)} return }
   goTo(idx+1);
 }
 function prev(){
@@ -1369,10 +1479,11 @@ function prev(){
 function toggleBlack(){
   flash('black');
   if(blackOn){ if(idx>=0)goTo(idx); } // 表示するキューが無ければ状態を切り替えない
-  else{notePaused();sendBlack(!!vPaused)}
+  else holdBlack();
 }
 // 音声: 出力画面が接続中ならそちらで再生（開始通知が来なければこの端末で再生）。ステージ表示中・出力画面が無いとき（スマホ等）はこの端末で再生。
 let lAudio=null,lTok=0,audioStartTimer=null;
+const BROKEN_AUDIO='この音声ファイルは再生できません（ファイルが壊れているか、対応していない形式です）。';
 function localStop(){lTok++;if(lAudio){lAudio.onended=null;lAudio.pause();lAudio=null}}
 async function localPlay(c){
   localStop();const my=lTok;
@@ -1386,17 +1497,17 @@ async function localPlay(c){
   }
   const a=new Audio(url);lAudio=a;
   a.onended=()=>{if(lAudio===a){lAudio=null;audioPlaying=false;updateNow()}};
-  try{await a.play()}catch(e){failPlay('音声を再生できませんでした。もう一度タップしてください。')}
+  try{await a.play()}catch(e){failPlay(e&&e.name==='NotAllowedError'?'音声を再生できませんでした。もう一度タップしてください。':BROKEN_AUDIO)}
 }
 function playAudio(i){
   const ac=proj().audioCues;
   if(i<0||i>=ac.length)return;
   const c=ac[i];
-  aidx=i;audioPlaying=true;aProg={t:0,d:0};$('audioWarn').textContent='';
+  aidx=i;audioPlaying=true;audioHeld=false;aProg={t:0,d:0};$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
   if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c)}
   else{
-    localStop();send({type:'audio',fileId:c.fileId});
+    localStop();send({type:'audio',fileId:c.fileId,to:audioTarget()});
     // 出力画面から開始（または再生ブロック）の通知が来なければ、この端末で再生する
     const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});localPlay(c)}},2500);
   }
@@ -1405,8 +1516,10 @@ function playAudio(i){
 function playNextAudio(){
   const ac=(proj()||{}).audioCues||[];
   flash('goA');
-  if(!ac[aidx+1]&&!audioPlaying&&ac[aidx])playAudio(aidx); // 自然終了後など、次が無ければ現在の音声をもう一度
-  else playAudio(aidx+1);
+  // Enter＝「次の音声を再生」。再生中に押すと、いまの音声を中断して次が始まる。次が無い（最後の音声）ときは何も起きない
+  // （終了後も、最後の音声のリピートにはならない。もう一度聞くときは一覧の▶）
+  if(!ac[aidx+1])return;
+  playAudio(aidx+1);
 }
 // 動画を停止: 表示中の画面キューの動画を止め、画面は黒（暗転状態）にする。音声キューの音声は止めない
 function stopVideo(){
@@ -1416,7 +1529,22 @@ function stopVideo(){
   flash('stopV');notePaused();blackScreen(true);
 }
 function userStopAudio(){if(audioPlaying)flash('stopA');stopAudio()}
+// 暗転（B・末尾の先）: 画面を隠し、音声は一時停止（位置を保持）。暗転を解除すると続きから再生する
+let audioHeld=false;
+function pauseAudio(){
+  if(!audioPlaying||audioHeld)return;
+  audioHeld=true;
+  if(lAudio)lAudio.pause();else send({type:'audioPause'});
+  updateNow();
+}
+function resumeAudio(){
+  if(!audioHeld)return;
+  audioHeld=false;
+  if(lAudio)lAudio.play().catch(()=>{});else send({type:'audioResume'});
+  updateNow();
+}
 function stopAudio(){
+  audioHeld=false;
   audioPlaying=false;$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
   localStop();
@@ -1428,10 +1556,20 @@ function stopAudio(){
 const fmtT=t=>{t=Math.max(0,Math.floor(isFinite(t)?t:0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 let vDrag=false,aDrag=false,aProg={t:0,d:0},lastPvMute=null,seekSentAt=0;
 const pvVideo=()=>$('pvLayer').querySelector('video');
+// プレビューの動画の一時停止・再開（止めた位置から続きを再生）。出力画面・ステージの動画も同じようにする
+function toggleVideoPause(){
+  const v=pvVideo();if(!v)return;
+  const op=v.paused?'play':'pause';
+  if(op==='play')v.play().catch(()=>{});else v.pause();
+  const sv=$('stLayer').querySelector('video');if(sv){if(op==='play')sv.play().catch(()=>{});else sv.pause()}
+  send({type:'vctl',op});
+  seekTick();
+}
 function seekTick(){
   if(!pid)return;
   const v=pvVideo(),vs=$('vSeek'),vok=!!v&&isFinite(v.duration)&&v.duration>0;
   vs.disabled=!vok;
+  const vp=$('vPlay');vp.disabled=!vok;if(vok){const t=v.paused?'▶':'⏸';if(vp.textContent!==t)vp.textContent=t}
   if(vok){
     if(!vDrag){vs.value=Math.round(v.currentTime/v.duration*1000);$('vTime').textContent=fmtT(v.currentTime)+' / '+fmtT(v.duration)}
     const want=stageOn||outConnected(); // 出力画面・ステージが鳴らしているときはプレビューをミュート（二重に鳴らさない）
@@ -1441,11 +1579,19 @@ function seekTick(){
   const t=lAudio?lAudio.currentTime:aProg.t,d=lAudio?lAudio.duration:aProg.d;
   const aok=audioPlaying&&isFinite(d)&&d>0;
   as.disabled=!aok;
-  if(aok){if(!aDrag){as.value=Math.round(t/d*1000);$('aTime').textContent=fmtT(t)+' / '+fmtT(d)}}
-  else if(!aDrag){as.value=0;$('aTime').textContent='0:00 / 0:00'}
+  if(aok){aProg={t,d};if(!aDrag){as.value=Math.round(t/d*1000);$('aTime').textContent=fmtT(t)+' / '+fmtT(d)}}
+  else if(!aDrag){ // 止めた・終わったあとも、曲の長さと止めた位置は表示したまま（バーは操作できない）
+    if(aidx>=0&&aProg.d>0&&isFinite(aProg.d)){as.value=Math.round(aProg.t/aProg.d*1000);$('aTime').textContent=fmtT(aProg.t)+' / '+fmtT(aProg.d)}
+    else{as.value=0;$('aTime').textContent='0:00 / 0:00'}
+  }
 }
 setInterval(seekTick,200);
-$('vSeek').addEventListener('pointerdown',()=>{vDrag=true});
+$('vPlay').addEventListener('click',toggleVideoPause);
+$('pvBox').addEventListener('click',e=>{if(!live&&!stageOn&&pvVideo())toggleVideoPause()}); // 編集画面: プレビューをクリックして一時停止・再開（本番中のクリックは「次へ」）
+// シーク後は、シーク前に再生していたなら再生を続ける（位置にかかわらず。先頭へ戻したときも止まらない）。一時停止していたなら止めたまま
+let vWas=null;
+function vSeekBegin(){const v=pvVideo();if(v&&vWas===null){vWas=!v.paused||v.ended;setTimeout(()=>{if(!vDrag)vWas=null},600)}}
+$('vSeek').addEventListener('pointerdown',()=>{vDrag=true;vSeekBegin()});
 $('aSeek').addEventListener('pointerdown',()=>{aDrag=true});
 addEventListener('pointerup',()=>{ // 離したら位置の表示を再開し、キーボードのショートカット（←→・Enter）が効くようフォーカスを外す
   if(!vDrag&&!aDrag)return;
@@ -1455,12 +1601,20 @@ addEventListener('pointerup',()=>{ // 離したら位置の表示を再開し、
 addEventListener('pointercancel',()=>{vDrag=aDrag=false});
 $('vSeek').addEventListener('input',()=>{
   const v=pvVideo();if(!v||!(v.duration>0))return;
+  vSeekBegin();
   const t=v.duration*$('vSeek').value/1000;
   v.currentTime=t;$('vTime').textContent=fmtT(t)+' / '+fmtT(v.duration);
-  const sv=$('stLayer').querySelector('video');if(sv&&isFinite(sv.duration))sv.currentTime=Math.min(t,sv.duration);
-  if(Date.now()-seekSentAt>40){seekSentAt=Date.now();send({type:'vseek',t})} // 出力画面の動画も同じ位置へ
+  if(vWas){v.play().catch(()=>{});v.addEventListener('seeked',()=>{if(vWas&&v.paused)v.play().catch(()=>{})},{once:true})} // シーク完了時にも、止まっていれば再生に戻す
+  const sv=$('stLayer').querySelector('video');if(sv&&isFinite(sv.duration)){sv.currentTime=Math.min(t,sv.duration);if(vWas)sv.play().catch(()=>{})}
+  if(Date.now()-seekSentAt>40){seekSentAt=Date.now();send({type:'vseek',t,play:!!vWas})} // 出力画面の動画も同じ位置へ
 });
-$('vSeek').addEventListener('change',()=>{const v=pvVideo();if(v&&v.duration>0)send({type:'vseek',t:v.duration*$('vSeek').value/1000})});
+$('vSeek').addEventListener('change',()=>{
+  const v=pvVideo();if(!v||!(v.duration>0))return;
+  const t=v.duration*$('vSeek').value/1000;
+  if(vWas)v.play().catch(()=>{});
+  send({type:'vseek',t,play:!!vWas}); // 最後の位置を必ず送る（先頭＝0 を含む）。再生を続ける
+  vWas=null;
+});
 $('aSeek').addEventListener('input',()=>{
   const d=lAudio?lAudio.duration:aProg.d;if(!(d>0))return;
   const t=d*$('aSeek').value/1000;
@@ -1500,7 +1654,7 @@ function makeRenderer(layer,opts){
         el.muted=true;
         el.play().then(()=>{if(!el._go){el.pause();el.currentTime=0}}).catch(()=>{});
       }else el.alt='';
-      el.onerror=()=>el.remove();
+      el.onerror=()=>{el.remove();if(opts.warn)opts.warn(cue.kind)};
     }
     layer.style.transition=ms?`opacity ${ms/2}ms linear`:'none';
     layer.style.opacity=0;
@@ -1522,7 +1676,11 @@ function makeRenderer(layer,opts){
 const stageR=makeRenderer(stLayer,{muted:false});
 const stageRender=m=>stageR.render(m);
 // プレビューの動画も音をそのまま鳴らす。ただし出力画面（またはステージ表示）が同じ音を鳴らしているときは、二重に鳴らないようミュートする
-const pvR=makeRenderer($('pvLayer'),{muted:()=>stageOn||outConnected()});
+const pvR=makeRenderer($('pvLayer'),{muted:()=>stageOn||outConnected(),warn:k=>{ // 出力画面が無いとき、プレビューで読めなかったことを知らせる（出力画面があれば出力側から知らせる）
+  if(outConnected())return;
+  if(k==='video')warn('video','⚠ 動画を再生できません（ファイルが壊れているか、対応していない形式です）。次のキューへ進めます。');
+  else warn('image','⚠ 画像を表示できません（ファイルが壊れているか、対応していない形式です）。黒い画面は故障ではなく、この画像が読めないためです。次のキューへ進めます。');
+}});
 function stShowBtns(){
   stBtns.classList.add('show');
   clearTimeout(stTimer);stTimer=setTimeout(()=>stBtns.classList.remove('show'),3000);
@@ -1544,6 +1702,7 @@ function enterStage(){
 function exitStage(){
   if(!stageOn)return;
   stageOn=false;stFS=false;
+  if(pid)stopAudio(); // ステージ表示を閉じるときは、鳴っている音声も止める（本番終了と同じ）
   document.body.classList.remove('stage');
   stageR.stop();clearTimeout(stTimer);stBtns.classList.remove('show');
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
@@ -1646,15 +1805,17 @@ $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
 $('goA').onclick=playNextAudio;$('stopA').onclick=()=>userStopAudio();
 $('stopV').onclick=()=>stopVideo();
 $('fadeSel').onchange=e=>{state.fade=parseFloat(e.target.value);lsSet('scp_fade',e.target.value)};
-$('openOut').onclick=()=>{
+$('openOut').onclick=async()=>{
   if(noLiveHere.matches)return;
   warn('popup','');
-  const w=window.open(location.pathname+'?output=1&ch='+encodeURIComponent(CH),'stage-cue-output-'+TAB,'width=1280,height=720');
+  if(!outConnected()&&await adoptOrphanOutput())return; // 操作画面だけ開き直した場合は、映っている既存の出力画面につなぎ直す（新しい出力画面を増やさない）
+  // 押すたびに新しい出力画面を開く（複数の出力画面・モニターを使えるように。同じ通信路につながり、同じ表示になる）
+  const w=window.open(location.pathname+'?output=1&ch='+encodeURIComponent(CH),'stage-cue-output-'+TAB+'-'+(++outSeq),'width=1280,height=720');
   if(!w){
     const msg='出力画面を開けませんでした（ポップアップがブロックされています）。\nアドレスバー付近のポップアップ表示から「このサイトのポップアップを許可」を選び、もう一度「出力画面を開く」を押してください。\n（スマホ・タブレットでは「ステージ表示」を使うと、この画面だけで投影できます）';
     warn('popup',msg);toast(msg);return;
   }
-  outWin=w;
+  outWins=outWins.filter(x=>!x.closed);outWins.push(w);
   setTimeout(()=>send({type:'ping'}),800);
 };
 $('projSel').onchange=async e=>{
@@ -1665,18 +1826,20 @@ $('projSel').onchange=async e=>{
 };
 // プロジェクト名: 前後の空白は取り除き、空白だけの名前は禁止
 async function askName(msg,def){
-  const n=await promptDialog(msg,'プロジェクト名',def);
-  if(n===null)return null;
-  const name=n.trim();
-  if(!name){toast('プロジェクト名を空（空白だけ）にはできません。');return null}
-  return name;
+  // 空（空白だけ）の名前は、ダイアログを閉じずに、その場で理由を示して入力し直せるようにする
+  const r=await dialog({title:msg,fields:[{name:'v',label:'プロジェクト名',type:'text',value:def}],okText:'OK',ask:'text',
+    run:async v=>{const n=String(v.v).trim();return n?{ok:true,result:n}:{error:'プロジェクト名を空（空白だけ）にはできません。名前を入力してください。'}}});
+  return r?r.result:null;
 }
 async function createProject(){
   const name=await askName('新しいプロジェクト名','プロジェクト'+(projects.length+1));
   if(!name)return null;
   const p={id:uid(),name,cues:[],audioCues:[]};
+  const dupN=sameNameCount(name,p.id);
   try{await dbPut('projects',p)}catch(e){toast('プロジェクトを作成できませんでした。\n理由: '+errMsg(e));return null}
-  projects.push(p);notifyChanged(p.id);return p;
+  projects.push(p);notifyChanged(p.id);
+  if(dupN)toast('同じ名前のプロジェクトがすでにあります。見分けられるよう、作成日時が表示されます（「名前変更」で変えることもできます）。',true);
+  return p;
 }
 $('projNew').onclick=async()=>{const p=await createProject();if(p)await switchProject(p.id)};
 $('projRen').onclick=async()=>{
@@ -1684,6 +1847,7 @@ $('projRen').onclick=async()=>{
   const name=await askName('プロジェクト名を変更',p.name);
   if(!name||proj()!==p)return; // 入力待ちの間に別のプロジェクト／ホームへ移っていたら何もしない（保存されない名前だけがメモリに残るのを防ぐ）
   p.name=name;await saveProj();renderProjSel(); // 失敗時は保存失敗の通知と、元の名前への巻き戻しが行われる
+  if(sameNameCount(name,p.id))toast('同じ名前のプロジェクトがすでにあります。選択欄・カードには作成日時が表示されます。',true);
 };
 // 削除: プロジェクト記録を先に消し、その後でファイル実体を消す（途中で中断しても見えるデータは壊れない。残りは起動時に掃除される）
 async function deleteProjectData(p){
@@ -1721,8 +1885,8 @@ function renderHome(){
     let pm;
     if(p.broken)pm='⚠ データが壊れているため開けません（'+p.reason+'）。削除できます。';
     else if(p.locked)pm='🔒 旧バージョンのパスワード保護プロジェクト（未変換のため開けません）。タップしてパスワードを入力すると変換して開けます。';
-    else pm=`画面キュー ${p.cues.length}件 ／ 音声キュー ${p.audioCues.length}件`;
-    c.innerHTML=`<button class="open"><span class="pn"></span><span class="pm"></span></button><div class="pops">${p.broken||p.locked?'':'<button class="ren">名前変更</button><button class="exp">📤 書き出し</button>'}<button class="del danger">削除</button></div>`;
+    else{pm=`画面キュー ${p.cues.length}件 ／ 音声キュー ${p.audioCues.length}件`;const ct=createdOf(p);const dt=dupTag(p);if(ct)pm+=`\n作成 ${fmtDT(ct,true)}`+(dt?`（${dt}）`:'')}
+    c.innerHTML=`<button class="open"><span class="pn"></span><span class="pm"></span></button><div class="pops">${p.broken||p.locked?'':'<button class="ren">名前変更</button><button class="exp" title="この班を提出用ファイル（zip）に書き出す">📤 書き出し</button>'}<button class="del danger">削除</button></div>`;
     c.querySelector('.pn').textContent=(p.broken?'⚠ ':p.locked?'🔒 ':'')+p.name;
     c.querySelector('.pm').textContent=pm;
     c.querySelector('.open').onclick=()=>openProject(p.id);
@@ -1733,6 +1897,7 @@ function renderHome(){
       const old=p.name;p.name=n;
       try{await dbPut('projects',p);notifyChanged(p.id)}catch(e){p.name=old;toast('名前を変更できませんでした（保存に失敗）。\n理由: '+errMsg(e))}
       renderHome();
+      if(sameNameCount(n,p.id))toast('同じ名前のプロジェクトがすでにあります。カードには作成日時が表示されます。',true);
     };
     const ex=c.querySelector('.exp');
     if(ex)ex.onclick=()=>exportProject(p);
@@ -1776,6 +1941,23 @@ function toHomeScreen(quiet){
   announce();
 }
 let homing=false;
+// ブラウザの「戻る」: アプリの外へ飛び出さず、プロジェクト画面→ホームに戻る。本番モード中は戻れない（本番を守る）
+let skipPop=false;
+function leaveProjectHistory(){
+  try{if(history.state&&history.state.scp==='proj'){skipPop=true;history.back()}}catch(e){}
+}
+try{history.replaceState({scp:'home'},'')}catch(e){}
+addEventListener('popstate',()=>{
+  if(skipPop){skipPop=false;return}
+  if(live){
+    try{history.pushState({scp:'proj'},'')}catch(e){} // 戻る前の位置に踏みとどまる
+    toast('本番モード中は、ブラウザの「戻る」は使えません。本番を終えるには「終了（Esc）」を押してください。');
+    return;
+  }
+  if(pid&&!homing)goHome();
+});
+// 本番モード中にタブを閉じる・再読み込み・別のページへ移るときは、確認を出す（進行位置が失われるため）
+addEventListener('beforeunload',e=>{if(live){e.preventDefault();e.returnValue=''}});
 async function goHome(){
   if(live||!pid||homing)return; // 本番モード中は戻れない
   homing=true;
@@ -1786,6 +1968,7 @@ async function goHome(){
     sendBlack(); // 画面を黒にして音声も止める
     pid=null;
     toHomeScreen();
+    leaveProjectHistory();
   }finally{homing=false}
 }
 $('homeBtn').onclick=goHome;
@@ -1926,10 +2109,13 @@ async function importOne(file){
   b.done();
   const m=pkg.manifest.project;
   let mode='new';
-  if(projects.some(x=>x.id===m.id)){
+  const exist=projects.find(x=>x.id===m.id);
+  if(exist){
+    const ct=createdOf(exist),dupN=sameNameCount(exist.name,exist.id);
+    const who=`<p style="background:#1b1b1b;border:1px solid #666;border-radius:6px;padding:8px 10px;margin:6px 0">上書きされる対象: 「<b>${esc(exist.name)}</b>」${ct?'（作成 '+esc(fmtDT(ct,true))+'）':''}<br>画面キュー ${(exist.cues||[]).length}件 ／ 音声キュー ${(exist.audioCues||[]).length}件${dupN?`<br><span style="color:#ffd27a">この端末には、同じ名前の別のプロジェクトが他に ${dupN} 件あります。作成日時で見分けてください。</span>`:''}</p>`;
     const c=await dialog({
       title:'同じプロジェクトがすでにあります',
-      body:`<p>提出ファイルの「${esc(m.name)}」は、すでにこの端末にあるプロジェクトと同じものです。</p><p><b>上書き</b>: 既存の内容を提出ファイルの内容に置き換えます。<br><b>コピーとして追加</b>: 既存はそのまま、別のプロジェクトとして追加します。</p>`,
+      body:`<p>提出ファイルの「${esc(m.name)}」は、すでにこの端末にあるプロジェクトと同じものです。</p>${who}<p><b>上書き</b>: 既存の内容を提出ファイルの内容に置き換えます。<br><b>コピーとして追加</b>: 既存はそのまま、別のプロジェクトとして追加します。</p>`,
       okText:'',cancelText:'取り込まない',extra:[{label:'上書きする',value:'overwrite'},{label:'コピーとして追加',value:'copy'}]
     });
     if(!c)return false;
@@ -1959,9 +2145,10 @@ $('pkgIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.len
 /* ---- 本番モード ---- */
 // 次へ・前へ・暗転・音声再生/停止・終了ボタン、および各音声キューの▶は本番モード中も通常どおり使える。
 // .left 全体を inert にすると音声キューの▶へのクリックが背後の main に落ちて「次へ」になるため、▶以外だけを個別に inert にする
-const LIVE_INERT=['header','.left>section:first-child','.left>section:nth-of-type(2)>h2','.left>section:nth-of-type(2)>.drop'];
-function liveLockItems(){ // 音声キュー一覧: ▶以外（並べ替え・名前・↑↓・削除）を編集不可にする
-  document.querySelectorAll('#list-a .item').forEach(it=>{
+// 本番中に編集できないもの（プロジェクトの操作・キューの追加と編集）。フェード・出力画面を開く・▶（ジャンプ）・音声や動画の操作は使える
+const LIVE_INERT=['#homeBtn','#projSel','#projNew','#projRen','#projDel','#exportBtn','.left>section:nth-of-type(1)>h2','.left>section:nth-of-type(1)>.drop','.left>section:nth-of-type(1)>.spbtns','.left>section:nth-of-type(2)>h2','.left>section:nth-of-type(2)>.drop'];
+function liveLockItems(){ // キュー一覧（画面・音声）: ▶以外（並べ替え・名前・↑↓・削除）を編集不可にする
+  document.querySelectorAll('#list-s .item,#list-a .item').forEach(it=>{
     const jump=it.querySelector('.ops button');
     [...it.children].forEach(ch=>{if(!ch.classList.contains('ops')){if(live)ch.setAttribute('inert','');else ch.removeAttribute('inert')}});
     it.querySelectorAll('.ops button').forEach(b=>{if(b!==jump){if(live)b.setAttribute('inert','');else b.removeAttribute('inert')}});
@@ -1976,6 +2163,9 @@ function setLive(on){
   if(!on){document.body.classList.add('live-out');clearTimeout(window.__lo);window.__lo=setTimeout(()=>document.body.classList.remove('live-out'),220)}
   else{clearTimeout(window.__lo);document.body.classList.remove('live-out')}
   document.title=on?'【本番中】ショーケース':'ショーケース';
+  if(!on&&pid){ // 本番を終えたら、音声を止め、出力画面も暗転し、進行位置も開始前に戻す（暗転・位置が編集画面に残らない。ホームへ戻るときと揃える）
+    idx=-1;aidx=-1;vPaused=null;blackOn=true;send({type:'black'});stopAudio();aProg={t:0,d:0};
+  }
   LIVE_INERT.forEach(sel=>{const el=document.querySelector(sel);if(!el)return;if(on)el.setAttribute('inert','');else el.removeAttribute('inert')});
   liveLockItems();
   if(on&&document.activeElement)document.activeElement.blur();
@@ -1988,15 +2178,41 @@ $('endBtn').onclick=()=>setLive(false);
 const ctlActive=()=>!!pid&&(live||stageOn);
 // 本番モード中: 終了・音声ボタン以外の左クリックは「次へ」、右クリックは「前へ」
 const coarse=matchMedia('(pointer:coarse)');
+// 画面上の操作部品（ボタン・選択欄・入力欄・リンク・ラベル）の上かどうか。編集ロック(inert)中の部品は、クリックが背後へ抜けるため、位置で判定する
+const CTL_SEL='button,select,input:not([type=hidden]),textarea,a[href],label,summary,[role=button]';
+function overControl(x,y){
+  for(const el of document.querySelectorAll(CTL_SEL)){
+    const r=el.getBoundingClientRect();
+    if(r.width<=0||r.height<=0||x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||cs.visibility==='hidden'||el.closest('#stage,#dropOv,[hidden]'))continue;
+    return true;
+  }
+  return false;
+}
+// クリックは「押してから離すまでの移動が小さい」ときだけ進行にする（ドラッグでは次へ・前へにならない。左右とも）
+const MOVE_MAX=6;let dnPos=null,rSeq=null;
+const movedFar=(d,e)=>!!d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>MOVE_MAX;
+document.addEventListener('pointerdown',e=>{if(e.button===0)dnPos={x:e.clientX,y:e.clientY}},true);
+document.addEventListener('mousedown',e=>{if(e.button===2)rSeq={x:e.clientX,y:e.clientY,t:Date.now(),done:false}},true);
+document.addEventListener('mouseup',e=>{
+  if(e.button!==2||!rSeq||rSeq.done)return;
+  rSeq.done=true;
+  if(!live||stageOn||movedFar(rSeq,e)||overControl(e.clientX,e.clientY))return;
+  prev();
+},true);
 document.addEventListener('click',e=>{
-  if(!live||stageOn||e.target.closest('button,input,select,textarea,a,label,#endBtn,#goA,#stopA,#go,#prev,#black'))return; // ボタン等の上ではラベル通りの動作（何もない場所だけが次へ）
+  if(!live||stageOn||e.target.closest('button,input,select,textarea,a,label,#endBtn,#goA,#stopA,#go,#prev,#black')||overControl(e.clientX,e.clientY))return; // 操作部品の上ではその部品の動作（何もない場所だけが進行）
+  if(movedFar(dnPos,e)){dnPos=null;e.preventDefault();e.stopPropagation();return} // ドラッグ（離した位置が押した位置から離れている）は進めない
   e.preventDefault();e.stopPropagation();
   const touch=e.pointerType==='touch'||(e.pointerType===undefined&&coarse.matches);
   if(touch&&e.clientX<innerWidth/2)prev();else next(); // タッチ: 左側=前へ / 右側=次へ
 },true);
 document.addEventListener('contextmenu',e=>{
-  if(!live||stageOn)return;
-  e.preventDefault();e.stopPropagation();prev();
+  if(!live||stageOn||overControl(e.clientX,e.clientY))return;
+  e.preventDefault();e.stopPropagation();
+  if(rSeq&&Date.now()-rSeq.t<5000)return; // 実際の右ボタン操作は mouseup（移動が小さいとき）で「前へ」にする
+  prev();
 },true);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(stageOn){e.preventDefault();exitStage()}else if(live){e.preventDefault();setLive(false)}});
 // Space: プロジェクト表示中は既定動作（スクロール・フォーカス中ボタンの誤押下）を全面的に止める（入力欄の中は除く）
@@ -2055,7 +2271,11 @@ document.addEventListener('keydown',e=>{
 /* ---- 出力画面との通信 ---- */
 // 出力画面が接続中か。閉じられたことを即座に検出し、タブが裏にあるときはタイマー間引きを見込んで判定を緩める
 function outConnected(){
-  if(outWin&&outWin.closed)return false;
+  // 開いた出力画面が全部閉じられている場合は未接続。ただし、閉じた後に別の出力画面（URLを直接開いたものなど）から応答があれば接続中
+  if(outWins.length&&outWins.every(w=>w.closed)){
+    if(!allClosedAt)allClosedAt=(byeAt&&Date.now()-byeAt<2000)?byeAt:Date.now(); // 「閉じる」通知の直後なら、その時点以降の応答（残りの出力画面の pong）を有効とする
+    if(!(lastAck>allClosedAt))return false;
+  }else allClosedAt=0;
   const age=Date.now()-lastAck;
   if(age<(document.hidden?75000:6000))return true;
   return Date.now()<graceUntil&&age<75000;
@@ -2075,23 +2295,39 @@ function refreshStatus(){
   $('status').textContent=ok?'出力画面: 接続中':'出力画面: 未接続';$('status').style.color=ok?'#4a9':'';
 }
 // 出力画面からの通知（ack）。本体の状態が合っていなければ再送する
+const outSeen=new Map(); // 出力画面ごとの {t:開いた時刻, at:最後に応答した時刻}
+function noteOut(m){if(m.id){outSeen.set(m.id,{t:m.t||0,at:Date.now()})}}
+// 音声を鳴らす出力画面: 応答のある出力画面のうち、最初に開いた1つ（複数あっても音が重ならない）
+function audioTarget(){
+  let best=null;const now=Date.now();
+  for(const [id,o] of outSeen){if(now-o.at>10000){outSeen.delete(id);continue}if(!best||o.t<best.t)best={id,t:o.t}}
+  return best?best.id:undefined;
+}
 function onAck(m){
+  noteOut(m);
   lastAck=Date.now();
   if(m.shown===undefined)return;
   if(m.shown!==expectedKey()){if(Date.now()-lastSendAt>1500)resync()} // 出力画面の表示が本体の状態と違えば再送（取得失敗のリトライも兼ねる）
   else warn('file','');
 }
-bc.onmessage=e=>{
+function onBcMessage(e){
   const m=e.data;
-  if(m.type==='bye'){lastAck=0;refreshStatus();return}
+  if(m.type==='bye'){ if(m.id)outSeen.delete(m.id); // 出力画面が1つ閉じた。残りの出力画面があれば応答してくるので、すぐには「未接続」にしない（ちらつき防止）
+    byeAt=Date.now();const at=byeAt;
+    if(m.id&&![...outSeen.values()].some(o=>Date.now()-o.at<6000)){lastAck=0;refreshStatus();return} // ほかに応答している出力画面が無ければ、すぐ「未接続」
+    send({type:'ping'});[40,100,180,400].forEach(ms=>setTimeout(refreshStatus,ms)); // 閉じ終わった直後に表示を追随させる（残りの出力画面があれば「接続中」のまま）
+    setTimeout(()=>{if(byeAt===at&&lastAck<=at){lastAck=0;refreshStatus()}},900);
+    return;
+  }
   if(!pid){ // ホーム画面中: 出力画面は黒のまま。接続状態だけ更新
     if(m.type==='hbAck')onAck(m);
     if(m.type==='pong'){lastAck=Date.now();send({type:'black'})}
     return;
   }
-  if(m.type==='next'||m.type==='prev'||m.type==='blackReq'||m.type==='audioNextReq'||m.type==='audioStopReq'){
+  if(m.type==='next'||m.type==='prev'||m.type==='blackReq'||m.type==='audioNextReq'||m.type==='audioStopReq'||m.type==='endReq'){
     if(!ctlActive())return; // 本番モード・ステージ表示中以外は出力画面からの操作を受け付けない
-    if(m.type==='next')next();
+    if(m.type==='endReq'){if(stageOn)exitStage();else setLive(false)} // 出力画面の Esc（操作画面の Esc と同じ）
+    else if(m.type==='next')next();
     else if(m.type==='prev')prev();
     else if(m.type==='blackReq')toggleBlack();
     else if(m.type==='audioNextReq')playNextAudio();
@@ -2100,7 +2336,10 @@ bc.onmessage=e=>{
   else if(m.type==='hbAck')onAck(m);
   else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
   else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;$('audioWarn').textContent='';if(lAudio&&!stageOn)localStop()} // 出力画面で鳴り始めたら、代わりに鳴らしていたこの端末の再生は止める
-  else if(m.type==='aprog'){if(audioPlaying)aProg={t:m.t,d:m.d}}
+  else if(m.type==='aprog'){if(audioPlaying)aProg={t:m.t,d:m.d};if(m.p&&lAudio&&!stageOn)localStop()} // 出力画面で鳴っているなら、この端末の再生は止める（二重に鳴らさない）
+  else if(m.type==='audioAck'){ // 出力画面が音声の開始指示を受け取った: 読み込みに時間がかかっても、この端末で代わりに鳴らさず待つ
+    if(audioStartTimer){clearTimeout(audioStartTimer);const c=((proj()||{}).audioCues||[])[aidx];const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});if(c)localPlay(c)}},20000)}
+  }
   else if(m.type==='audioBlocked'){
     clearTimeout(audioStartTimer);audioStartTimer=null;
     // 出力画面はまだ一度も操作されておらず、ブラウザが自動再生を止めた。キー・ボタンを押した直後のこの端末で代わりに鳴らす（無音にしない）。
@@ -2110,17 +2349,56 @@ bc.onmessage=e=>{
   }
   else if(m.type==='videoBlocked')warn('video','⚠ 出力画面で動画の自動再生がブロックされました（映像は止まっているか、音が出ていません）。\n出力画面を一度クリックすると再生が始まります（このクリックでは次へ進みません）。');
   else if(m.type==='videoStarted')warn('video','');
+  else if(m.type==='imageFailed')warn('image','⚠ 出力画面で画像を表示できません（ファイルが壊れているか、対応していない形式です）。黒い画面は故障ではなく、この画像が読めないためです。次のキューへ進めます。');
+  else if(m.type==='audioFailed'){clearTimeout(audioStartTimer);audioStartTimer=null;audioPlaying=false;audioHeld=false;$('audioWarn').textContent=BROKEN_AUDIO;updateNow()}
   else if(m.type==='videoFailed')warn('video','⚠ 出力画面で動画を再生できません（ファイルが壊れているか、対応していない形式です）。次のキューへ進めます。');
   else if(m.type==='fileMissing'){
     warn('file','⚠ 出力画面でファイルを取得できません。出力画面を開き直すか、このページを再読み込みしてください。');
     if(m.audio&&audioPlaying&&!stageOn){const c=proj().audioCues[aidx];if(c){clearTimeout(audioStartTimer);audioStartTimer=null;localPlay(c)}}
   }
   else if(m.type==='pong'){
-    lastAck=Date.now();refreshStatus();$('status').style.color='#4a9';
+    noteOut(m);lastAck=Date.now();refreshStatus();$('status').style.color='#4a9';
     resync();
   }
-};
+}
+bc.onmessage=onBcMessage;
+// 操作画面が生きていることを、出力画面へ伝える（Web Lock を持ち続ける。タブを閉じる・落ちると自動で解放される）
+let lockAbort=null;
+function holdControlLock(){
+  if(!(navigator.locks&&navigator.locks.request))return;
+  try{if(lockAbort)lockAbort.abort()}catch(e){}
+  lockAbort=new AbortController();
+  navigator.locks.request(LOCK+CH,{signal:lockAbort.signal},()=>new Promise(()=>{})).catch(()=>{});
+}
+holdControlLock();
+function switchChannel(ch){
+  if(ch===CH)return;
+  try{bc.close()}catch(e){}
+  CH=ch;bc=new BroadcastChannel(ch);bc.onmessage=onBcMessage;
+  holdControlLock();
+}
+// 開き直した操作画面を、操作画面が居なくなった既存の出力画面（別の通信路）へ再接続する
+function findOrphanOutput(){
+  return new Promise(res=>{
+    const got=[];const h=e=>{if(e.data&&e.data.type==='here'&&e.data.orphan)got.push(e.data)};
+    disc.addEventListener('message',h);
+    try{disc.postMessage({type:'who',from:TAB})}catch(e){}
+    setTimeout(()=>{disc.removeEventListener('message',h);res(got[0]||null)},600);
+  });
+}
+async function adoptOrphanOutput(){
+  const o=await findOrphanOutput();
+  if(!o)return false;
+  const changed=o.ch!==CH;
+  switchChannel(o.ch);
+  lastAck=0;
+  try{bc.postMessage({type:'hb'})}catch(e){}
+  setTimeout(()=>{resync();refreshStatus()},400);
+  if(changed)toast('既存の出力画面に再接続しました。',true);
+  return true;
+}
 setInterval(()=>{bc.postMessage({type:'hb'});refreshStatus()},2000);
+setInterval(()=>{if(outWins.length)refreshStatus()},150); // 開いた出力画面が閉じられたことを素早く表示に反映する
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;
   graceUntil=Date.now()+2000; // 裏にいる間はタイマーが間引かれ ack が古い。確認の ack が届くまで猶予を与える
@@ -2128,7 +2406,10 @@ document.addEventListener('visibilitychange',()=>{
   refreshStatus();setTimeout(refreshStatus,600);
 });
 // ページを離れる・bfcacheに入るとき
-addEventListener('pagehide',()=>{try{sync.postMessage({type:'open',tab:TAB,pid:null})}catch(e){}});
+addEventListener('pagehide',()=>{
+  try{sync.postMessage({type:'open',tab:TAB,pid:null})}catch(e){}
+  try{bc.postMessage({type:'ctlBye'})}catch(e){} // 操作画面を閉じた・離れたことを出力画面へ（出力は黒にして、再接続を待つ）
+});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 /* ---- 起動 ---- */
@@ -2144,6 +2425,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   document.body.classList.add('home');
   renderHome();
   send({type:'ping'});
+  adoptOrphanOutput().catch(()=>{});
   if(db&&!dbFail)await runLegacyMigration();
 })();
 }

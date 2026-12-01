@@ -420,7 +420,7 @@ async function main(base){
     const {ctx,page,st}=await mk(base,{files:[vlong,alongA],project:'シーク班'});
     check('動画シークバー: 動画を表示していないときは操作できず、時間は 0:00 / 0:00',await page.evaluate(()=>document.getElementById('vSeek').disabled&&document.getElementById('vTime').textContent==='0:00 / 0:00'));
     check('音声シークバー: 再生していないときは操作できない',await page.evaluate(()=>document.getElementById('aSeek').disabled));
-    check('シークバーは操作画面の「今の画面」（プレビューの下）と音声キュー欄にある',await page.evaluate(()=>{const v=document.getElementById('vSeek').getBoundingClientRect(),p=document.getElementById('pvBox').getBoundingClientRect(),a=document.getElementById('aSeek').getBoundingClientRect(),c=document.getElementById('aCurName').getBoundingClientRect();const vt=document.getElementById('vTime').getBoundingClientRect();return v.top>=p.bottom-1&&Math.abs(vt.left-p.left)<12&&a.top>=c.bottom-1}));
+    check('シークバーは操作画面の「今の画面」（プレビューの下）と音声キュー欄にある',await page.evaluate(()=>{const v=document.getElementById('vSeek').getBoundingClientRect(),p=document.getElementById('pvBox').getBoundingClientRect(),a=document.getElementById('aSeek').getBoundingClientRect(),c=document.getElementById('aCurName').getBoundingClientRect();const vt=document.getElementById('vPlay').getBoundingClientRect();return v.top>=p.bottom-1&&Math.abs(vt.left-p.left)<12&&a.top>=c.bottom-1}));
     const pop=await H.openOutput(ctx,page);await pop.bringToFront();
     check('出力画面にはシークバー等のUIが無い（従来どおり）',await pop.evaluate(()=>!document.querySelector('input,button,[controls]')&&!document.querySelector('video[controls]')));
     await page.bringToFront();await page.click('#startBtn');
@@ -457,7 +457,7 @@ async function main(base){
     check('音声シークバー: ドラッグした位置（約60%）へ出力画面の音声が移動し、再生を続ける',ao.r>0.5&&ao.r<0.75&&!ao.p,JSON.stringify({...ao,seek:await page.evaluate(()=>{const r=document.getElementById('aSeek').getBoundingClientRect();return [r.top,r.bottom,innerHeight,document.getElementById('aSeek').disabled,document.getElementById('aSeek').value]})}));
     check('音声シークバー: 時間表示が移動後の位置に更新される',/^0:1[1-4] \/ 0:(19|20|21)$/.test(at),at);
     await page.keyboard.press('s');
-    check('音声を停止するとシークバーは操作できなくなり 0:00 / 0:00 に戻る',await page.waitForFunction(()=>document.getElementById('aSeek').disabled&&document.getElementById('aTime').textContent==='0:00 / 0:00',null,{timeout:4000}).then(()=>true).catch(()=>false));
+    check('音声を停止するとシークバーは操作できなくなり、曲の長さと止めた位置は表示されたまま（0:00 / 0:00 に戻らない）',await page.waitForFunction(()=>document.getElementById('aSeek').disabled&&/ \/ 0:\d\d$/.test(document.getElementById('aTime').textContent)&&document.getElementById('aTime').textContent!=='0:00 / 0:00',null,{timeout:4000}).then(()=>true).catch(()=>false));
     check('ページエラー・コンソールエラーが無い（シークバー）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
     // 出力画面なし: この端末で再生している音声もシークできる

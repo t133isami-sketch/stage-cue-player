@@ -56,13 +56,14 @@ async function main(base){
   for(const [w,h,nm] of [[390,844,'スマホ 390×844'],[360,740,'スマホ 360×740'],[768,1024,'タブレット縦 768×1024'],[1024,768,'タブレット横 1024×768']]){
     const t=await mk(base,{width:w,height:h});
     // ホーム画面
-    await H.newProject(t.page,t.st,t.project);
+    await H.newProject(t.page,t.st,t.project); // 同名なので「同じ名前」の通知が出る。通知を閉じてから確認する
+    await t.page.evaluate(()=>document.querySelectorAll('#toasts .toast button').forEach(b=>b.click()));
     let list=await t.page.evaluate(SCAN);
     check(`${nm}: ホーム画面の全ボタンが44px四方以上`,small(list).length===0,JSON.stringify(small(list)));
     await open(t);
     // 先頭・途中・末尾のスクロール位置すべてで
     for(const [pos,label] of [[0,'先頭'],[0.5,'途中'],[1,'末尾']]){
-      await t.page.evaluate(p=>window.scrollTo(0,(document.documentElement.scrollHeight-innerHeight)*p),pos);await t.page.waitForTimeout(200);
+      await t.page.evaluate(p=>window.scrollTo(0,(document.documentElement.scrollHeight-innerHeight)*p),pos);await t.page.evaluate(()=>document.querySelectorAll('#toasts .toast button').forEach(b=>b.click()));await t.page.waitForTimeout(250);
       list=await t.page.evaluate(SCAN);
       check(`${nm}: プロジェクト画面（${label}）の全ボタン・選択欄・スライダーが44px四方以上`,small(list).length===0,JSON.stringify(small(list)));
       check(`${nm}: プロジェクト画面（${label}）で、ボタンの上に透明な要素などが重なってタップを妨げていない`,cov(list).length===0,JSON.stringify(cov(list)));

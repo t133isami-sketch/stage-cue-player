@@ -112,7 +112,9 @@ async function main(base){
     check('並べ替え: 無表示キューも↓で動かせる（2→3番目）',(await names(page))[2]==='休憩（何も映さない）'&&(await names(page))[1]==='PLAINPNG-two');
     // 並べ替え後の移動
     await page.click('#startBtn');
-    await page.keyboard.press('ArrowLeft');await page.waitForFunction(()=>document.getElementById('curName').textContent==='PLAINPNG-two',null,{timeout:4000}).catch(()=>{});
+    // 本番を終えると開始前に戻るので、再スタート後は1番目から数える（→2回で2番目 PLAINPNG-two）
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
+    await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.getElementById('curName').textContent==='PLAINPNG-two',null,{timeout:4000}).catch(()=>{});
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(()=>document.getElementById('curName').textContent==='休憩（何も映さない）',null,{timeout:4000}).catch(()=>{});
     check('並べ替え後も、3番目の無表示に必ず止まる',(await state(page)).cur==='休憩（何も映さない）'&&(await state(page)).marks===2);
