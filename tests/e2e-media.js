@@ -50,6 +50,25 @@ async function main(base){
     check('ページエラー・コンソールエラーが無い（音声再開）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }
+  head('音声が1件だけ: 再生が終わったあとも「最初から」で同じ音声を0秒から再生し直せる（Enterは従来どおり何も起きない）');
+  {
+    const short=H.makeAudio('SHORT-AUD',2,440);
+    if(short){
+      const {ctx,page,st}=await mk(base,[short],'音声1件班');
+      await page.click('#startBtn');
+      await page.click('#goA');
+      check('再生が自然に終わる',await page.waitForFunction(()=>!/再生中/.test(document.getElementById('aCurLbl').textContent)&&/^0:0[1-2] \//.test(document.getElementById('aTime').textContent),null,{timeout:15000}).then(()=>true).catch(()=>false),await H.text(page,'#aCurLbl'));
+      check('終了後: 「次の音声」は押せない（次が無い）が、「最初から」は押せる',(await dis(page,'goA'))&&!(await dis(page,'aRestart')));
+      await page.keyboard.press('Enter');await page.waitForTimeout(400);
+      check('終了後の Enter は従来どおり何も起きない（最後の音声のリピートにならない）',!/再生中/.test(await H.text(page,'#aCurLbl')));
+      await page.click('#aRestart');
+      check('「最初から」で同じ音声を0秒から再生し直せる',await page.waitForFunction(()=>/再生中/.test(document.getElementById('aCurLbl').textContent)&&/^0:0[0-1]/.test(document.getElementById('aTime').textContent),null,{timeout:5000}).then(()=>true).catch(()=>false));
+      await page.waitForFunction(()=>!/再生中/.test(document.getElementById('aCurLbl').textContent),null,{timeout:10000});
+      check('2回目の終了後も「最初から」は押せる',!(await dis(page,'aRestart')));
+      check('ページエラー・コンソールエラーが無い（音声1件の再再生）',st.errors.length===0,st.errors.join(' | '));
+      await ctx.close();
+    }
+  }
   if(!vid||!aud){console.log('  ffmpeg が無いため動画テストは省略');return}
 
   head('不具合2＋動画ボタン: 編集画面の一時停止は暗転せず位置を保持／再開は止めた位置から／最初から（出力画面なし）');
