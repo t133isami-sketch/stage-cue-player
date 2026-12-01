@@ -176,16 +176,24 @@ async function seedLegacy(page,base,spec){
 const b64=f=>f.buffer.toString('base64');
 // 追加時の検証（読み込めないファイルは追加されない）を通さずに、キューへ直接追加する（「壊れたファイルが入ってしまった後」の本番での警告を検証するため）
 async function addRaw(page,files){
-  for(const f of files){
-    await page.evaluate(async({name,mime,b64})=>{
-      const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
-      const file=new File([u],name,{type:mime});
-      const kind=kindOf(file),id=uid();
-      await putFile(id,kind,file);
-      arr(kind==='audio'?'a':'s').push({id:uid(),fileId:id,name:name.replace(/\.[^.]+$/,''),kind});
-      await saveProj();await render();
-    },{name:f.name,mime:f.mimeType,b64:f.buffer.toString('base64')});
-  }
+  // 開いているプロジェクトのDBレコードへ直接書き込み、再読み込みして同じプロジェクトを開き直す
+  const pname=await page.evaluate(()=>{const s=document.getElementById('projSel');return s.options[s.selectedIndex].text.replace(/（.*$/,'')});
+  await page.evaluate(async({files,pname})=>{
+    const db=await new Promise((res,rej)=>{const r=indexedDB.open('stage-cue-player',1);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+    const all=await new Promise(res=>{const r=db.transaction('projects').objectStore('projects').getAll();r.onsuccess=()=>res(r.result)});
+    const p=all.find(x=>x.name===pname);
+    const kindOfName=(n,t)=>/^image/.test(t)?'image':/^video/.test(t)?'video':'audio';
+    for(const f of files){
+      const u=Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0));
+      const kind=kindOfName(f.name,f.mime),id='raw-'+Math.random().toString(36).slice(2);
+      await new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put({id,projectId:p.id,kind,blob:new Blob([u],{type:f.mime}),name:f.name,added:Date.now()});t.oncomplete=res;t.onerror=()=>rej(t.error)});
+      (kind==='audio'?(p.audioCues=p.audioCues||[]):p.cues).push({id:'rc-'+id,fileId:id,name:f.name.replace(/\.[^.]+$/,''),kind});
+    }
+    await new Promise((res,rej)=>{const t=db.transaction('projects','readwrite');t.objectStore('projects').put(p);t.oncomplete=res;t.onerror=()=>rej(t.error)});
+    db.close();
+  },{files:files.map(f=>({name:f.name,mime:f.mimeType,b64:f.buffer.toString('base64')})),pname});
+  await page.reload();await page.waitForSelector('#pgrid',{state:'attached'});
+  await openProject(page,{},pname);
 }
 // 任意のレコードをDBへ直接書き込む（壊れたレコード・孤児ファイル等の再現用）。files[].b64 は Blob 化される
 async function seedRaw(page,base,{projects=[],files=[]}){

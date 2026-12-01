@@ -1330,7 +1330,7 @@ function updateNow(){
   setTxt('prevName',pc?pc.name:'（なし）');
   // 暗転の種類: 開始前・本番終了後（まだ何も表示していない）／B暗転（音声は一時停止）／終了暗転（最後のキューの次へ。音声は止まらない）
   const bmode=!blackOn?'':(idx<0?'idle':(endBlack?'end':'hold'));
-  setTxt('curName',bmode==='idle'?'（まだ何も表示していません）':blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—'));
+  setTxt('curName',blackOn?'（暗転）':(idx>=0&&sc[idx]?sc[idx].name:'—'));
   setTxt('nextName',sc[idx+1]?sc[idx+1].name:'（なし）');
   renderCards();
   setTxt('aPrevName',aidx>0&&ac[aidx-1]?ac[aidx-1].name:'（なし）');

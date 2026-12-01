@@ -106,7 +106,7 @@ async function main(base){
     // 暗転中の表示
     const dark=async()=>page.evaluate(()=>{const d=document.getElementById('pvDark'),b=document.getElementById('pvBox');return {cls:b.classList.contains('dark'),show:getComputedStyle(d).display!=='none',text:d.textContent}});
     let d=await dark();
-    check('開始前（暗転）: プレビューに「暗転中」と表示される',d.cls&&d.show&&/暗転/.test(d.text),JSON.stringify(d));
+    check('開始前: プレビューは黒のまま、「まだ何も表示していません」と表示される（「暗転中」とは出さない）',d.cls&&d.show&&/まだ何も表示していません/.test(d.text)&&!/暗転/.test(d.text),JSON.stringify(d));
     await page.click('#startBtn');await page.keyboard.press('ArrowRight');
     await page.waitForFunction(()=>document.querySelector('#pvLayer img'),null,{timeout:5000});
     d=await dark();

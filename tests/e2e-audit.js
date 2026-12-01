@@ -340,7 +340,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await H.newProject(page,st,'空の班');await H.openProject(page,st,'空の班');
       const lab0=await H.text(page,'#black');
       await page.click('#black');
-      check('19: 表示するキューが無いとき、暗転トグルを押しても状態表示が食い違わない（暗転中のまま）',(await H.text(page,'#black'))===lab0&&(await curName(page))==='（暗転）'&&await page.evaluate(()=>document.getElementById('black').classList.contains('on')),`${lab0} → ${await H.text(page,'#black')} / ${await curName(page)}`);
+      check('19: 表示するキューが無いとき、暗転トグルを押しても状態表示が食い違わない（開始前の表示のまま）',(await H.text(page,'#black'))===lab0&&(await curName(page))==='（暗転）'&&await page.evaluate(()=>!document.getElementById('black').classList.contains('on')&&document.getElementById('black').classList.contains('idle')),`${lab0} → ${await H.text(page,'#black')} / ${await curName(page)}`);
       await H.goHome(page);await H.openProject(page,st,'操作班');
       // 21: 空の名前
       const nm21=await page.evaluate(()=>document.querySelector('#list-s .item input').value);

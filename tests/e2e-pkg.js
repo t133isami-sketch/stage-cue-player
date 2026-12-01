@@ -195,7 +195,9 @@ const names=async(page,k)=>page.evaluate(k=>[...document.querySelectorAll('#list
 
     head('提出パッケージ: 大きな動画（メモリに全量を載せない・進捗表示）');
     const BIG=96*1024*1024;
-    const big=Buffer.alloc(BIG);require('crypto').randomFillSync(big.subarray(0,1<<20));for(let o=1<<20;o<BIG;o+=1<<20)big.copy(big,o,0,1<<20); // 先頭1MBを繰り返し（生成を速く）
+    // 追加時の検証（読み込めない動画は追加されない）を通るよう、本物の短い動画の後ろを0で埋めて約96MBにする（生成も速い）
+    const small=video||H.makeVideo('BIGBASE',2,440);
+    const big=Buffer.concat([small.buffer,Buffer.alloc(BIG-small.buffer.length,0)]);
     const profC=H.tmpProfile();profs.push(profC);
     const ctxC=await H.launch(profC,{downloads:true});
     const {page:C,st:stC}=await H.boot(base,ctxC,{init:PROG_OBSERVER});

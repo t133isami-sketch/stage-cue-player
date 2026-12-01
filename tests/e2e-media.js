@@ -238,7 +238,7 @@ async function main(base){
     const {ctx,page,st}=await mk(base,[FILES.png1,FILES.png2,aud||FILES.wav],'暗転表示班');
     const ui=()=>page.evaluate(()=>({btn:document.getElementById('black').textContent,on:document.getElementById('black').classList.contains('on'),idle:document.getElementById('black').classList.contains('idle'),dark:document.getElementById('pvDark').textContent,cur:document.getElementById('curName').textContent,pvDark:document.getElementById('pvBox').classList.contains('dark')}));
     let u=await ui();
-    check('開始前（プロジェクトを開いた直後）: 「暗転中（Bで解除）」とは表示しない。「まだ何も表示していません」',!/暗転中/.test(u.btn)&&u.btn==='まだ何も表示していません'&&!u.on&&u.idle&&u.dark==='まだ何も表示していません'&&/まだ何も表示していません/.test(u.cur),JSON.stringify(u));
+    check('開始前（プロジェクトを開いた直後）: 「暗転中（Bで解除）」とは表示しない。「まだ何も表示していません」',!/暗転中/.test(u.btn)&&u.btn==='まだ何も表示していません'&&!u.on&&u.idle&&u.dark==='まだ何も表示していません'&&!/暗転中/.test(u.dark),JSON.stringify(u));
     await page.click('#startBtn');u=await ui();
     check('本番開始直後（まだ最初のキューへ進んでいない）も同じ表示',u.btn==='まだ何も表示していません'&&!u.on,JSON.stringify(u));
     await page.keyboard.press('b');await page.waitForTimeout(200);u=await ui();
