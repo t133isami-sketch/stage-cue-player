@@ -2313,7 +2313,9 @@ function onAck(m){
 function onBcMessage(e){
   const m=e.data;
   if(m.type==='bye'){ if(m.id)outSeen.delete(m.id); // 出力画面が1つ閉じた。残りの出力画面があれば応答してくるので、すぐには「未接続」にしない（ちらつき防止）
-    byeAt=Date.now();const at=byeAt;send({type:'ping'});setTimeout(refreshStatus,200);
+    byeAt=Date.now();const at=byeAt;
+    if(m.id&&![...outSeen.values()].some(o=>Date.now()-o.at<6000)){lastAck=0;refreshStatus();return} // ほかに応答している出力画面が無ければ、すぐ「未接続」
+    send({type:'ping'});[40,100,180,400].forEach(ms=>setTimeout(refreshStatus,ms)); // 閉じ終わった直後に表示を追随させる（残りの出力画面があれば「接続中」のまま）
     setTimeout(()=>{if(byeAt===at&&lastAck<=at){lastAck=0;refreshStatus()}},900);
     return;
   }
@@ -2396,6 +2398,7 @@ async function adoptOrphanOutput(){
   return true;
 }
 setInterval(()=>{bc.postMessage({type:'hb'});refreshStatus()},2000);
+setInterval(()=>{if(outWins.length)refreshStatus()},150); // 開いた出力画面が閉じられたことを素早く表示に反映する
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;
   graceUntil=Date.now()+2000; // 裏にいる間はタイマーが間引かれ ack が古い。確認の ack が届くまで猶予を与える

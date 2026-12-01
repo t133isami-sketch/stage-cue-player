@@ -56,6 +56,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await popup.mouse.click(200,200);await popup.keyboard.press('ArrowRight');await page.waitForTimeout(500);
       check('16: 本番モード外では、出力画面のクリック・→キーで進行しない',(await curName(page))===c0,await curName(page));
       // 1: 動画の自動再生がブロックされる
+      await popup.evaluate(()=>{window.__ug=false}); // 16 のクリック・キー操作で「操作済み」になった状態を戻し、ブロックされた状態から始める
       const vi=await page.evaluate(()=>[...document.querySelectorAll('#list-s .item .badge')].findIndex(b=>b.textContent==='動画')+1);
       await page.click(`#list-s .item:nth-child(${vi}) .ops button:nth-of-type(1)`);
       check('1: 動画の自動再生がブロックされたら、操作画面に警告が出る',await H.waitText(page,'#outWarn','/自動再生がブロック/.test(t)',8000),await warnText(page));
