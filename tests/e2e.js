@@ -142,7 +142,9 @@ async function legacyMigration(base){
   await page.waitForFunction(()=>{const e=document.querySelector('#mdl .err');return e&&e.textContent&&!/確認/.test(e.textContent)});
   check('誤ったパスワードでは変換されず、エラーが出る',(await H.text(page,'#mdl .err')).includes('違います'));
   const encNow=await H.dumpDB(page);
-  check('誤パスワード後もDBは完全に変更なし',JSON.stringify(encNow)===JSON.stringify(encBefore));
+  // 平文プロジェクトは起動時にフェード初期値（fade）が追記される（仕様）。それ以外（暗号化レコード・ファイル）は完全に無変更であること
+  const noFade=d=>JSON.stringify({...d,projects:d.projects.map(({fade,...r})=>r)});
+  check('誤パスワード後もDBは完全に変更なし（平文プロジェクトへのフェード初期値の追記を除く）',noFade(encNow)===noFade(encBefore)&&encNow.projects.every(r=>r.enc||typeof r.fade==='number'));
   // 正しいパスワード
   await page.fill('#mdl input[name=pw]',firstName==='暗号班A'?PW_A:PW_B);await page.click('#mdl .mok');
   // 2つ目のダイアログ（or 完了）を待つ

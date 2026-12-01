@@ -90,3 +90,13 @@ test('大きめ（約40MB）でも動く・実データは元のBlob参照のま
   const pkg=await P.readPackage(zip);
   assert.ok(await eq(pkg.slice('b'),big));
 });
+test('フェード設定: マニフェストに含まれて往復し、無い（古い）パッケージも読め、不正値は弾く',async()=>{
+  const base={id:'p',name:'F',cues:[{id:'c',fileId:null,name:'白',kind:'white'}],audioCues:[]};
+  for(const fade of [0,0.2,0.5,1]){
+    const pkg=await P.readPackage(await P.buildPackage({...base,fade},[]));
+    assert.equal(pkg.manifest.project.fade,fade);
+  }
+  const old=await P.readPackage(await P.buildPackage(base,[]));
+  assert.equal(old.manifest.project.fade,undefined);
+  await assert.rejects(()=>P.buildPackage({...base,fade:3},[]),e=>e.code==='BAD_PROJECT');
+});

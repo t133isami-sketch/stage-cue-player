@@ -1,6 +1,6 @@
 /* ブラウザE2Eテスト: 実地確認（第3弾）の再現テスト
  * 終了暗転・B暗転での音声の扱い／ドラッグでは次へ・前へにならない（左右・操作画面と出力画面）／音声の再生先を1か所に統一（出力画面接続時は出力のみ・
- * 出力画面が複数あっても1つだけ・出力の開始が遅くても操作側で重ねて鳴らさない）／同名プロジェクトの区別／現状の仕様の記録（フェードの共有範囲・開始位置）。
+ * 出力画面が複数あっても1つだけ・出力の開始が遅くても操作側で重ねて鳴らさない）／同名プロジェクトの区別／現状の仕様の記録（開始位置）。
  * 実行: node tests/e2e-field3.js */
 'use strict';
 const H=require('./helpers.js');
@@ -195,39 +195,10 @@ async function main(base){
   }
 
   /* ================= 現状の仕様の記録（修正はしない） ================= */
-  head('現状の仕様の記録: フェードはアプリ全体で共有の1設定（書き出しZIPには含まれない）／スタートの位置はプレビューの位置と共有');
+  head('現状の仕様の記録: スタートの位置はプレビューの位置と共有');
   {
     const {ctx,page,st}=await mk(base,{files:pngs(3),project:'仕様A',fade:'1'});
-    // 2つ目のプロジェクト
-    await page.evaluate(()=>document.getElementById('homeBtn').click());await page.waitForFunction(()=>document.body.classList.contains('home'));
-    await H.newProject(page,st,'仕様B');
-    await page.waitForFunction(()=>document.querySelectorAll('.pcard').length>=2,null,{timeout:8000}).catch(()=>{});
-    await page.evaluate(()=>[...document.querySelectorAll('.pcard')].find(c=>c.querySelector('.pn').textContent==='仕様B').querySelector('.open').click());
-    await page.waitForFunction(()=>!document.body.classList.contains('home'));
-    check('現状: フェードの設定はプロジェクトごとではなく、アプリ全体で共有（Aで1秒にするとBも1秒）',(await page.$eval('#fadeSel',e=>e.value))==='1');
-    await page.reload();await page.waitForSelector('#pgrid',{state:'attached'});
-    await page.evaluate(()=>[...document.querySelectorAll('.pcard')].find(c=>c.querySelector('.pn').textContent==='仕様A').querySelector('.open').click());
-    await page.waitForFunction(()=>!document.body.classList.contains('home'));
-    check('現状: フェードの設定は再読み込みしても保持される',(await page.$eval('#fadeSel',e=>e.value))==='1');
-    // 書き出し→全体設定を変更→取り込み: ZIPのフェードは復元されない
-    await page.evaluate(()=>document.getElementById('homeBtn').click());await page.waitForFunction(()=>document.body.classList.contains('home'));
-    await page.evaluate(()=>[...document.querySelectorAll('.pcard')].find(c=>c.querySelector('.pn').textContent==='仕様A').querySelector('.exp').click());
-    await page.waitForSelector('#mdl .ex.keep',{timeout:30000});
-    const [dl]=await Promise.all([page.waitForEvent('download'),page.click('#mdl .ex[data-i="0"]')]);
-    const buf=fs.readFileSync(await dl.path());const fname=await page.evaluate(()=>window.__dlName);
-    await H.closeDlg(page);
-    await page.evaluate(()=>[...document.querySelectorAll('.pcard')].find(c=>c.querySelector('.pn').textContent==='仕様A').querySelector('.open').click());
-    await page.waitForFunction(()=>!document.body.classList.contains('home'));
-    await page.selectOption('#fadeSel','0');
-    await page.evaluate(()=>document.getElementById('homeBtn').click());await page.waitForFunction(()=>document.body.classList.contains('home'));
-    await page.setInputFiles('#pkgIn',{name:fname||'x.zip',mimeType:'application/zip',buffer:buf});
-    await page.waitForSelector('#mdl',{timeout:15000});
-    await page.click('#mdl [data-v="copy"], #mdl button:has-text("コピーとして追加")').catch(()=>{});
-    await page.waitForFunction(()=>!document.getElementById('mdl')||/取り込み/.test(document.body.textContent),null,{timeout:15000}).catch(()=>{});
-    await page.waitForTimeout(1200);
-    await page.evaluate(()=>[...document.querySelectorAll('.pcard')].filter(c=>c.querySelector('.pn').textContent==='仕様A').pop().querySelector('.open').click());
-    await page.waitForFunction(()=>!document.body.classList.contains('home'));
-    check('現状: 書き出しZIPにはフェード設定が含まれない（1秒で書き出し→全体を「なし」にして取り込むと「なし」のまま）',(await page.$eval('#fadeSel',e=>e.value))==='0');
+    // （フェードはプロジェクトごとの設定になった。検証は tests/e2e-fade.js）
     // 開始位置はプレビュー位置と共有
     await page.evaluate(()=>{document.querySelectorAll('#list-s .item .ops button:first-child')[2].click()});
     await page.waitForTimeout(400);
