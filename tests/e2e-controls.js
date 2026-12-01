@@ -349,8 +349,8 @@ async function main(base){
     // ボタンの並び
     const lay=await page.evaluate(()=>['prev','go','vRestart','vPause','vResume','goA','aRestart','aPause','aResume'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return {id,l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height,inMain:!!e.closest('.mainops'),grp:(e.closest('.mgrp')||{className:''}).className}}));
     const byId=Object.fromEntries(lay.map(x=>[x.id,x]));
-    check('本番操作の構成: 前へ／次へは上段で大きく、その下に「動画」グループ（最初から／一時停止／再開）、さらに下に「音声」グループ（次の音声／最初から／一時停止／再開）',
-      lay.every(x=>x.inMain)&&byId.prev.r<=byId.go.l+1&&Math.abs(byId.prev.t-byId.go.t)<3&&byId.vRestart.t>=byId.prev.b-1&&byId.goA.t>=byId.vRestart.b-1
+    check('本番操作の構成: 前へ／次へは上段で大きく、その下に「動画」グループ（最初から／一時停止／再開）、続けて（広い画面では右隣、狭い画面では下）「音声」グループ（次の音声／最初から／一時停止／再開）',
+      lay.every(x=>x.inMain)&&byId.prev.r<=byId.go.l+1&&Math.abs(byId.prev.t-byId.go.t)<3&&byId.vRestart.t>=byId.prev.b-1&&(byId.goA.t>=byId.vRestart.b-1||(Math.abs(byId.goA.t-byId.vRestart.t)<3&&byId.goA.l>=byId.vResume.r-1))
       &&['vRestart','vPause','vResume'].every((id,k,a)=>byId[id].grp.includes('vid')&&(k===0||byId[id].l>=byId[a[k-1]].r-1))
       &&['goA','aRestart','aPause','aResume'].every((id,k,a)=>byId[id].grp.includes('aud')&&(k===0||byId[id].l>=byId[a[k-1]].r-1)),JSON.stringify(lay));
     check('前へ／次へは今までどおり大きい（高さ52px以上・幅は各ボタンより広い）',byId.prev.h>=52&&byId.go.h>=52&&byId.go.w>byId.vPause.w&&byId.prev.w>byId.vPause.w,JSON.stringify([byId.prev,byId.go]));

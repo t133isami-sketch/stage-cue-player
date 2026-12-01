@@ -347,13 +347,15 @@ async function main(base){
     // 「動画を停止」→再生（暗転経由）も止めた位置から
     await page.waitForTimeout(800);
     const t3=await page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);
+    await page.waitForFunction(()=>document.querySelector('#pvLayer video').currentTime>2.2,null,{timeout:10000});
+    const t3b=await page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);
     await page.click('#vPause');await page.waitForTimeout(300);
     const dk=await page.evaluate(()=>({black:document.getElementById('black').classList.contains('on'),dark:document.getElementById('pvBox').classList.contains('dark'),tm:document.getElementById('vTime').textContent,seekDis:document.getElementById('vSeek').disabled}));
-    check('編集画面の「一時停止」は暗転にならず、時間表示・シークバーを保持する（0:00にならない）',!dk.black&&!dk.dark&&!/^0:00 \//.test(dk.tm)&&!dk.seekDis,JSON.stringify(dk));
+    check('編集画面の「一時停止」は暗転にならず、時間表示・シークバーを保持する（0:00にならない）',!dk.black&&!dk.dark&&dk.tm!=='0:00 / 0:00'&&!/^0:00 \//.test(dk.tm)&&!dk.seekDis,JSON.stringify(dk));
     await page.click('#vResume');
     await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:6000});
     const t4=await page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);
-    check(`「一時停止」→「再開」で、止めた位置（${t3.toFixed(1)}秒）から再開する（再開直後=${t4.toFixed(1)}秒）`,t4>=t3-0.3&&t4<=t3+2.5&&t4>2,`${t3} → ${t4}`);
+    check(`「一時停止」→「再開」で、止めた位置（${t3b.toFixed(1)}秒）から再開する（再開直後=${t4.toFixed(1)}秒）`,t4>=t3b-0.3&&t4<=t3b+2.5&&t4>2,`${t3b} → ${t4}`);
     // 本番中のプレビューのクリックは「次へ」（従来どおり）
     await page.click('#startBtn');
     const cName=await cur(page);const pb2=await center(page,'#pvBox');
