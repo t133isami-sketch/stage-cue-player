@@ -134,7 +134,7 @@ async function main(base){
     await page.mouse.move(b.l+b.w*0.1,b.t+b.h/2);await page.mouse.down();await page.mouse.move(b.l+b.w*0.35,b.t+b.h/2,{steps:5});await page.mouse.up();
     await page.waitForTimeout(600);
     const tOut1=await outT(),tPv1=await pvT();
-    await page.click('#stopV');
+    await page.keyboard.press('b');
     check('動画を停止: 出力画面の動画が止まって暗転になる',await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000}).then(()=>true).catch(()=>false));
     await page.waitForTimeout(1500); // 停止中に時間が経っても位置は変わらない
     await page.keyboard.press('ArrowRight'); // 再び再生（暗転を解除＝同じ動画を再表示）
@@ -149,7 +149,7 @@ async function main(base){
     // 2回目の停止・再開（さらに進んだ位置から）
     await pop.waitForTimeout(2500);
     const tOut2=await outT();
-    await page.click('#stopV');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
+    await page.keyboard.press('b');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
     await page.keyboard.press('ArrowRight');
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     const o2=await outT();
@@ -162,27 +162,25 @@ async function main(base){
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     const o3=await outT();
     check(`再開: 暗転（B）→解除でも、止まった位置（${tOut3.toFixed(1)}秒）から続く（再開直後=${o3.toFixed(1)}秒）`,o3>=tOut3-0.3&&o3<=tOut3+2.5&&o3>5,`stop=${tOut3} resume=${o3}`);
-    // 停止ボタンの再開: 停止すると同じボタンが「動画を再生」に変わり、押すと止めた位置から再開する
+    // 一時停止・再開ボタン: 暗転せずに位置を保持して止まり、「再開」で止めた位置から続く
     await pop.waitForTimeout(1500);
     const tStop=await outT();
-    const lbl0=await H.text(page,'#stopV');
-    await page.click('#stopV');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
-    const lbl1=await H.text(page,'#stopV'),dis1=await page.evaluate(()=>document.getElementById('stopV').disabled);
-    check('停止ボタン: 動画の表示中は「動画を停止」、停止すると同じボタンが「動画を再生」（押せる）に変わる',lbl0.includes('動画を停止')&&lbl1.includes('動画を再生')&&!dis1,lbl0+' → '+lbl1);
+    await page.click('#vPause');await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&v.paused},null,{timeout:5000});
+    const stBtn=await page.evaluate(()=>({v:document.getElementById('vPause').disabled,r:document.getElementById('vResume').disabled,black:document.getElementById('black').classList.contains('on'),t:document.getElementById('vTime').textContent}));
+    check('一時停止ボタン: 動画の表示中に押すと止まり（暗転しない）、「再開」が押せるようになる',stBtn.v&&!stBtn.r&&!stBtn.black&&!/^0:00 \//.test(stBtn.t),JSON.stringify(stBtn));
     await page.waitForTimeout(1200);
-    await page.click('#stopV'); // 「動画を再生」
+    await page.click('#vResume');
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     const oR=await outT();
-    check(`停止ボタン: 「動画を再生」を押すと、止めた位置（${tStop.toFixed(1)}秒）から再開する（再開直後=${oR.toFixed(1)}秒）`,oR>=tStop-0.3&&oR<=tStop+2.5&&oR>3,`stop=${tStop} resume=${oR}`);
-    check('停止ボタン: 再開すると、ボタンは「動画を停止」に戻る',(await H.text(page,'#stopV')).includes('動画を停止'));
-    check('停止ボタン: 再開後の動画は音ありで再生される',await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted}));
+    check(`再開ボタン: 止めた位置（${tStop.toFixed(1)}秒）から再開する（再開直後=${oR.toFixed(1)}秒）`,oR>=tStop-0.3&&oR<=tStop+2.5&&oR>3,`stop=${tStop} resume=${oR}`);
+    check('再開ボタン: 再開後の動画は音ありで再生される',await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted}));
     // 停止したあと別のキューへ移ると、ボタンは「動画を停止」（押せない）に戻る
-    await page.click('#stopV');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
+    await page.keyboard.press('b');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
     await page.keyboard.press('ArrowRight');await pop.waitForSelector('#layer img',{timeout:6000}).catch(()=>{});
     // ↑「次へ」は暗転解除（同じ動画の再表示）。もう一度「次へ」で画像へ
     await page.waitForFunction(()=>document.querySelector('#pvLayer video'),null,{timeout:6000}).catch(()=>{});
     await page.keyboard.press('ArrowRight');await pop.waitForSelector('#layer img',{timeout:6000});
-    check('停止ボタン: 画像など動画以外のキューへ移ると「動画を停止」（押せない）に戻る',await page.evaluate(()=>{const b=document.getElementById('stopV');return b.disabled&&b.textContent.includes('動画を停止')&&!b.classList.contains('resume')}));
+    check('画像など動画以外のキューへ移ると、動画の操作ボタン（最初から・一時停止・再開）は押せない',await page.evaluate(()=>['vRestart','vPause','vResume'].every(id=>document.getElementById(id).disabled)));
     await page.keyboard.press('ArrowLeft');
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     // 別のキューへ移ってから戻ると、最初から（再開位置は「停止→すぐ再表示」のときだけ）
@@ -194,7 +192,7 @@ async function main(base){
     check(`別のキュー（3番目）へ進んでから戻ったときは、動画は最初から再生される（再開直後=${o4.toFixed(1)}秒）`,o4<2.5,String(o4));
     // 停止→別のキューへ→戻る も最初から
     await pop.waitForTimeout(3000);
-    await page.click('#stopV');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
+    await page.keyboard.press('b');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
     await page.keyboard.press('ArrowRight'); // 暗転解除=同じ動画（再開）
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     await page.keyboard.press('ArrowRight');await pop.waitForSelector('#layer img',{timeout:6000});
@@ -209,7 +207,7 @@ async function main(base){
     await n.page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
     await n.page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&v.currentTime>4},null,{timeout:15000});
     const t1=await n.page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);
-    await n.page.click('#stopV');await n.page.waitForFunction(()=>!document.querySelector('#pvLayer video'),null,{timeout:5000});
+    await n.page.keyboard.press('b');await n.page.waitForFunction(()=>!document.querySelector('#pvLayer video'),null,{timeout:5000});
     await n.page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)'); // ▶（同じキューをもう一度）
     await n.page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000});
     const t2=await n.page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);

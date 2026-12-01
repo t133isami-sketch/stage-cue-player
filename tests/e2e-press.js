@@ -26,7 +26,7 @@ async function main(base){
   head('文字選択・ドラッグ開始・入力モード: ダブルクリックや長押しでクリックが成立しなくならない');
   {
     const {ctx,page,st}=await mk(base);
-    const texts=['#list-s .item .badge','#list-s .item .no','.card.cur .lbl','#curName','#prevName','#nextName','#aCurName','#aCurLbl','h3','#status','#vTime','#aTime','.drop','.spbtns .splbl','header label','#go .bl','#goA .bl','#prev .bl','#black','[data-sp=black]','[data-add="s"]','#list-s .item .ops button:nth-of-type(1)','#list-a .item .badge'];
+    const texts=['#list-s .item .badge','#list-s .item .no','.card.cur .lbl','#curName','#prevName','#nextName','#aCurName','#aCurLbl','h3','#status','#vTime','#aTime','.drop','.spbtns .splbl','header label','#go .bl','#goA .sl','#prev .bl','#black','[data-sp=black]','[data-add="s"]','#list-s .item .ops button:nth-of-type(1)','#list-a .item .badge'];
     let bad=[];
     for(const sel of texts){
       await page.evaluate(()=>getSelection().removeAllRanges());
@@ -191,13 +191,13 @@ async function main(base){
       }
       return out;
     },ids);
-    const MAIN=['#prev','#goA','#stopA','#stopV','#go','#black','#homeBtn','#projNew','#projRen','#projDel','#exportBtn','#fadeSel','#projSel','[data-sp=black]','[data-add="s"]','[data-add="a"]'];
+    const MAIN=['#prev','#goA','#aRestart','#vRestart','#go','#black','#homeBtn','#projNew','#projRen','#projDel','#exportBtn','#fadeSel','#projSel','[data-sp=black]','[data-add="s"]','[data-add="a"]'];
     for(const live of [false,true]){
       if(live){await page.setViewportSize({width:1366,height:768});await page.click('#startBtn');await page.waitForTimeout(300)}
       for(const [w,h] of sizes){
         await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250);
         await page.evaluate(()=>window.scrollTo(0,0));
-        const ids=live?['#prev','#goA','#stopA','#stopV','#go','#black','#endBtn']:MAIN;
+        const ids=live?['#prev','#goA','#aRestart','#vRestart','#go','#black','#endBtn']:MAIN;
         const bad=await probe(ids);
         // 画面外（スクロールで届く）は重なりではない。重なりだけを不具合とする
         const overlaps=bad.filter(b=>b[1].startsWith('重なり'));
@@ -215,8 +215,8 @@ async function main(base){
     await page.waitForTimeout(300);
     const toastShown=await page.evaluate(()=>document.querySelectorAll('#toasts .toast').length);
     await page.evaluate(()=>window.scrollTo(0,0));
-    const tb=await probe(['#prev','#goA','#stopA','#stopV','#go']);
-    check('通知（20秒出続ける）が出ていても、画面下の固定操作ボタン（前へ／音声を再生／音声を停止／動画を停止／次へ）の上に重ならず押せる',toastShown>=1&&tb.filter(b=>b[1].startsWith('重なり')).length===0,JSON.stringify({toastShown,tb}));
+    const tb=await probe(['#prev','#goA','#aRestart','#vRestart','#go']);
+    check('通知（20秒出続ける）が出ていても、画面下の固定操作ボタン（前へ／次へ／動画・音声のメディア操作）の上に重ならず押せる',toastShown>=1&&tb.filter(b=>b[1].startsWith('重なり')).length===0,JSON.stringify({toastShown,tb}));
     const tc=await page.evaluate(()=>{const t=document.querySelector('#toasts .toast');const bar=document.querySelector('.mainops').getBoundingClientRect();return {toast:t.getBoundingClientRect().bottom,barTop:bar.top,pe:getComputedStyle(t).pointerEvents}});
     check('通知は固定した操作バーより上に表示され、通知自体は下のクリックを妨げない（閉じるボタンだけが反応）',tc.toast<=tc.barTop+1&&tc.pe==='none',JSON.stringify(tc));
     check('通知の「閉じる」ボタンは押せる',await (async()=>{const b=await center(page,'#toasts .toast button');await page.mouse.click(b.x,b.y);await page.waitForTimeout(200);return (await page.evaluate(()=>document.querySelectorAll('#toasts .toast').length))===0})());

@@ -40,14 +40,14 @@ async function main(base){
     ['「前へ」ボタンをクリックした直後',async p=>{await p.click('#prev')}],
     ['「音声を再生」ボタンをクリックした直後（Enterがボタンのクリックにもなる位置）',null],
     ['「暗転」ボタンをクリックした直後',async p=>{await p.click('#black');await p.click('#black')}],
-    ['「音声を停止」ボタンにフォーカス',async p=>{await p.focus('#stopA')}],
+    ['「音声の最初から」ボタンにフォーカス',async p=>{await p.focus('#aRestart')}],
     ['Tabキーで本番操作のボタンへ移動した直後',async p=>{await p.keyboard.press('Tab')}],
   ];
   for(const [label,pre] of focusCases){
     const {ctx,page,st}=await mk(base,[img,...A]);
     const pop=await H.openOutput(ctx,page);
     await page.bringToFront();await page.click('#startBtn');
-    if(pre)await pre(page);else{await page.click('#goA');await page.click('#stopA').catch(()=>{});await page.evaluate(()=>{document.getElementById('goA').focus()});
+    if(pre)await pre(page);else{await page.click('#goA');await page.evaluate(()=>{document.getElementById('goA').focus()});
       // ▶で最初の音声が鳴り始めるので、いったん止めて先頭に戻したい → ここでは aidx が進んでいるため、別の検証にする
     }
     if(!pre){ // 「音声を再生」ボタンにフォーカスがある状態で Enter: 2番目が1回だけ鳴る（ボタンのクリックと二重に進まない）

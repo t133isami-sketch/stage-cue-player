@@ -56,10 +56,10 @@ async function main(base){
   }
   {
     const {ctx,page}=await mk(base,{files:pngs(2),project:'スマホ幅班',viewport:{width:390,height:844},touch:true});
-    const m=await page.evaluate(()=>{const bar=document.querySelector('.mainops');const bs=[...bar.querySelectorAll('.mainBtn')].map(b=>Math.round(b.getBoundingClientRect().height));const r=bar.getBoundingClientRect();return {pos:getComputedStyle(bar).position,barH:Math.round(r.height),btns:bs,top:Math.round(r.top)}});
+    const m=await page.evaluate(()=>{const bar=document.querySelector('.mainops');const bs=[...bar.querySelectorAll('.mainBtn,.mBtn')].map(b=>Math.round(b.getBoundingClientRect().height));const r=bar.getBoundingClientRect();return {pos:getComputedStyle(bar).position,barH:Math.round(r.height),btns:bs,top:Math.round(r.top)}});
     info('スマホ幅(390x844)の操作バー: '+JSON.stringify(m));
-    check('スマホ幅: 操作バーは画面に固定（sticky/fixed）され、5つのボタンが全部44px以上',/sticky|fixed/.test(m.pos)&&m.btns.length===5&&m.btns.every(h=>h>=44),JSON.stringify(m));
-    check('スマホ幅: 操作ボタンの高さは56px以上（実測値を報告に記載）',m.btns.every(h=>h>=56),JSON.stringify(m));
+    check('スマホ幅: 操作バーは画面に固定（sticky/fixed）され、前へ／次へ＋メディア操作7つ（計9つ）のボタンが全部44px以上',/sticky|fixed/.test(m.pos)&&m.btns.length===9&&m.btns.every(h=>h>=44),JSON.stringify(m));
+    check('スマホ幅: 前へ／次への高さは56px以上（実測値を報告に記載）',m.btns.slice(0,2).every(h=>h>=56),JSON.stringify(m));
     await ctx.close();
   }
 

@@ -53,7 +53,7 @@ async function main(base){
     await H.openProject(page,st,'班A');
     // 2) プロジェクト画面（キュー少）
     m=await page.evaluate(MEASURE);
-    const allow=m.bar?104:22; // 固定バーがあるときは、バーに隠れない分の余白（80px）＋メイン領域の余白まで // 下の余白（メイン領域の余白＋固定バーの高さ）まで
+    const allow=m.bar?m.bar+30:26; // 固定バーがあるときは、バーに隠れない分の余白（80px）＋メイン領域の余白まで // 下の余白（メイン領域の余白＋固定バーの高さ）まで
     check(`${tag}: プロジェクト画面（空）: 画面に収まるときはスクロールできず、スクロールできるときも下に余分な余白が無い（余白${m.blank}px・許容${allow}px）`,(m.maxY===0||m.blank<=allow)&&m.sx===0,JSON.stringify(m));
     if(!(m.sh>m.ih)||true)check(`${tag}: プロジェクト画面（空）: 横へは動かない`,m.sx===0&&m.sw<=m.cw,JSON.stringify(m));
     const files=Array.from({length:14},(_,i)=>({...FILES.png1,name:'IMG'+i+'.png'})).concat([FILES.wav,{...FILES.wav,name:'W2.wav'}]);

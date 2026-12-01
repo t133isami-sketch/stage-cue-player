@@ -24,7 +24,8 @@
     "test:e2e:press": "node tests/e2e-press.js",
     "test:e2e:display": "node tests/e2e-display.js",
     "test:e2e:fade": "node tests/e2e-fade.js",
-    "test:e2e": "npm run test:e2e:main && npm run test:e2e:pkg && npm run test:e2e:audit && npm run test:e2e:layout && npm run test:e2e:controls && npm run test:e2e:enter && npm run test:e2e:none && npm run test:e2e:touch && npm run test:e2e:multi && npm run test:e2e:keys && npm run test:e2e:field && npm run test:e2e:field2 && npm run test:e2e:field3 && npm run test:e2e:verify && npm run test:e2e:hscroll && npm run test:e2e:vscroll && npm run test:e2e:press && npm run test:e2e:display && npm run test:e2e:fade",
+    "test:e2e:media": "node tests/e2e-media.js",
+    "test:e2e": "npm run test:e2e:main && npm run test:e2e:pkg && npm run test:e2e:audit && npm run test:e2e:layout && npm run test:e2e:controls && npm run test:e2e:enter && npm run test:e2e:none && npm run test:e2e:touch && npm run test:e2e:multi && npm run test:e2e:keys && npm run test:e2e:field && npm run test:e2e:field2 && npm run test:e2e:field3 && npm run test:e2e:verify && npm run test:e2e:hscroll && npm run test:e2e:vscroll && npm run test:e2e:press && npm run test:e2e:display && npm run test:e2e:fade && npm run test:e2e:media",
     "test": "node scripts/bump-sw.js --check && npm run test:unit && npm run test:e2e"
   }
 }

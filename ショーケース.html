@@ -193,7 +193,7 @@ button:disabled{box-shadow:none;border-color:#555}
 #endBtn{box-shadow:0 3px 0 #500}
 #black{border-color:#e55;font-weight:700}
 /* メイン操作: 次へ・音声を再生・前へ（文字の下にキー記号）。枠・影・立体感で「押せるボタン」と分かる見た目にし、押すと沈む（グラデーションは使わない） */
-.mainops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:#000;padding:2px 2px 8px}
+.mainops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:#000;padding:2px 2px 8px}
 .mainBtn{--sh:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 6px;border-radius:10px;border:2px solid rgba(255,255,255,.55);
   box-shadow:0 5px 0 var(--sh),0 7px 6px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.28);transform:translateY(0);cursor:pointer}
 .mainBtn .bl{font-size:clamp(14px,1.5vw,21px);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere}
@@ -204,9 +204,23 @@ button:disabled{box-shadow:none;border-color:#555}
 #go{--sh:#053d29;background:#0b6b46;border-color:#7ae0b4}#go:hover{background:#0b6b46}
 #goA{--sh:#12305c;background:#1f4a86;border-color:#8fc0ff}#goA:hover{background:#1f4a86}
 #prev{--sh:#1d1d1d;background:#4a4a4a;border-color:#d0d0d0}#prev:hover{background:#4a4a4a}
-#stopA{--sh:#2c1707;background:#7a3d12;border-color:#f0a060}#stopA:hover{background:#7a3d12}
-#stopV{--sh:#3a0d0d;background:#8a1f1f;border-color:#ff9a9a}#stopV:hover{background:#8a1f1f}
-#stopV.resume{--sh:#053d29;background:#0b6b46;border-color:#7ae0b4}#stopV.resume:hover{background:#0b6b46}
+/* メディア操作（動画・音声）: 記号を主体に、小さな補助ラベルを添える。動画＝赤系・音声＝青系のまとまりで見分ける */
+.mgrp{grid-column:1/-1;display:flex;align-items:stretch;gap:6px;padding:5px 6px;border-radius:10px;border:2px solid var(--gc);background:var(--gb)}
+.mgrp.vid{--gc:#c25a5a;--gb:#2a1111}.mgrp.aud{--gc:#5a8fd0;--gb:#0f1d33}
+.mgrp .gl{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;font-size:20px;line-height:1.1}
+.mgrp .gl small{font-size:11px;font-weight:700;color:#ddd}
+.mBtn{flex:1 1 0;min-width:44px;min-height:48px;padding:3px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:8px;border:2px solid var(--gc);background:#1c1c1c;cursor:pointer}
+.mBtn .sy{font-size:20px;font-weight:700;line-height:1.1;letter-spacing:-1px}
+.mBtn .sl{font-size:11px;line-height:1.1;color:#ddd;text-align:center;white-space:nowrap}
+.mBtn .sl kbd{font-size:10px;padding:0 3px}
+.mBtn:hover:not(:disabled){filter:brightness(1.25)}
+.mBtn:active:not(:disabled),.mBtn.pressed:not(:disabled){transform:translateY(2px);filter:brightness(1.4)}
+.mBtn:disabled{opacity:.38;cursor:default}
+#goA{flex:1.5 1 0;background:#1f4a86}
+@media(max-width:900px){.mainops{gap:6px}.mgrp{padding:3px 5px}.mBtn{min-height:44px}}
+/* PC: 動画グループと音声グループは横に並べて、縦の場所を節約する */
+@media(min-width:1200px){.mgrp{grid-column:auto;padding:3px 5px;gap:4px}.mBtn{min-height:46px;padding:2px 2px}.mgrp .gl{min-width:34px;font-size:17px}.mBtn .sy{font-size:18px}#goA{flex:1.3 1 0}.mBtn .sl kbd{display:none}}
+@media(max-width:420px){.mBtn .sl{font-size:10px}.mBtn .sy{font-size:18px}.mgrp{gap:4px;padding:4px}.mgrp .gl{min-width:36px}}
 .mainBtn:disabled{opacity:.38;cursor:default}
 /* シークバー（操作画面だけ。出力画面には付けない） */
 .seek{display:flex;align-items:center;gap:8px;margin-top:6px}
@@ -356,7 +370,9 @@ body.dragfile #dropOv{display:flex}
   .row{margin-bottom:8px}
   #audioWarn{margin-bottom:4px}
 }
-@media(min-width:901px) and (max-height:860px){#keys{display:none}}
+@media(min-width:901px) and (max-height:900px){#keys{display:none}
+  .right h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0} /* 見出しは読み上げ用に残し、見た目は省略（メディア操作ボタンの分の縦の場所を確保） */
+  .mainBtn{min-height:clamp(52px,7vh,66px)}}
 /* 画面（前・今・次）: 真ん中に大きなプレビュー（出力画面に映っている内容そのもの）、左右に前・次を小さく */
 .scr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);gap:10px;align-items:start;margin-bottom:12px}
 .scr .card.cur .pvbox{width:100%}
@@ -368,8 +384,8 @@ body.dragfile #dropOv{display:flex}
 /* 狭い幅（スマホ等）: 本番操作ボタンは画面の下に固定し、下の内容が隠れないよう余白を取る */
 @media(max-width:900px){
   .mainops{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0a0a0a;border-top:1px solid #555;z-index:60}
-  body:not(.home){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
-  html{scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom))} /* ボタンへスクロール・フォーカス移動したとき、固定バーの下に隠れない */
+  body:not(.home){padding-bottom:calc(200px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:calc(208px + env(safe-area-inset-bottom))} /* ボタンへスクロール・フォーカス移動したとき、固定バーの下に隠れない */
   body.live .right,body.live-out .right{animation:none}
 }
 /* ===== 横にはみ出さない（根本対策）: 幅が決まらない部品（プロジェクト選択欄など）を、長い名前でも画面幅に収める ===== */
@@ -384,7 +400,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,#mdl p,#mdl .why,#mdl .err,#mdl .bmsg{-webkit-user-select:text;user-select:text}
 button,img,video,a,.thumb,.card,.item .no{-webkit-user-drag:none}
 body.touchonly #openOut,body.touchonly #stageBtn,body.touchonly #startBtn{display:none} /* タッチ端末では本番再生の3ボタンを出さない（幅に関係なく） */
-@media(max-width:900px){#toasts{bottom:calc(96px + env(safe-area-inset-bottom))}} /* 画面下に固定した本番操作ボタンに重ねない */
+@media(max-width:900px){#toasts{bottom:calc(214px + env(safe-area-inset-bottom))}} /* 画面下に固定した本番操作ボタンに重ねない */
 /* 通知（トースト）は、下にあるボタンのクリックを妨げない（閉じるボタンだけが反応する） */
 .toast{pointer-events:none}
 .toast button{pointer-events:auto}
@@ -577,7 +593,7 @@ if(IS_OUTPUT){
     if(aEl){aEl.onended=null;aEl.pause();aEl.removeAttribute('src');aEl.load();aEl=null}
     if(aURL){URL.revokeObjectURL(aURL);aURL=null}
   }
-  async function playAudio(fileId){
+  async function playAudio(fileId,at){
     stopAudio();
     const my=aTok;
     const rec=await getFile(fileId);
@@ -585,6 +601,7 @@ if(IS_OUTPUT){
     if(!rec){bc.postMessage({type:'fileMissing',fileId,audio:true});return}
     aURL=URL.createObjectURL(rec.blob);
     const a=new Audio(aURL);aEl=a;
+    if(at>0)a.addEventListener('loadedmetadata',()=>{try{a.currentTime=Math.min(at,Math.max(0,(a.duration||at)-0.05))}catch(e){}},{once:true}); // 止めたところから再開
     a.onended=()=>bc.postMessage({type:'audioEnded'});
     // 再生位置を操作画面へ知らせる（操作画面のシークバー用。出力画面には何も表示しない）
     let lastP=0;
@@ -633,10 +650,10 @@ if(IS_OUTPUT){
     else if(m.type==='audio'){ // 音声は、操作画面が指名した出力画面（複数あるときは先に開いた1つ）だけで鳴らす
       if(m.to&&m.to!==OUT_ID)return;
       bc.postMessage({type:'audioAck',id:OUT_ID}); // 受け取った（読み込みに時間がかかっても、操作側で代わりに鳴らさない）
-      playAudio(m.fileId);
+      playAudio(m.fileId,m.at);
     }
     else if(m.type==='audioStop')stopAudio();
-    else if(m.type==='vctl'){const v=layer.querySelector('video');if(v){if(m.op==='pause')v.pause();else v.play().catch(()=>{})}}
+    else if(m.type==='vctl'){const v=layer.querySelector('video');if(v){if(m.op==='pause')v.pause();else{if(m.op==='restart')v.currentTime=0;v.play().catch(()=>{})}}}
     else if(m.type==='audioPause'){if(aEl&&!aEl.paused)aEl.pause()}
     else if(m.type==='audioResume'){if(aEl&&aEl.paused&&!aEl.ended)aEl.play().catch(()=>{aPending=true;bc.postMessage({type:'audioBlocked'})})}
     else if(m.type==='aseek'){if(aEl&&isFinite(aEl.duration))aEl.currentTime=Math.max(0,Math.min(m.t,aEl.duration))}
@@ -758,20 +775,26 @@ document.getElementById('app').innerHTML=`
     <div id="outWarn" role="alert"></div>
     <div class="mainops">
       <button id="prev" class="mainBtn"><span class="bl">前へ</span><span class="bk">←</span></button>
-      <button id="goA" class="mainBtn"><span class="bl">音声を再生</span><span class="bk">Enter</span></button>
-      <button id="stopA" class="mainBtn"><span class="bl">音声を停止</span><span class="bk">S</span></button>
-      <button id="stopV" class="mainBtn"><span class="bl">動画を停止</span></button>
       <button id="go" class="mainBtn"><span class="bl">次へ</span><span class="bk">→</span></button>
+      <div class="mgrp vid" role="group" aria-label="動画の操作"><span class="gl" title="動画の操作（いま映っている動画）">🎬<small>動画</small></span>
+        <button type="button" id="vRestart" class="mBtn" title="動画を最初（0秒）から再生" aria-label="動画を最初から再生"><span class="sy">⏮</span><span class="sl">最初から</span></button>
+        <button type="button" id="vPause" class="mBtn" title="動画を一時停止（位置を保持）" aria-label="動画を一時停止"><span class="sy">❚❚</span><span class="sl">一時停止</span></button>
+        <button type="button" id="vResume" class="mBtn" title="動画を止めたところから再生" aria-label="動画を止めたところから再生"><span class="sy">▶</span><span class="sl">再開</span></button></div>
+      <div class="mgrp aud" role="group" aria-label="音声の操作"><span class="gl" title="音声の操作（音声キュー）">🔊<small>音声</small></span>
+        <button type="button" id="goA" class="mBtn" title="次の音声を再生（Enter）。再生中なら中断して次へ"><span class="sy">♪▶</span><span class="sl">次の音声 <kbd>Enter</kbd></span></button>
+        <button type="button" id="aRestart" class="mBtn" title="いまの音声を最初（0秒）から再生（音声を止めるには S キー）" aria-label="音声を最初から再生"><span class="sy">⏮</span><span class="sl">最初から</span></button>
+        <button type="button" id="aPause" class="mBtn" title="音声を一時停止（位置を保持）" aria-label="音声を一時停止"><span class="sy">❚❚</span><span class="sl">一時停止</span></button>
+        <button type="button" id="aResume" class="mBtn" title="音声を止めたところから再生" aria-label="音声を止めたところから再生"><span class="sy">▶</span><span class="sl">再開</span></button></div>
     </div>
     <div id="keys">
-      <div class="small"><b>ショートカット（編集画面・本番モード中とも。文字入力中を除く）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声停止</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
+      <div class="small"><b>ショートカット（編集画面・本番モード中とも。文字入力中を除く）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声を止める</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
     </div>
     <div id="screenCtl">
     <h3>画面（前・今・次）</h3>
     <div class="scr">
       <div class="card prv"><div class="lbl">前の画像・動画</div><div class="th" id="prevTh"></div><div class="nm" id="prevName">—</div></div>
       <div class="card cur"><div class="lbl">今の画面（スクリーンに映っているもの）</div><div class="pvbox" id="pvBox"><div id="pvLayer" class="fadeLayer"></div><div id="pvDark">暗転中</div><div id="pvNone">無表示</div></div>
-        <div class="seek" id="vSeekRow"><button type="button" id="vPlay" class="seekBtn" disabled aria-label="動画の一時停止・再生" title="一時停止・再生（プレビューをクリックしても切り替わります）">⏸</button><span class="tm" id="vTime">0:00 / 0:00</span><input type="range" id="vSeek" min="0" max="1000" value="0" step="1" disabled aria-label="動画の再生位置（ドラッグで移動）"></div>
+        <div class="seek" id="vSeekRow"><span class="tm" id="vTime">0:00 / 0:00</span><input type="range" id="vSeek" min="0" max="1000" value="0" step="1" disabled aria-label="動画の再生位置（ドラッグで移動）"></div>
         <div class="nm" id="curName">—</div></div>
       <div class="card nxt"><div class="lbl">次の画像・動画</div><div class="th" id="nextTh"></div><div class="nm" id="nextName">—</div></div>
     </div>
@@ -1306,17 +1329,11 @@ function updateNow(){
   $('stB').classList.toggle('on',blackOn);
   $('black').textContent=blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
-  // 「動画を停止」: 動画を表示中に押せる。停止した（暗転になった）あとは同じボタンが「動画を再生」に変わり、止めた位置から再開できる
-  const canResume=!!(vPaused&&blackOn&&idx>=0&&vPaused.idx===idx&&sc[idx]&&sc[idx].fileId===vPaused.id);
-  $('stopV').disabled=!(canResume||(!blackOn&&idx>=0&&sc[idx]&&sc[idx].kind==='video'));
-  const sv=$('stopV'),lbl=sv.querySelector('.bl'),want=canResume?'動画を再生':'動画を停止';
-  if(lbl.textContent!==want)lbl.textContent=want;
-  sv.classList.toggle('resume',canResume);
   $('aCurLbl').textContent='今の音声'+(audioPlaying?(audioHeld?'（一時停止中）':'（再生中）'):'');
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
-  $('goA').disabled=!ac[aidx+1]; // 次の音声が無いとき（最後の音声・音声なし）は押せない
-  $('stopA').disabled=!audioPlaying;
+  $('goA').disabled=!(ac[aidx+1]||(!audioPlaying&&audioStoppedOk())); // 次の音声が無いとき（最後の音声・音声なし）は押せない
+  updateMediaBtns();
   updateMarks();
 }
 
@@ -1490,7 +1507,7 @@ function toggleBlack(){
 let lAudio=null,lTok=0,audioStartTimer=null;
 const BROKEN_AUDIO='この音声ファイルは再生できません（ファイルが壊れているか、対応していない形式です）。';
 function localStop(){lTok++;if(lAudio){lAudio.onended=null;lAudio.pause();lAudio=null}}
-async function localPlay(c){
+async function localPlay(c,at){
   localStop();const my=lTok;
   const failPlay=msg=>{if(my!==lTok)return;lAudio=null;audioPlaying=false;$('audioWarn').textContent=msg;updateNow()}; // 実際に始まらなかったら「再生中」を戻す
   let url=thumbCache.get(c.fileId);
@@ -1501,20 +1518,22 @@ async function localPlay(c){
     url=URL.createObjectURL(rec.blob);thumbCache.set(c.fileId,url);
   }
   const a=new Audio(url);lAudio=a;
+  if(at>0)a.addEventListener('loadedmetadata',()=>{try{a.currentTime=Math.min(at,Math.max(0,(a.duration||at)-0.05))}catch(e){}},{once:true});
   a.onended=()=>{if(lAudio===a){lAudio=null;audioPlaying=false;updateNow()}};
   try{await a.play()}catch(e){failPlay(e&&e.name==='NotAllowedError'?'音声を再生できませんでした。もう一度タップしてください。':BROKEN_AUDIO)}
 }
-function playAudio(i){
+function playAudio(i,at){
+  at=at>0?at:0;
   const ac=proj().audioCues;
   if(i<0||i>=ac.length)return;
   const c=ac[i];
-  aidx=i;audioPlaying=true;audioHeld=false;aProg={t:0,d:0};$('audioWarn').textContent='';
+  aidx=i;audioPlaying=true;audioHeld=false;audioUserPaused=false;audioStopped=null;aProg={t:at,d:0};$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
-  if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c)}
+  if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c,at)}
   else{
-    localStop();send({type:'audio',fileId:c.fileId,to:audioTarget()});
+    localStop();send({type:'audio',fileId:c.fileId,to:audioTarget(),at});
     // 出力画面から開始（または再生ブロック）の通知が来なければ、この端末で再生する
-    const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});localPlay(c)}},2500);
+    const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});localPlay(c,at)}},2500);
   }
   updateNow();
 }
@@ -1523,17 +1542,64 @@ function playNextAudio(){
   flash('goA');
   // Enter＝「次の音声を再生」。再生中に押すと、いまの音声を中断して次が始まる。次が無い（最後の音声）ときは何も起きない
   // （終了後も、最後の音声のリピートにはならない。もう一度聞くときは一覧の▶）
+  if(audioStopped&&audioStoppedOk()){resumeStopped();return} // Sで止めたあとは、止めた音声を止めた位置から再開（次の音声へは進まない）
   if(!ac[aidx+1])return;
   playAudio(aidx+1);
 }
-// 動画を停止: 表示中の画面キューの動画を止め、画面は黒（暗転状態）にする。音声キューの音声は止めない
-function stopVideo(){
-  const c=cues()[idx];
-  if(blackOn&&vPaused&&idx>=0&&vPaused.idx===idx&&c&&c.fileId===vPaused.id){flash('stopV');goTo(idx);return} // 停止中なら、止めた位置から再開
-  if(blackOn||idx<0||!c||c.kind!=='video')return;
-  flash('stopV');notePaused();blackScreen(true);
+// 動画の操作（一時停止・再開・最初から）。プレビュー・ステージ・出力画面の動画に同じ操作を送る（画面キューは進めない）
+// 暗転中（B・停止）は、再開＝止めた位置から／最初から＝0秒から、画面を戻して再生する
+const stVideo=()=>$('stLayer').querySelector('video');
+const curVideoCue=()=>{const c=pid&&proj()?cues()[idx]:null;return c&&c.kind==='video'?c:null};
+function videoOp(op){ // 'pause' | 'play' | 'restart'
+  if(!curVideoCue())return;
+  flash(op==='pause'?'vPause':op==='play'?'vResume':'vRestart');
+  if(blackOn){
+    if(op==='pause')return;
+    if(op==='restart')vPaused=null;
+    goTo(idx);return;
+  }
+  const v=pvVideo();if(!v)return;
+  const vs=[v,stVideo()].filter(Boolean);
+  for(const x of vs){
+    if(op==='pause')x.pause();
+    else{if(op==='restart')x.currentTime=0;x.play().catch(()=>{})}
+  }
+  send({type:'vctl',op:op==='play'?'play':op});
+  seekTick();updateMediaBtns();
 }
-function userStopAudio(){if(audioPlaying)flash('stopA');stopAudio()}
+// 音声の操作。一時停止は位置を保持し（自動の「暗転で一時停止→解除で再開」とは別に、本人が止めたものは暗転解除では再開しない）、最初からは0秒から鳴らし直す
+let audioUserPaused=false;
+function userPauseAudio(){if(!audioPlaying||audioHeld)return;flash('aPause');audioUserPaused=true;pauseAudio()}
+function userResumeAudio(){
+  if(!audioPlaying&&audioStoppedOk()){resumeStopped();return}
+  if(!audioPlaying||!audioHeld)return;flash('aResume');resumeAudio(true);
+}
+function userRestartAudio(){
+  const ac=(proj()||{}).audioCues||[];
+  if(!ac.length)return;
+  flash('aRestart');
+  playAudio(aidx>=0&&aidx<ac.length?aidx:0);
+}
+function updateMediaBtns(){
+  if(!pid||!proj())return;
+  const vc=curVideoCue(),v=pvVideo(),ac=proj().audioCues;
+  const canResume=!!(vPaused&&blackOn&&idx>=0&&vc&&vPaused.idx===idx&&vc.fileId===vPaused.id);
+  const set=(id,dis)=>{const b=$(id);if(b.disabled!==dis)b.disabled=dis};
+  set('vRestart',!vc);
+  set('vPause',!(vc&&!blackOn&&v&&!v.paused&&!v.ended));
+  set('vResume',!(vc&&(blackOn?canResume:(v&&(v.paused||v.ended)))));
+  set('aRestart',!ac.length);
+  set('aPause',!(audioPlaying&&!audioHeld));
+  set('aResume',!((audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk())));
+}
+// Sキー・停止: 音声を止める。止めた音声と位置を覚えておき、「再開」（止めた位置から）・「最初から」（0秒から）・Enter／次の音声ボタン（再開）で鳴らし直せる
+let audioStopped=null; // {pid,i,t}
+const audioStoppedOk=()=>!!audioStopped&&audioStopped.pid===pid&&!!((proj()||{}).audioCues||[])[audioStopped.i];
+function userStopAudio(){
+  if(audioPlaying){const t=lAudio?lAudio.currentTime:aProg.t,i=aidx;stopAudio();audioStopped={pid,i,t:isFinite(t)?t:0};aProg={t:audioStopped.t,d:aProg.d};updateNow()}
+  else stopAudio();
+}
+function resumeStopped(){if(!audioStoppedOk())return;const {i,t}=audioStopped;flash('aResume');playAudio(i,t)}
 // 暗転（B・末尾の先）: 画面を隠し、音声は一時停止（位置を保持）。暗転を解除すると続きから再生する
 let audioHeld=false;
 function pauseAudio(){
@@ -1542,14 +1608,15 @@ function pauseAudio(){
   if(lAudio)lAudio.pause();else send({type:'audioPause'});
   updateNow();
 }
-function resumeAudio(){
+function resumeAudio(force){
   if(!audioHeld)return;
-  audioHeld=false;
+  if(audioUserPaused&&!force)return; // 本人が一時停止したものは、暗転の解除では再開しない
+  audioHeld=false;audioUserPaused=false;
   if(lAudio)lAudio.play().catch(()=>{});else send({type:'audioResume'});
   updateNow();
 }
 function stopAudio(){
-  audioHeld=false;
+  audioHeld=false;audioUserPaused=false;audioStopped=null;
   audioPlaying=false;$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
   localStop();
@@ -1572,9 +1639,9 @@ function toggleVideoPause(){
 }
 function seekTick(){
   if(!pid)return;
+  updateMediaBtns();
   const v=pvVideo(),vs=$('vSeek'),vok=!!v&&isFinite(v.duration)&&v.duration>0;
   vs.disabled=!vok;
-  const vp=$('vPlay');vp.disabled=!vok;if(vok){const t=v.paused?'▶':'⏸';if(vp.textContent!==t)vp.textContent=t}
   if(vok){
     if(!vDrag){vs.value=Math.round(v.currentTime/v.duration*1000);$('vTime').textContent=fmtT(v.currentTime)+' / '+fmtT(v.duration)}
     const want=stageOn||outConnected(); // 出力画面・ステージが鳴らしているときはプレビューをミュート（二重に鳴らさない）
@@ -1591,7 +1658,6 @@ function seekTick(){
   }
 }
 setInterval(seekTick,200);
-$('vPlay').addEventListener('click',toggleVideoPause);
 $('pvBox').addEventListener('click',e=>{if(!live&&!stageOn&&pvVideo())toggleVideoPause()}); // 編集画面: プレビューをクリックして一時停止・再開（本番中のクリックは「次へ」）
 // シーク後は、シーク前に再生していたなら再生を続ける（位置にかかわらず。先頭へ戻したときも止まらない）。一時停止していたなら止めたまま
 let vWas=null;
@@ -1807,8 +1873,9 @@ document.addEventListener('drop',e=>{
   addFiles(fs);
 });
 $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
-$('goA').onclick=playNextAudio;$('stopA').onclick=()=>userStopAudio();
-$('stopV').onclick=()=>stopVideo();
+$('goA').onclick=playNextAudio;
+$('vRestart').onclick=()=>videoOp('restart');$('vPause').onclick=()=>videoOp('pause');$('vResume').onclick=()=>videoOp('play');
+$('aRestart').onclick=userRestartAudio;$('aPause').onclick=userPauseAudio;$('aResume').onclick=userResumeAudio;
 // フェードは「いま開いているプロジェクト」の設定（プロジェクトごとに保存・書き出しZIPにも含める）
 $('fadeSel').onchange=e=>{const p=proj();if(!p)return;p.fade=parseFloat(e.target.value);saveProj()};
 $('openOut').onclick=async()=>{
@@ -2208,7 +2275,7 @@ document.addEventListener('mouseup',e=>{
   prev();
 },true);
 document.addEventListener('click',e=>{
-  if(!live||stageOn||e.target.closest('button,input,select,textarea,a,label,#endBtn,#goA,#stopA,#go,#prev,#black')||overControl(e.clientX,e.clientY))return; // 操作部品の上ではその部品の動作（何もない場所だけが進行）
+  if(!live||stageOn||e.target.closest('button,input,select,textarea,a,label,#endBtn,#goA,#go,#prev,#black,.mgrp')||overControl(e.clientX,e.clientY))return; // 操作部品の上ではその部品の動作（何もない場所だけが進行）
   if(movedFar(dnPos,e)){dnPos=null;e.preventDefault();e.stopPropagation();return} // ドラッグ（離した位置が押した位置から離れている）は進めない
   e.preventDefault();e.stopPropagation();
   const touch=e.pointerType==='touch'||(e.pointerType===undefined&&coarse.matches);
@@ -2341,7 +2408,7 @@ function onBcMessage(e){
   }
   else if(m.type==='hbAck')onAck(m);
   else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
-  else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;$('audioWarn').textContent='';if(lAudio&&!stageOn)localStop()} // 出力画面で鳴り始めたら、代わりに鳴らしていたこの端末の再生は止める
+  else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;if(audioHeld&&audioPlaying&&!lAudio)send({type:'audioPause'});$('audioWarn').textContent='';if(lAudio&&!stageOn)localStop()} // 出力画面で鳴り始めたら、代わりに鳴らしていたこの端末の再生は止める
   else if(m.type==='aprog'){if(audioPlaying)aProg={t:m.t,d:m.d};if(m.p&&lAudio&&!stageOn)localStop()} // 出力画面で鳴っているなら、この端末の再生は止める（二重に鳴らさない）
   else if(m.type==='audioAck'){ // 出力画面が音声の開始指示を受け取った: 読み込みに時間がかかっても、この端末で代わりに鳴らさず待つ
     if(audioStartTimer){clearTimeout(audioStartTimer);const c=((proj()||{}).audioCues||[])[aidx];const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});if(c)localPlay(c)}},20000)}

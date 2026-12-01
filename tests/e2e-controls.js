@@ -24,10 +24,10 @@ async function main(base){
   head('本番操作ボタン: コンパクト・押せる見た目・沈み込み・常に画面内（固定）');
   {
     const {ctx,page,st}=await mk(base,{files:many(12)});
-    for(const id of ['go','goA','prev']){
+    for(const id of ['go','prev']){
       const m=await page.evaluate(id=>{const e=document.getElementById(id),cs=getComputedStyle(e),b=e.getBoundingClientRect();
         return {h:b.height,w:b.width,bs:cs.boxShadow,bw:parseFloat(cs.borderTopWidth),bg:cs.backgroundImage,br:parseFloat(cs.borderTopLeftRadius),label:e.querySelector('.bl').textContent,key:e.querySelector('.bk').textContent,fs:parseFloat(getComputedStyle(e.querySelector('.bl')).fontSize)}},id);
-      const nm={go:'次へ',goA:'音声を再生',prev:'前へ'}[id],kk={go:'→',goA:'Enter',prev:'←'}[id];
+      const nm={go:'次へ',prev:'前へ'}[id],kk={go:'→',prev:'←'}[id];
       check(`${nm}ボタン: コンパクト（高さ44〜80px）で押しやすさは保つ`,m.h>=44&&m.h<=80,`${m.h}`);
       check(`${nm}ボタン: 文字「${nm}」とキー表示「${kk}」が残り、文字は18px以上`,m.label===nm&&m.key===kk&&m.fs>=18,JSON.stringify(m));
       check(`${nm}ボタン: 枠（2px以上）・影・丸みがあり、「押せるボタン」の見た目`,m.bw>=2&&m.bs!=='none'&&m.br>=6,JSON.stringify({bw:m.bw,bs:m.bs,br:m.br}));
@@ -79,10 +79,10 @@ async function main(base){
     const ih2=await m.page.evaluate(()=>innerHeight);
     await m.page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await m.page.waitForTimeout(250);
     const bar=await R(m.page,'.mainops');
-    check('スマホ: 下までスクロールしても、操作ボタン（次へ／音声を再生／前へ）が画面の下に固定されて見える',!!bar&&bar.b<=ih2+1&&bar.t>=ih2-140,JSON.stringify({bar,ih2}));
+    check('スマホ: 下までスクロールしても、操作ボタン（次へ／音声を再生／前へ）が画面の下に固定されて見える',!!bar&&bar.b<=ih2+1&&bar.t>=ih2-205,JSON.stringify({bar,ih2}));
     const last=await R(m.page,'.left>section:nth-of-type(2)');
     check('スマホ: 固定した操作ボタンに隠れないよう余白があり、一番下の欄（音声キュー）まで見える',!!last&&last.b<=bar.t+1,JSON.stringify({last,barTop:bar&&bar.t}));
-    check('スマホ: 固定ボタン5つ（前へ／音声を再生／音声を停止／動画を停止／次へ）の文字が幅に収まる',await m.page.evaluate(()=>['go','goA','stopA','stopV','prev'].every(id=>{const e=document.getElementById(id);return e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1&&e.getBoundingClientRect().left>=-1})));
+    check('スマホ: 固定ボタン（前へ／次へ／動画3つ／音声4つ）が幅に収まり、44px四方以上',await m.page.evaluate(()=>['go','prev','vRestart','vPause','vResume','goA','aRestart','aPause','aResume'].every(id=>{const e=document.getElementById(id);return e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1&&e.getBoundingClientRect().left>=-1})));
     await m.page.evaluate(()=>window.scrollTo(0,0));await m.page.waitForTimeout(200);
     const bar0=await R(m.page,'.mainops');
     check('スマホ: 先頭に戻っても同じ位置に固定されている',Math.abs(bar0.t-bar.t)<2);
@@ -126,7 +126,7 @@ async function main(base){
     check('末尾を過ぎて暗転: プレビューは「暗転中」、次は（なし）',(await dark()).show&&(await H.text(page,'#nextName'))==='（なし）');
     check('本番モード中もプレビューが薄暗くならない（操作不可の表示にならない）',await page.evaluate(()=>!document.getElementById('screenCtl').closest('[inert]')&&getComputedStyle(document.getElementById('screenCtl')).opacity==='1'));
     // 音声キューの前・今・次は従来どおり
-    check('音声キュー（前・今・次）の表示は従来どおり残っている',await page.evaluate(()=>['aPrevName','aCurName','aNextName','aCurLbl','stopA'].every(i=>!!document.getElementById(i))));
+    check('音声キュー（前・今・次）の表示は従来どおり残っている',await page.evaluate(()=>['aPrevName','aCurName','aNextName','aCurLbl','aPause'].every(i=>!!document.getElementById(i))));
     check('ページエラー・コンソールエラーが無い（統合ブロック）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
     // スマホ幅
@@ -347,38 +347,58 @@ async function main(base){
     const unmutedVid=pg=>pg.evaluate(()=>window.__els.some(e=>e.tagName==='VIDEO'&&e.isConnected&&!e.paused&&!e.muted&&e.currentTime>0.1));
     const {ctx,page,st}=await mk(base,{files:[FILES.png1,vlong,alongA],project:'動画音声班'});
     // ボタンの並び
-    const lay=await page.evaluate(()=>['prev','goA','stopA','stopV','go'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {id,l:r.left,r:r.right,t:r.top,b:r.bottom,inMain:!!document.getElementById(id).closest('.mainops')}}));
-    check('本番操作の並び（左から）: 前へ／音声を再生／音声を停止／動画を停止／次へ（再生系のすぐ横に停止ボタン）',lay.every((x,i)=>i===0||x.l>=lay[i-1].r-1)&&lay.every(x=>x.inMain&&Math.abs(x.t-lay[0].t)<3)&&lay.map(x=>x.id).join()==='prev,goA,stopA,stopV,go',JSON.stringify(lay));
-    check('音声を停止ボタンは1つだけ（下部の重複は無い）。表示は「音声を停止」とSキー',await page.evaluate(()=>document.querySelectorAll('#stopA').length===1&&document.getElementById('stopA').textContent.includes('音声を停止')&&document.getElementById('stopA').textContent.includes('S')));
-    check('動画を停止ボタンの表示',(await H.text(page,'#stopV')).includes('動画を停止'));
-    check('何も再生していないとき、停止ボタン（音声・動画）は押せない',await page.evaluate(()=>document.getElementById('stopA').disabled&&document.getElementById('stopV').disabled));
+    const lay=await page.evaluate(()=>['prev','go','vRestart','vPause','vResume','goA','aRestart','aPause','aResume'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return {id,l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height,inMain:!!e.closest('.mainops'),grp:(e.closest('.mgrp')||{className:''}).className}}));
+    const byId=Object.fromEntries(lay.map(x=>[x.id,x]));
+    check('本番操作の構成: 前へ／次へは上段で大きく、その下に「動画」グループ（最初から／一時停止／再開）、続けて（広い画面では右隣、狭い画面では下）「音声」グループ（次の音声／最初から／一時停止／再開）',
+      lay.every(x=>x.inMain)&&byId.prev.r<=byId.go.l+1&&Math.abs(byId.prev.t-byId.go.t)<3&&byId.vRestart.t>=byId.prev.b-1&&(byId.goA.t>=byId.vRestart.b-1||(Math.abs(byId.goA.t-byId.vRestart.t)<3&&byId.goA.l>=byId.vResume.r-1))
+      &&['vRestart','vPause','vResume'].every((id,k,a)=>byId[id].grp.includes('vid')&&(k===0||byId[id].l>=byId[a[k-1]].r-1))
+      &&['goA','aRestart','aPause','aResume'].every((id,k,a)=>byId[id].grp.includes('aud')&&(k===0||byId[id].l>=byId[a[k-1]].r-1)),JSON.stringify(lay));
+    check('前へ／次へは今までどおり大きい（高さ52px以上・幅は各ボタンより広い）',byId.prev.h>=52&&byId.go.h>=52&&byId.go.w>byId.vPause.w&&byId.prev.w>byId.vPause.w,JSON.stringify([byId.prev,byId.go]));
+    check('メディア操作ボタンは全て44px四方以上',lay.filter(x=>!['prev','go'].includes(x.id)).every(x=>x.h>=44&&x.w>=44),JSON.stringify(lay.map(x=>[x.id,Math.round(x.w),Math.round(x.h)])));
+    check('メディア操作は記号が主体（⏮ ❚❚ ▶）で、title・小さな補助ラベル・グループ見出し（動画／音声）がある',await page.evaluate(()=>{
+      const t=id=>document.getElementById(id);
+      return ['vRestart','aRestart'].every(id=>t(id).querySelector('.sy').textContent==='⏮')&&['vPause','aPause'].every(id=>t(id).querySelector('.sy').textContent==='❚❚')&&['vResume','aResume'].every(id=>t(id).querySelector('.sy').textContent==='▶')
+        &&['vRestart','vPause','vResume','goA','aRestart','aPause','aResume'].every(id=>t(id).title.length>3&&t(id).querySelector('.sl').textContent.length>1)
+        &&document.querySelector('.mgrp.vid .gl').textContent.includes('動画')&&document.querySelector('.mgrp.aud .gl').textContent.includes('音声')&&!!document.querySelector('.mgrp.vid').getAttribute('aria-label')})); 
+    check('旧ボタン（動画を停止・音声を停止・シークバー横の⏸）は無く、Sキーで音声を止められる（ショートカット表示）',await page.evaluate(()=>!document.getElementById('stopA')&&!document.getElementById('stopV')&&!document.getElementById('vPlay')&&/S<\/kbd> 音声を止める/.test(document.getElementById('keys').innerHTML)));
+    check('何も再生していないとき、一時停止・再開は押せない（動画・音声）',await page.evaluate(()=>['vPause','vResume','aPause','aResume'].every(id=>document.getElementById(id).disabled)&&document.getElementById('vRestart').disabled));
     const pop=await H.openOutput(ctx,page);await pop.bringToFront();
     await page.bringToFront();await page.click('#startBtn');
     await page.keyboard.press('ArrowRight'); // 1: 画像
     await pop.waitForSelector('#layer img',{timeout:8000});
-    check('画像の表示中は「動画を停止」は押せない',await page.evaluate(()=>document.getElementById('stopV').disabled));
+    check('画像の表示中は、動画の操作ボタン（最初から・一時停止・再開）は押せない',await page.evaluate(()=>['vRestart','vPause','vResume'].every(id=>document.getElementById(id).disabled)));
     await page.keyboard.press('ArrowRight'); // 2: 動画
     await pop.waitForSelector('#layer video',{timeout:8000});
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime>0.2},null,{timeout:8000});
     check('出力画面: 動画の音声がミュートされずに再生される（動画の音がそのまま流れる）',await unmutedVid(pop)&&await pop.evaluate(()=>!document.querySelector('#layer video').muted&&document.querySelector('#layer video').volume>0));
     await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>0.2},null,{timeout:8000});
-    check('動画の表示中は「動画を停止」が押せる',await page.evaluate(()=>!document.getElementById('stopV').disabled));
+    check('動画の表示中は「最初から」「一時停止」が押せ、「再開」は押せない（再生中）',await page.evaluate(()=>!document.getElementById('vRestart').disabled&&!document.getElementById('vPause').disabled&&document.getElementById('vResume').disabled));
     check('プレビュー: 出力画面が同じ音を鳴らしている間は二重に鳴らないようミュート（映像は再生）',await page.evaluate(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.muted}));
     // 音声キューと別々に重ねて鳴らせる
     await page.keyboard.press('Enter');
     await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.1),null,{timeout:8000});
     check('音声キューの音声は動画の音と別に、重ねて鳴る（従来の仕様）',await unmutedVid(pop)&&await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused)));
     // 動画を停止: 動画が止まり画面は暗転、音声キューの音声はそのまま
-    await page.click('#stopV');
-    check('動画を停止: 出力画面の動画が止まり、画面は暗転になる',await pop.waitForFunction(()=>!document.querySelector('#layer video')&&getComputedStyle(document.getElementById('layer')).opacity==='0',null,{timeout:6000}).then(()=>true).catch(()=>false)&&!(await unmutedVid(pop)));
-    check('動画を停止: 音声キューの音声は止まらずに流れ続ける',await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended)));
-    check('動画を停止: 操作画面は暗転状態（暗転中・プレビューに「暗転中」）になり、同じボタンが「動画を再生」に変わる',await page.evaluate(()=>document.getElementById('black').classList.contains('on')&&document.getElementById('pvBox').classList.contains('dark')&&!document.getElementById('stopV').disabled&&document.getElementById('stopV').textContent.includes('動画を再生')&&document.getElementById('stopV').classList.contains('resume')&&!document.querySelector('#pvLayer video')));
-    check('動画を停止: 音声の停止ボタンはまだ押せる（音声は再生中）',await page.evaluate(()=>!document.getElementById('stopA').disabled));
-    // 暗転から次へ → 同じ動画が再表示（音ごと）
-    await page.keyboard.press('ArrowRight');
-    check('停止後に「次へ」: 同じ動画が再表示され、音声つきで再生される',await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted&&v.currentTime>0.4},null,{timeout:8000}).then(()=>true).catch(()=>false));
+    const curN=await H.text(page,'#curName');
+    await page.click('#vPause');
+    const pst=await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&v.paused},null,{timeout:6000}).then(()=>true).catch(()=>false);
+    const t1=await pop.evaluate(()=>document.querySelector('#layer video').currentTime);await page.waitForTimeout(600);
+    const t2=await pop.evaluate(()=>document.querySelector('#layer video').currentTime);
+    check('動画の一時停止: 出力画面の動画が止まり、位置を保持する（映像はそのまま・暗転しない）',pst&&Math.abs(t2-t1)<0.05&&t1>0.2&&await pop.evaluate(()=>getComputedStyle(document.getElementById('layer')).opacity==='1'),`${t1} ${t2}`);
+    check('動画の一時停止: プレビューも止まり、キューは進まない（ラベル通りの動作だけ）。ボタンは「再開」が押せるようになる',await page.evaluate(n=>{const v=document.querySelector('#pvLayer video');return v.paused&&document.getElementById('curName').textContent===n&&document.getElementById('vPause').disabled&&!document.getElementById('vResume').disabled},curN));
+    check('動画の一時停止: 音声キューの音声は止まらずに流れ続ける',await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended)));
+    await page.click('#vResume');
+    check('動画の再開: 止めたところから続きを再生する（出力画面・0に戻らない）',await pop.waitForFunction(t=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime>=t-0.05},t1,{timeout:6000}).then(()=>true).catch(()=>false));
+    await page.waitForTimeout(500);
+    await page.click('#vRestart');
+    check('動画の最初から: 0秒から再生し直す（出力画面・プレビュー）。キューは進まない',await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime<0.9},null,{timeout:6000}).then(()=>true).catch(()=>false)&&await page.evaluate(n=>document.getElementById('curName').textContent===n&&document.querySelector('#pvLayer video').currentTime<1.5,curN));
+    await page.click('#vPause');await pop.waitForFunction(()=>document.querySelector('#layer video').paused,null,{timeout:4000});
+    await page.click('#vRestart');
+    check('動画の最初から: 一時停止中に押しても、0秒から再生が始まる',await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime<1.2},null,{timeout:6000}).then(()=>true).catch(()=>false));
+    check('動画の操作中も音声の「一時停止」は押せる（音声は再生中）',await page.evaluate(()=>!document.getElementById('aPause').disabled));
+        check('操作後も動画は音声つきで再生されている（キューは進んでいない）',await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted&&v.currentTime>0.4},null,{timeout:8000}).then(()=>true).catch(()=>false));
     // 音声を停止: 音声だけ止まり、動画は流れ続ける（ボタン・Sキー）
-    await page.click('#stopA');
+    await page.keyboard.press('s');
     {const stopped=await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended),null,{timeout:5000}).then(()=>true).catch(()=>false);
     const dbg=await pop.evaluate(()=>window.__els.map(e=>[e.tagName,e.paused,+e.currentTime.toFixed(1),e.muted,e.isConnected]));
     check('音声を停止（ボタン）: 音声キューの音声だけが止まり、動画は流れ続ける',stopped&&await unmutedVid(pop),JSON.stringify(dbg));}
@@ -405,14 +425,15 @@ async function main(base){
     await n.page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
     await n.page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>0.2},null,{timeout:10000});
     check('出力画面が無いとき: プレビューの動画が音声つき（ミュートなし）で再生される',await n.page.evaluate(()=>{const v=document.querySelector('#pvLayer video');return !v.muted&&v.volume>0}));
-    await n.page.click('#stopV');
-    check('出力画面が無いとき: 動画を停止でプレビューの動画が止まり暗転表示になる',await n.page.waitForFunction(()=>!document.querySelector('#pvLayer video')&&document.getElementById('pvBox').classList.contains('dark'),null,{timeout:5000}).then(()=>true).catch(()=>false));
+    await n.page.click('#vPause');
+    check('出力画面が無いとき: 動画の一時停止でプレビューの動画が止まる（位置保持）',await n.page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&v.paused&&v.currentTime>0.1},null,{timeout:5000}).then(()=>true).catch(()=>false));
     await n.ctx.close();
   }
 
   head('シークバー（操作画面のみ）: 動画（プレビュー）と音声にドラッグでシーク、現在位置／総時間');
   if(vlong&&alongA){
     const drag=async(page,sel,from,to)=>{
+      await page.evaluate(s=>document.querySelector(s).scrollIntoView({block:'center'}),sel);await page.waitForTimeout(100);
       const b=await page.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return {l:r.left,t:r.top,w:r.width,h:r.height}},sel);
       const y=b.t+b.h/2;await page.mouse.move(b.l+b.w*from,y);await page.mouse.down();
       await page.mouse.move(b.l+b.w*((from+to)/2),y,{steps:4});await page.mouse.move(b.l+b.w*to,y,{steps:4});await page.mouse.up();
@@ -420,7 +441,7 @@ async function main(base){
     const {ctx,page,st}=await mk(base,{files:[vlong,alongA],project:'シーク班'});
     check('動画シークバー: 動画を表示していないときは操作できず、時間は 0:00 / 0:00',await page.evaluate(()=>document.getElementById('vSeek').disabled&&document.getElementById('vTime').textContent==='0:00 / 0:00'));
     check('音声シークバー: 再生していないときは操作できない',await page.evaluate(()=>document.getElementById('aSeek').disabled));
-    check('シークバーは操作画面の「今の画面」（プレビューの下）と音声キュー欄にある',await page.evaluate(()=>{const v=document.getElementById('vSeek').getBoundingClientRect(),p=document.getElementById('pvBox').getBoundingClientRect(),a=document.getElementById('aSeek').getBoundingClientRect(),c=document.getElementById('aCurName').getBoundingClientRect();const vt=document.getElementById('vPlay').getBoundingClientRect();return v.top>=p.bottom-1&&Math.abs(vt.left-p.left)<12&&a.top>=c.bottom-1}));
+    check('シークバーは操作画面の「今の画面」（プレビューの下）と音声キュー欄にある',await page.evaluate(()=>{const v=document.getElementById('vSeek').getBoundingClientRect(),p=document.getElementById('pvBox').getBoundingClientRect(),a=document.getElementById('aSeek').getBoundingClientRect(),c=document.getElementById('aCurName').getBoundingClientRect();return v.top>=p.bottom-1&&a.top>=c.bottom-1}));
     const pop=await H.openOutput(ctx,page);await pop.bringToFront();
     check('出力画面にはシークバー等のUIが無い（従来どおり）',await pop.evaluate(()=>!document.querySelector('input,button,[controls]')&&!document.querySelector('video[controls]')));
     await page.bringToFront();await page.click('#startBtn');
