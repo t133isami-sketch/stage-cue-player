@@ -24,7 +24,7 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;
 header h1{font-size:16px;margin:0 12px 0 0}
 header .sp{flex:1}
 /* 横スクロール・横スライドは完全に禁止（はみ出しは各要素の min-width:0 で防ぎ、念のため切り取る）。縦はページ全体でスクロールし、枠内スクロールは作らない */
-html{overflow-x:hidden;overscroll-behavior-x:none}
+html{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
 body{overflow-x:clip;max-width:100%;touch-action:pan-y pinch-zoom}
 #app{display:flex;flex-direction:column;min-height:100vh;max-width:100%}
 header,#liveBar{flex:none}
@@ -113,7 +113,7 @@ body.live [inert]{opacity:.45}
 @media(max-width:900px){#app{display:block;min-height:0}main{grid-template-columns:minmax(0,1fr)}.right{position:static;max-height:none;overflow:visible;order:-1}}
 button,select,input,.card{touch-action:manipulation}
 /* ステージ表示（同一タブの全画面） */
-#stage{display:block;opacity:0;visibility:hidden;pointer-events:none;transform:scale(1.03);transition:opacity .25s ease,transform .25s ease,visibility 0s linear .25s;position:fixed;inset:0;background:#000;z-index:2147483647;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:none}
+#stage{display:block;opacity:0;visibility:hidden;pointer-events:none;transform:scale(.97);transition:opacity .25s ease,transform .25s ease,visibility 0s linear .25s;position:fixed;inset:0;background:#000;z-index:2147483647;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:none}
 body.stage{overflow:hidden}
 body.stage #stage{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .25s ease,transform .25s ease,visibility 0s}
 body.stage.stcur #stage{cursor:default}
@@ -154,13 +154,15 @@ body.stage.stcur #stage{cursor:default}
   #keys .big span{font-size:18px}
   #liveBar{flex-wrap:wrap;padding:8px 12px;gap:8px}
 }
-@media(hover:none){
+@media(hover:none) and (any-hover:none){
   #keys{display:none}
   .grip{display:none}
   .item{grid-template-columns:28px 72px 1fr auto}
+}
+@media(hover:none){
   button{min-height:44px}
 }
-@media(hover:none) and (max-width:700px){.item{grid-template-columns:26px 64px 1fr}}
+@media(hover:none) and (any-hover:none) and (max-width:700px){.item{grid-template-columns:26px 64px 1fr}}
 /* ===== 操作感: ボタンの押下・ホバー、切り替えアニメーション（CSSのみ・軽量） ===== */
 button{transition:transform .08s ease-out,filter .12s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
 button:active:not(:disabled){transform:scale(.94);filter:brightness(1.4)}
@@ -211,7 +213,7 @@ button:disabled{box-shadow:none;border-color:#555}
 .seek input[type=range]:disabled{opacity:.35;cursor:default}
 #aSeekRow{margin-top:8px}
 #aSeekRow input[type=range]{accent-color:#6af}
-@media(hover:none){.mainBtn .bk{display:none}}
+@media(hover:none) and (any-hover:none){.mainBtn .bk{display:none}}
 /* ホーム画面 */
 #home{display:none;min-height:100%;padding:28px 20px 48px}
 body.home #home{display:block;animation:swap .3s ease-out}
@@ -354,8 +356,25 @@ body.dragfile #dropOv{display:flex}
 @media(max-width:900px){
   .mainops{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0a0a0a;border-top:1px solid #555;z-index:60}
   body:not(.home){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))} /* ボタンへスクロール・フォーカス移動したとき、固定バーの下に隠れない */
   body.live .right,body.live-out .right{animation:none}
 }
+/* ===== 横にはみ出さない（根本対策）: 幅が決まらない部品（プロジェクト選択欄など）を、長い名前でも画面幅に収める ===== */
+header label{min-width:0;max-width:100%}
+header select,#projSel,#fadeSel{max-width:100%;min-width:0;text-overflow:ellipsis}
+#projSel{max-width:min(100%,24em)}
+#app{overflow-x:clip}
+/* ===== どの環境でもボタンが確実に押せる（他の人のパソコン・タッチ併用・拡大表示など） ===== */
+/* 操作部品の文字は選択できない: ダブルクリック・長押しで文字が選択状態になったり、ドラッグが始まったりして、クリックが成立しなくなるのを防ぐ。
+   文字入力欄・ダイアログの文章・通知は選択（コピー）できる */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,#mdl p,#mdl .why,#mdl .err,#mdl .bmsg{-webkit-user-select:text;user-select:text}
+button,img,video,a,.thumb,.card,.item .no{-webkit-user-drag:none}
+body.touchonly #openOut,body.touchonly #stageBtn,body.touchonly #startBtn{display:none} /* タッチ端末では本番再生の3ボタンを出さない（幅に関係なく） */
+@media(max-width:900px){#toasts{bottom:calc(96px + env(safe-area-inset-bottom))}} /* 画面下に固定した本番操作ボタンに重ねない */
+/* 通知（トースト）は、下にあるボタンのクリックを妨げない（閉じるボタンだけが反応する） */
+.toast{pointer-events:none}
+.toast button{pointer-events:auto}
 /* ===== タッチ端末: タップしやすさ（44px四方以上・触れた瞬間の押下表示） ===== */
 html{-webkit-tap-highlight-color:transparent}
 button.tapping:not(:disabled){transform:scale(.94);filter:brightness(1.35)}
@@ -1097,7 +1116,7 @@ async function renderList(k){
       if(!url){url=URL.createObjectURL(rec.blob);thumbCache.set(c.fileId,url)}
       if(rec.kind==='audio')th.textContent='♪';
       else{
-        const el=document.createElement(rec.kind==='image'?'img':'video');
+        const el=document.createElement(rec.kind==='image'?'img':'video');el.draggable=false;
         if(rec.kind==='image')el.src=url;else{el.src=url+'#t=0.1';el.preload='metadata';el.muted=true}
         el.onerror=()=>{el.remove();th.textContent='?'}; // 読み込めないサムネイルは除去
         th.appendChild(el);
@@ -1205,10 +1224,17 @@ async function reorder(k,from,to){ // to: 移動後のインデックス
   await saveProj();await render();
 }
 let dragFrom=-1,dragK=null;
+// 並べ替えの「ドラッグできる」状態が残らないようにする（つまみを押したまま別の場所で離した・ウィンドウが切り替わった等で
+// 残ると、行の中のボタンを押したときにドラッグが始まってしまい、クリックが成立しない）
+{
+  const clearDraggable=()=>document.querySelectorAll('.item[draggable=true]').forEach(d=>{if(dragFrom<0)d.draggable=false});
+  document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('.grip')))clearDraggable()},{capture:true,passive:true});
+  ['mouseup','pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(clearDraggable,0),{capture:true,passive:true}));
+  addEventListener('blur',clearDraggable);
+}
 function setupDrag(div,k,i){
   const grip=div.querySelector('.grip');
-  grip.onmousedown=()=>{div.draggable=true};
-  grip.onmouseup=()=>{div.draggable=false};
+  grip.onmousedown=()=>{div.draggable=true}; // つまみ（☰）を押している間だけ行を動かせる。それ以外では行のボタンを普通にクリックできる
   div.ondragstart=e=>{
     if(!div.draggable){e.preventDefault();return}
     dragFrom=i;dragK=k;e.dataTransfer.effectAllowed='move';
@@ -1494,7 +1520,10 @@ function stShowBtns(){
   stBtns.classList.add('show');
   clearTimeout(stTimer);stTimer=setTimeout(()=>stBtns.classList.remove('show'),3000);
 }
-const noLiveHere=matchMedia('(hover:none)'); // タッチ端末: 本番再生はPC版のみ（☰・ショートカット一覧を隠す判定と同じ）
+// タッチ端末（スマホ・タブレット）: 本番再生はPC版のみ。マウスやタッチパッドもつながっている端末（タッチ対応のWindowsパソコン・2in1など）は
+// 主な入力がタッチと報告されることがあるため、どこかにホバーできる入力（any-hover）があればパソコンとして扱う（スタート等が効かなくならない）
+const noLiveHere=matchMedia('(hover:none) and (any-hover:none)');
+{const apply=()=>document.body.classList.toggle('touchonly',noLiveHere.matches);apply();if(noLiveHere.addEventListener)noLiveHere.addEventListener('change',apply)}
 function enterStage(){
   if(stageOn||!pid||noLiveHere.matches)return;
   stageOn=true;document.body.classList.add('stage');
