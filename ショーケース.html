@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#000;color:#eee;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-size:15px}
+html,body{margin:0;min-height:100%;background:#000;color:#eee;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-size:15px}
 button,select,input{font:inherit;color:#eee;background:#1a1a1a;border:1px solid #444;border-radius:4px;padding:6px 10px}
 button{cursor:pointer}
 button:hover{background:#474747}
@@ -23,19 +23,23 @@ button.danger{border-color:#a33;color:#f88}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #333}
 header h1{font-size:16px;margin:0 12px 0 0}
 header .sp{flex:1}
-#app{display:flex;flex-direction:column;height:100%}
+/* 横スクロール・横スライドは完全に禁止（はみ出しは各要素の min-width:0 で防ぎ、念のため切り取る）。縦はページ全体でスクロールし、枠内スクロールは作らない */
+html{overflow-x:hidden;overscroll-behavior-x:none}
+body{overflow-x:clip;max-width:100%;touch-action:pan-y pinch-zoom}
+#app{display:flex;flex-direction:column;min-height:100vh;max-width:100%}
 header,#liveBar{flex:none}
-main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.1fr);gap:14px;padding:14px;flex:1 1 auto;min-height:0}
-.left{display:flex;flex-direction:column;gap:14px;min-height:0}
-.left section{flex:1;min-height:0}
-.right{overflow:auto;min-height:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;padding:14px;flex:1 0 auto;align-items:start}
+.left{display:flex;flex-direction:column;gap:14px;min-width:0}
+.left section{flex:none;min-width:0}
+/* 本番操作（右カラム）は画面に付いてくる。収まらないほど低いウィンドウのときだけ、中でスクロールして全部に届くようにする */
+.right{position:sticky;top:10px;min-width:0;max-height:calc(100vh - 20px);overflow-x:hidden;overflow-y:auto}
 h3{font-size:13px;color:#aaa;margin:4px 0 8px}
 .sep{border:0;border-top:1px solid #333;margin:14px 0}
 #stopA{background:#4a2a10;border-color:#c73;font-size:16px;padding:10px}
 #audioWarn{color:#fb4;font-size:12px;margin-bottom:8px;min-height:1em}
 section{border:1px solid #333;border-radius:6px;padding:12px;display:flex;flex-direction:column;min-height:0}
 section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
-.list{flex:1;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+.list{flex:none;overflow:visible;display:flex;flex-direction:column;gap:6px;min-width:0;container-type:inline-size}
 .item{display:grid;grid-template-columns:22px 28px 72px 1fr auto;gap:8px;align-items:center;border:1px solid #333;border-radius:4px;padding:6px;background:#0c0c0c}
 .item.current{border-color:#4a9;background:#0d1a15}
 .item.next{border-color:#c93}
@@ -107,7 +111,7 @@ body.live #liveFrame{opacity:1}
 body.live [inert]{opacity:.45}
 #startBtn{background:#b00;border-color:#e44;font-weight:700}
 #startBtn:hover{background:#d11}
-@media(max-width:900px){#app{display:block;height:auto}main{grid-template-columns:1fr;height:auto}.left section{flex:none;min-height:0}.list{overflow:visible}.right{overflow:visible;order:-1}}
+@media(max-width:900px){#app{display:block;min-height:0}main{grid-template-columns:minmax(0,1fr)}.right{position:static;max-height:none;overflow:visible;order:-1}}
 button,select,input,.card{touch-action:manipulation}
 /* ステージ表示（同一タブの全画面） */
 #stage{display:block;opacity:0;visibility:hidden;pointer-events:none;transform:scale(1.03);transition:opacity .25s ease,transform .25s ease,visibility 0s linear .25s;position:fixed;inset:0;background:#000;z-index:2147483647;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:none}
@@ -202,7 +206,7 @@ button:disabled{box-shadow:none;border-color:#555}
 #home{display:none;min-height:100%;padding:28px 20px 48px}
 body.home #home{display:block;animation:swap .3s ease-out}
 body.home header,body.home main,body.home #liveBar,body.home #liveFrame{display:none}
-body.home #app{height:auto;min-height:100%}
+body.home #app{min-height:100vh}
 #home{flex:1 0 auto}
 .hwrap{max-width:1000px;margin:0 auto}
 #home h1{font-size:28px;margin:0 0 6px}
@@ -283,6 +287,50 @@ button.pressed:not(:disabled){transform:scale(.94);filter:brightness(1.4);box-sh
 #homeErr{border:1px solid #c33;background:#2a0d0d;color:#ffd0d0;border-radius:8px;padding:12px;margin:0 0 16px;line-height:1.6}
 #homeErr[hidden]{display:none}
 body.home.dropping #home{outline:3px dashed #4a9;outline-offset:-10px}
+/* ===== レイアウト: 横にはみ出さない・枠内スクロールを作らない ===== */
+/* PC（2カラム）: 左のキュー欄が狭いときは、操作ボタンを次の行へ折り返す（名前欄が潰れない） */
+@media(min-width:701px) and (hover:hover){
+  @container (max-width:470px){
+    .item{grid-template-columns:22px 28px 72px minmax(0,1fr)}
+    .ops{grid-column:1/-1}
+    .ops button{flex:1}
+  }
+}
+/* PC: ヘッダーはできるだけ1行に収める（縦の場所を節約） */
+@media(min-width:901px){
+  header{padding:6px 12px;gap:6px}
+  header h1{margin:0 4px 0 0;font-size:15px}
+  header button,header select{padding:5px 9px;min-height:36px}
+  #status{font-size:12px}
+  main{padding-top:10px}
+}
+@media(min-width:901px) and (max-width:1560px){header h1{display:none}}
+/* PC（2カラム）: 本番操作を、ウィンドウの高さに合わせてコンパクトにして、スクロールなしで収める */
+@media(min-width:901px){
+  .right{padding:8px 12px}
+  .right h2{margin:0 0 6px}
+  .mainops{margin-bottom:8px;gap:8px}
+  .mainBtn{min-height:clamp(60px,9vh,110px);gap:4px;padding:6px}
+  .mainBtn .bl{font-size:clamp(18px,2.6vh,24px)}
+  .mainBtn .bk{font-size:16px;padding:2px 10px}
+  #keys{margin-bottom:8px;padding:6px 8px}
+  #pvWrap{grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-bottom:8px}
+  #pvWrap .pvcol.main{max-width:calc(20vh*16/9)}
+  #pvWrap .pvcol.next{max-width:calc(10vh*16/9);justify-self:end;width:100%}
+  .right h3{margin:2px 0 6px}
+  .trio{margin-bottom:8px}
+  .card{padding:6px}
+  .card .th{max-height:8vh}
+  .card.cur .nm{font-size:18px}
+  .card .nm{margin-top:4px}
+  #black{padding:6px;font-size:16px}
+  #stopA{padding:6px;font-size:15px}
+  .sep{margin:6px 0}
+  .trio.aud .card{padding:6px 8px}
+  .row{margin-bottom:8px}
+  #audioWarn{margin-bottom:4px}
+}
+@media(min-width:901px) and (max-height:860px){#keys{display:none}}
 @media(prefers-reduced-motion:reduce){
   *:not(.fadeLayer),*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   button:active:not(:disabled),button.pressed:not(:disabled){transform:none!important}
@@ -414,9 +462,12 @@ if(IS_OUTPUT){
     let el;
     if(rec.kind==='video'){
       el=document.createElement('video');el.src=curURL;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
-      el.onerror=()=>el.remove();
+      // 壊れた・対応外の動画: 壊れた要素を画面に残さず、再開待ち（クリックが「再開専用」になる状態）にもしない
+      el.onerror=()=>{if(pendingVideo===el)pendingVideo=null;el.remove();bc.postMessage({type:'videoFailed'})};
       layer.appendChild(el);
-      el.play().catch(()=>{
+      el.play().catch(e=>{
+        if(!el.isConnected||my!==token)return; // 次のキューへ切り替わって中断されただけ（ブロックではない）
+        if(!e||e.name!=='NotAllowedError')return; // 壊れた・対応外の形式は el.onerror が処理する
         // 自動再生がブロックされた: 映像だけ先に動かし（無音）、操作画面へ警告。出力画面のクリックで音も含めて再開する
         pendingVideo=el;el.muted=true;el.play().catch(()=>{});
         bc.postMessage({type:'videoBlocked'});
@@ -450,7 +501,7 @@ if(IS_OUTPUT){
     if(pendingVideo){
       const v=pendingVideo;did=true;
       v.muted=false;
-      v.play().then(()=>{if(pendingVideo===v)pendingVideo=null;bc.postMessage({type:'videoStarted'})}).catch(()=>{v.muted=true;v.play().catch(()=>{})});
+      v.play().then(()=>{if(pendingVideo===v)pendingVideo=null;bc.postMessage({type:'videoStarted'})}).catch(()=>{if(!v.isConnected){if(pendingVideo===v)pendingVideo=null;return}v.muted=true;v.play().catch(()=>{})});
     }
     if(aPending&&aEl){
       did=true;aPending=false;
@@ -1404,7 +1455,7 @@ $('projNew').onclick=async()=>{const p=await createProject();if(p)await switchPr
 $('projRen').onclick=async()=>{
   const p=proj();if(!p)return;
   const name=await askName('プロジェクト名を変更',p.name);
-  if(!name)return;
+  if(!name||proj()!==p)return; // 入力待ちの間に別のプロジェクト／ホームへ移っていたら何もしない（保存されない名前だけがメモリに残るのを防ぐ）
   p.name=name;await saveProj();renderProjSel(); // 失敗時は保存失敗の通知と、元の名前への巻き戻しが行われる
 };
 // 削除: プロジェクト記録を先に消し、その後でファイル実体を消す（途中で中断しても見えるデータは壊れない。残りは起動時に掃除される）
@@ -1762,6 +1813,7 @@ bc.onmessage=e=>{
   else if(m.type==='audioBlocked'){clearTimeout(audioStartTimer);audioStartTimer=null;$('audioWarn').textContent='出力画面で音が出せません。出力画面を一度クリックしてください。'}
   else if(m.type==='videoBlocked')warn('video','⚠ 出力画面で動画の自動再生がブロックされました（映像は止まっているか、音が出ていません）。\n出力画面を一度クリックすると再生が始まります（このクリックでは次へ進みません）。');
   else if(m.type==='videoStarted')warn('video','');
+  else if(m.type==='videoFailed')warn('video','⚠ 出力画面で動画を再生できません（ファイルが壊れているか、対応していない形式です）。次のキューへ進めます。');
   else if(m.type==='fileMissing'){
     warn('file','⚠ 出力画面でファイルを取得できません。出力画面を開き直すか、このページを再読み込みしてください。');
     if(m.audio&&audioPlaying&&!stageOn){const c=proj().audioCues[aidx];if(c){clearTimeout(audioStartTimer);audioStartTimer=null;localPlay(c)}}

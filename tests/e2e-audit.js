@@ -128,9 +128,11 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await page.evaluate(()=>{IDBObjectStore.prototype.put=window.__o});
       // 名前変更（プロジェクト）・ホームでの名前変更の失敗
       await page.evaluate(()=>{const o=IDBObjectStore.prototype.put;window.__o=o;IDBObjectStore.prototype.put=function(v){if(this.name==='projects')throw new DOMException('注入','QuotaExceededError');return o.apply(this,arguments)}});
+      await page.evaluate(()=>{const t=document.getElementById('toasts');if(t)t.innerHTML=''}); // 前の手順の通知（20秒残る）を消して、この手順の通知だけを待つ
       st.promptText='改名後の班';await page.click('#projRen');
       check('7: プロジェクト名の変更に失敗したら通知され、元の名前に戻る',await H.waitText(page,'#toasts','/保存に失敗/.test(t)',5000)&&await page.waitForFunction(()=>document.getElementById('projSel').selectedOptions[0].textContent==='保存失敗班',null,{timeout:4000}).then(()=>true).catch(()=>false));
       await H.goHome(page);
+      await page.evaluate(()=>{const t=document.getElementById('toasts');if(t)t.innerHTML=''});
       await page.click('.pcard .ren');
       check('7: ホームでの名前変更の保存失敗もその場で通知され、元の名前のまま',await H.waitText(page,'#toasts','/名前を変更できませんでした/.test(t)',5000)&&(await H.text(page,'.pcard .pn'))==='保存失敗班');
       await page.evaluate(()=>{IDBObjectStore.prototype.put=window.__o});
@@ -411,17 +413,18 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
     }
 
     /* ---------- 13・18: レイアウト・タップ対象 ---------- */
-    head('13・18: ヘッダーが2行になる幅でも下部がはみ出さない・タップ対象は44px以上');
+    head('13・18: ヘッダーが2行になる幅でも下部が切れない（ページ全体でスクロール）・タップ対象は44px以上');
     {
       const {ctx,page,st}=await prep(base,'レイアウト班',[FILES.png1,FILES.png2,FILES.wav]);
       for(const w of [901,1000,1100,1250,1400]){
         await page.setViewportSize({width:w,height:700});await page.waitForTimeout(250);
-        const r=await page.evaluate(()=>{const m=document.querySelector('main').getBoundingClientRect(),h=document.querySelector('header').getBoundingClientRect();return {mainBottom:Math.round(m.bottom),headerH:Math.round(h.height),vh:innerHeight,scroll:document.documentElement.scrollHeight}});
-        check(`13: 幅${w}px（ヘッダー高さ${r.headerH}px）でも main が画面内に収まり、ページ全体がはみ出さない`,r.mainBottom<=r.vh+1&&r.scroll<=r.vh+1,JSON.stringify(r));
+        const r=await page.evaluate(()=>{const m=document.querySelector('main').getBoundingClientRect(),h=document.querySelector('header').getBoundingClientRect(),de=document.documentElement;return {mainBottom:Math.round(m.bottom+scrollY),headerH:Math.round(h.height),vh:innerHeight,scroll:de.scrollHeight,docW:de.scrollWidth,cw:de.clientWidth}});
+        // 縦はページ全体でスクロールする（枠内スクロールは作らない）。main の下端まで届き（切れない）、横にははみ出さない
+        check(`13: 幅${w}px（ヘッダー高さ${r.headerH}px）でも main の下端までページ全体のスクロールで届き、横にはみ出さない`,r.scroll>=r.mainBottom-1&&r.docW<=r.cw,JSON.stringify(r));
       }
       await page.setViewportSize({width:1000,height:700});await page.click('#startBtn');await page.waitForTimeout(300);
-      const lv=await page.evaluate(()=>({b:Math.round(document.querySelector('main').getBoundingClientRect().bottom),vh:innerHeight,scroll:document.documentElement.scrollHeight}));
-      check('13: 本番モード（赤いバーあり）でも収まる',lv.b<=lv.vh+1&&lv.scroll<=lv.vh+1,JSON.stringify(lv));
+      const lv=await page.evaluate(()=>({b:Math.round(document.querySelector('main').getBoundingClientRect().bottom+scrollY),scroll:document.documentElement.scrollHeight,docW:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}));
+      check('13: 本番モード（赤いバーあり）でも main の下端まで届き、横にはみ出さない',lv.scroll>=lv.b-1&&lv.docW<=lv.cw,JSON.stringify(lv));
       await page.click('#endBtn');
       const small=await page.evaluate(()=>{const q=s=>[...document.querySelectorAll(s)].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]});return {ops:q('.ops button'),add:q('.drop button'),inp:q('.meta input')}});
       const ok=a=>a.length>0&&a.every(([w,h])=>w>=44&&h>=44);
