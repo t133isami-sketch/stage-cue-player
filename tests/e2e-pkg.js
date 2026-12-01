@@ -232,8 +232,9 @@ const names=async(page,k)=>page.evaluate(k=>[...document.querySelectorAll('#list
 
     head('提出パッケージ: iPhone（Safari）向けの導線（共有シート・タッチ操作・ファイル選択）');
     const profE=H.tmpProfile();profs.push(profE);
-    const ctxE=await H.launch(profE,{viewport:{width:390,height:800},touch:true,mobile:true});
+    const ctxE=await H.launch(profE,{viewport:{width:390,height:800},touch:true,mobile:true,downloads:true});
     const {page:E,st:stE}=await H.boot(base,ctxE,{init:()=>{
+      const oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download)window.__dlName=this.download;return oc.apply(this,arguments)};
       window.__shared=null;
       navigator.canShare=d=>!!(d&&d.files&&d.files.length);
       navigator.share=async d=>{window.__shared={name:d.files[0].name,type:d.files[0].type,size:d.files[0].size,title:d.title}};
@@ -247,7 +248,27 @@ const names=async(page,k)=>page.evaluate(k=>[...document.querySelectorAll('#list
     const sh=await E.evaluate(()=>window.__shared);
     check('スマホ: 共有シートへ zip ファイル（正しい名前・MIME・サイズ）が渡される',sh.type==='application/zip'&&/^ショーケース_スマホ班\.zip$/.test(sh.name)&&sh.size>0,JSON.stringify(sh));
     check('スマホ: ダイアログのボタンが44px以上（タップしやすい）',await E.evaluate(()=>[...document.querySelectorAll('#mdl button')].every(b=>b.getBoundingClientRect().height>=44)));
-    await H.closeDlg(E);await H.goHome(E);
+    await H.closeDlg(E);
+    // スマホで書き出し（ダウンロード）→ パソコン幅の別端末で取り込んで開ける
+    const dbE=await H.dumpDB(E);
+    const expE=await exportViaUI(E);
+    check('スマホ（タッチ端末）: 提出パッケージを書き出せる（.zip）',/^ショーケース_スマホ班\.zip$/.test(expE.fname)&&expE.buf.length>0,expE.fname);
+    check('スマホ: 本番再生の操作（出力・ステージ・スタート）は出ないが、書き出しボタンは使える',await E.evaluate(()=>['openOut','stageBtn','startBtn'].every(i=>getComputedStyle(document.getElementById(i)).display==='none')&&getComputedStyle(document.getElementById('exportBtn')).display!=='none'));
+    const profP=H.tmpProfile();profs.push(profP);
+    const ctxP=await H.launch(profP,{downloads:true}); // パソコン幅（1280・非タッチ）
+    const {page:P,st:stP}=await H.boot(base,ctxP);
+    await importViaUI(P,{name:expE.fname,mimeType:'application/zip',buffer:expE.buf});
+    await P.waitForFunction(()=>[...document.querySelectorAll('.pcard .pn')].some(e=>e.textContent.includes('スマホ班')),null,{timeout:60000});
+    await P.waitForFunction(()=>!document.getElementById('mdl'));
+    const dbP=await H.dumpDB(P);
+    check('スマホ書き出し→PC取り込み: ファイル実体がバイト単位で一致（SHA-256）',JSON.stringify(dbE.files.map(f=>[f.name,sha(blobOf(f))]).sort())===JSON.stringify(dbP.files.map(f=>[f.name,sha(blobOf(f))]).sort())&&dbP.files.length===2);
+    await H.openProject(P,stP,'スマホ班');
+    await P.waitForFunction(()=>document.querySelectorAll('#list-s .item').length===1&&document.querySelectorAll('#list-a .item').length===1,null,{timeout:10000});
+    check('スマホ書き出し→PC取り込み: プロジェクトを開けてキューが並ぶ',true);
+    check('PC幅では本番再生の操作（出力・ステージ・スタート）が表示される',await P.evaluate(()=>['openOut','stageBtn','startBtn'].every(i=>getComputedStyle(document.getElementById(i)).display!=='none')));
+    check('ページエラーが無い（PC取り込み）',stP.errors.length===0,stP.errors.join(' | '));
+    await ctxP.close();
+    await H.goHome(E);
     check('スマホ: 取り込みボタンが44px以上で、ファイル選択（input[type=file]）が .zip を受け付ける',await E.evaluate(()=>document.getElementById('impBtn').getBoundingClientRect().height>=44&&/zip/.test(document.getElementById('pkgIn').accept)));
     check('ページエラー・コンソールエラーが無い（スマホ）',stE.errors.length===0,stE.errors.join(' | '));
     await ctxE.close();

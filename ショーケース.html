@@ -134,6 +134,7 @@ body.stage.stcur #stage{cursor:default}
   section{padding:10px}
   .item{grid-template-columns:26px 64px 1fr;gap:8px}
   .grip{display:none}
+  #openOut,#stageBtn,#startBtn{display:none} /* 本番再生（出力・ステージ表示・本番モード）はPC版のみ */
   .thumb{width:64px;height:40px}
   .ops{grid-column:1/-1}
   .ops button{flex:1;min-height:46px;font-size:16px}
@@ -1288,8 +1289,9 @@ function stShowBtns(){
   stBtns.classList.add('show');
   clearTimeout(stTimer);stTimer=setTimeout(()=>stBtns.classList.remove('show'),3000);
 }
+const noLiveHere=matchMedia('(hover:none)'); // タッチ端末: 本番再生はPC版のみ（☰・ショートカット一覧を隠す判定と同じ）
 function enterStage(){
-  if(stageOn||!pid)return;
+  if(stageOn||!pid||noLiveHere.matches)return;
   stageOn=true;document.body.classList.add('stage');
   $('stB').classList.toggle('on',blackOn);
   const sc=cues();
@@ -1354,6 +1356,7 @@ $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
 $('goA').onclick=playNextAudio;$('stopA').onclick=()=>userStopAudio();
 $('fadeSel').onchange=e=>{state.fade=parseFloat(e.target.value);lsSet('scp_fade',e.target.value)};
 $('openOut').onclick=()=>{
+  if(noLiveHere.matches)return;
   warn('popup','');
   const w=window.open(location.pathname+'?output=1&ch='+encodeURIComponent(CH),'stage-cue-output-'+TAB,'width=1280,height=720');
   if(!w){
@@ -1645,6 +1648,7 @@ function liveLockItems(){ // 音声キュー一覧: ▶以外（並べ替え・�
 }
 function setLive(on){
   if(on===live)return;
+  if(on&&noLiveHere.matches)return;
   if(!on)flash('endBtn');
   live=on;
   document.body.classList.toggle('live',on);

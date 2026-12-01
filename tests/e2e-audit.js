@@ -428,8 +428,16 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       check('18: PC表示でも キューの上下・ジャンプ・削除ボタン（幅・高さ）／ファイル追加ボタン／名前入力欄が44px以上',ok(small.ops)&&ok(small.add)&&small.inp.every(([w,h])=>h>=44),JSON.stringify(small));
       await ctx.close();
       const m=await prep(base,'スマホ班2',[FILES.png1,FILES.wav],{viewport:{width:390,height:844},touch:true,mobile:true});
-      const sm=await m.page.evaluate(()=>{const q=s=>[...document.querySelectorAll(s)].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]});return {ops:q('.ops button'),add:q('.drop button'),inp:q('.meta input'),hdr:q('header button,header select')}});
+      const sm=await m.page.evaluate(()=>{const q=s=>[...document.querySelectorAll(s)].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]});return {ops:q('.ops button'),add:q('.drop button'),inp:q('.meta input'),hdr:q('header button,header select').filter(([w,h])=>w>0&&h>0)}});
       check('18: スマホ幅でも 上下ボタン幅・追加ボタン・入力欄・ヘッダー操作がすべて44px以上',ok(sm.ops)&&ok(sm.add)&&sm.inp.every(([w,h])=>h>=44)&&sm.hdr.every(([w,h])=>h>=44),JSON.stringify(sm));
+      // タッチ端末では本番再生の操作が出ず、本番モード・ステージ表示に入れない
+      const vis=await m.page.evaluate(()=>['openOut','stageBtn','startBtn'].map(i=>getComputedStyle(document.getElementById(i)).display));
+      check('スマホ: 「出力画面を開く」「ステージ表示」「スタート」が表示されない',vis.every(d=>d==='none'),JSON.stringify(vis));
+      await m.page.evaluate(()=>{document.getElementById('startBtn').click();document.getElementById('stageBtn').click()});
+      await m.page.waitForTimeout(300);
+      const liveSt=await m.page.evaluate(()=>({live:document.body.classList.contains('live'),stage:document.body.classList.contains('stage')}));
+      check('スマホ: 本番モード・ステージ表示に入れない',!liveSt.live&&!liveSt.stage,JSON.stringify(liveSt));
+      check('スマホ: キュー一覧とプレビュー操作は残っている',await m.page.evaluate(()=>document.querySelectorAll('#list-s .item').length>0&&!!document.getElementById('exportBtn')));
       await m.ctx.close();
     }
 
