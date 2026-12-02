@@ -95,8 +95,9 @@ async function main(base){
     await page.keyboard.press('Enter');await waitName(page,'AUD1');
     await page.keyboard.press('Enter');
     check('再生中にEnter: すぐ次の音声（AUD2）に切り替わる',await waitName(page,'AUD2'));
+    await page.bringToFront();await page.keyboard.press('s');await page.waitForTimeout(400); // Sで止めた直後
     await pop.bringToFront();await pop.keyboard.press('Enter');
-    check('出力画面でEnter: 次の音声（AUD3）が再生される',await waitName(page,'AUD3')&&await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0),null,{timeout:6000}).then(()=>true).catch(()=>false));
+    check('Sで止めた直後でも、出力画面のEnterは止めた音声（AUD2）の再開ではなく次の音声（AUD3）を再生する',await waitName(page,'AUD3')&&await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0),null,{timeout:6000}).then(()=>true).catch(()=>false));
     await ctx.close();
   }
   {

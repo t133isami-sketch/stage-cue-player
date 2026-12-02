@@ -333,7 +333,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       await page.waitForFunction(()=>document.querySelectorAll('#list-s .item').length===1);
       await page.waitForTimeout(500);
       check('25: 表示中の画面キューを削除すると、画面だけ黒くなる（出力画面の映像が消える）',(await curName(page))==='—'&&await popup.waitForFunction(()=>!document.querySelector('#layer img'),null,{timeout:4000}).then(()=>true).catch(()=>false));
-      check('25: 再生中の音声は止まらない（再生中表示のまま・一時停止ボタンが有効）',(await H.text(page,'#aCurLbl')).includes('再生中')&&await page.evaluate(()=>!document.getElementById('aPause').disabled));
+      check('25: 再生中の音声は止まらない（再生中表示のまま・一時停止ボタンが有効）',(await H.text(page,'#aCurLbl')).includes('再生中')&&await page.evaluate(()=>!document.getElementById('aToggle').disabled));
       await page.keyboard.press('s');
       await H.goHome(page);
       // 19: 表示するキューが無い状態で暗転トグル
@@ -400,7 +400,7 @@ const readProjects=async page=>(await H.dumpDB(page)).projects;
       // 20: ローカル音声の失敗
       await page.evaluate(()=>{const op=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(this.tagName==='AUDIO')return Promise.reject(new DOMException('b','NotAllowedError'));return op.apply(this,arguments)}});
       await page.click('#stA');
-      check('20: ローカル音声が実際に始まらなかったら「再生中」表示を戻す（警告つき）',await H.waitText(page,'#audioWarn','/再生できませんでした/.test(t)',5000)&&!(await H.text(page,'#aCurLbl')).includes('再生中')&&await page.evaluate(()=>document.getElementById('aPause').disabled&&document.getElementById('aResume').disabled));
+      check('20: ローカル音声が実際に始まらなかったら「再生中」表示を戻す（警告つき）',await H.waitText(page,'#audioWarn','/再生できませんでした/.test(t)',5000)&&!(await H.text(page,'#aCurLbl')).includes('再生中')&&await page.evaluate(()=>document.getElementById('aToggle').disabled&&document.getElementById('aToggle').disabled));
       await page.keyboard.press('Escape');
       check('ページエラーが無い',st.errors.length===0,st.errors.join(' | '));
       await ctx.close();

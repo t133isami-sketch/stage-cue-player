@@ -165,11 +165,11 @@ async function main(base){
     // 一時停止・再開ボタン: 暗転せずに位置を保持して止まり、「再開」で止めた位置から続く
     await pop.waitForTimeout(1500);
     const tStop=await outT();
-    await page.click('#vPause');await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&v.paused},null,{timeout:5000});
-    const stBtn=await page.evaluate(()=>({v:document.getElementById('vPause').disabled,r:document.getElementById('vResume').disabled,black:document.getElementById('black').classList.contains('on'),t:document.getElementById('vTime').textContent}));
+    await page.click('#vToggle');await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&v.paused},null,{timeout:5000});
+    const stBtn=await page.evaluate(()=>({v:document.getElementById('vToggle').querySelector('.sl').textContent!=='再開',r:document.getElementById('vToggle').disabled,black:document.getElementById('black').classList.contains('on'),t:document.getElementById('vTime').textContent}));
     check('一時停止ボタン: 動画の表示中に押すと止まり（暗転しない）、「再開」が押せるようになる',stBtn.v&&!stBtn.r&&!stBtn.black&&!/^0:00 \//.test(stBtn.t),JSON.stringify(stBtn));
     await page.waitForTimeout(1200);
-    await page.click('#vResume');
+    await page.click('#vToggle');
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     const oR=await outT();
     check(`再開ボタン: 止めた位置（${tStop.toFixed(1)}秒）から再開する（再開直後=${oR.toFixed(1)}秒）`,oR>=tStop-0.3&&oR<=tStop+2.5&&oR>3,`stop=${tStop} resume=${oR}`);
@@ -180,7 +180,7 @@ async function main(base){
     // ↑「次へ」は暗転解除（同じ動画の再表示）。もう一度「次へ」で画像へ
     await page.waitForFunction(()=>document.querySelector('#pvLayer video'),null,{timeout:6000}).catch(()=>{});
     await page.keyboard.press('ArrowRight');await pop.waitForSelector('#layer img',{timeout:6000});
-    check('画像など動画以外のキューへ移ると、動画の操作ボタン（最初から・一時停止・再開）は押せない',await page.evaluate(()=>['vRestart','vPause','vResume'].every(id=>document.getElementById(id).disabled)));
+    check('画像など動画以外のキューへ移ると、動画の操作ボタン（最初から・一時停止・再開）は押せない',await page.evaluate(()=>['vRestart','vToggle'].every(id=>document.getElementById(id).disabled)));
     await page.keyboard.press('ArrowLeft');
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     // 別のキューへ移ってから戻ると、最初から（再開位置は「停止→すぐ再表示」のときだけ）

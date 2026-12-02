@@ -286,7 +286,7 @@ async function main(base){
       }
       // 一時停止中のシークは、止めたまま
       await page.evaluate(()=>{window.__pauseOnSeek=false});
-      await page.click('#vPause');await page.waitForTimeout(300);
+      await page.click('#vToggle');await page.waitForTimeout(300);
       await page.evaluate(()=>{window.__pauseOnSeek=true});
       const cv=await page.evaluate(()=>+document.getElementById('vSeek').value/1000);
       await page.mouse.move(sk.l+sk.w*cv,sk.y);await page.mouse.down();await page.mouse.move(sk.l+sk.w*0.5,sk.y,{steps:4});await page.mouse.up();

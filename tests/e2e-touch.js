@@ -68,7 +68,7 @@ async function main(base){
       check(`${nm}: プロジェクト画面（${label}）の全ボタン・選択欄・スライダーが44px四方以上`,small(list).length===0,JSON.stringify(small(list)));
       check(`${nm}: プロジェクト画面（${label}）で、ボタンの上に透明な要素などが重なってタップを妨げていない`,cov(list).length===0,JSON.stringify(cov(list)));
     }
-    check(`${nm}: 本番操作の主要ボタン（前へ／次へ）は「大きめ」（高さ52px以上）、メディア操作ボタン（動画3・音声4）は44px四方以上`,await t.page.evaluate(()=>['prev','go'].every(id=>document.getElementById(id).getBoundingClientRect().height>=52)&&['vRestart','vPause','vResume','goA','aRestart','aPause','aResume'].every(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.height>=44&&r.width>=44})));
+    check(`${nm}: 本番操作の主要ボタン（前へ／次へ）は「大きめ」（高さ52px以上）、メディア操作ボタン（動画2・音声3）は44px四方以上`,await t.page.evaluate(()=>['prev','go'].every(id=>document.getElementById(id).getBoundingClientRect().height>=52)&&['vRestart','vToggle','goA','aRestart','aToggle'].every(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.height>=44&&r.width>=44})));
     // ダイアログ
     await t.page.evaluate(()=>window.scrollTo(0,0));
     await t.page.click('#exportBtn');await t.page.waitForSelector('#mdl .ex',{timeout:30000});await t.page.waitForTimeout(400);
@@ -105,7 +105,7 @@ async function main(base){
     await p.touchscreen.tap(...await p.evaluate(()=>{const r=document.getElementById('goA').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}));
     await p.waitForTimeout(500);
     check('「音声を再生」を1タップで1番目の音声（W1）が選ばれる（二重に進んで2番目にならない）',(await H.text(p,'#aCurName'))==='W1'&&(await H.text(p,'#aNextName'))==='W2',await H.text(p,'#aCurName')+'/'+await H.text(p,'#aNextName'));
-    await p.touchscreen.tap(...await p.evaluate(()=>{const r=document.getElementById('aPause').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}));
+    await p.touchscreen.tap(...await p.evaluate(()=>{const r=document.getElementById('aToggle').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}));
     await p.waitForTimeout(300);
     // 一覧のボタン: ▶（ジャンプ）・↓（並べ替え）・特殊キュー追加
     await tap('#list-s .item:nth-child(3) .ops button:nth-of-type(1)');await p.waitForTimeout(300);
