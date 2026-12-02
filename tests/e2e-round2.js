@@ -155,6 +155,25 @@ async function main(base){
     await ctx.close();
   }
 
+  head('音声の停止・再開は、どの経路（トグルボタン／Sキー／ステージの■▶）でも、状態ラベル・スライダー・トグルの表示が完全に同じ');
+  {
+    const {ctx,page,st}=await mk(base,[aud,H.FILES.png1],'停止経路班');
+    await H.openOutput(ctx,page);await page.bringToFront();
+    const snap=()=>page.evaluate(()=>({lbl:document.getElementById('aCurLbl').textContent,sl:document.getElementById('aSeek').disabled,tog:document.getElementById('aToggle').textContent.replace(/\s/g,''),td:document.getElementById('aToggle').disabled,st:document.getElementById('stS').textContent}));
+    await page.click('#stageBtn');await page.waitForTimeout(600);
+    await page.keyboard.press('Enter');await page.waitForTimeout(2000);
+    const play0=await snap();
+    await page.evaluate(()=>document.getElementById('aToggle').click());await page.waitForTimeout(400);const viaBtn=await snap();
+    await page.keyboard.press('s');await page.waitForTimeout(500);const playS=await snap();
+    await page.keyboard.press('s');await page.waitForTimeout(400);const viaKey=await snap();
+    await page.evaluate(()=>document.getElementById('stS').click());await page.waitForTimeout(500);const playSt=await snap();
+    await page.evaluate(()=>document.getElementById('stS').click());await page.waitForTimeout(400);const viaStage=await snap();
+    check('止めた後の表示が3経路で完全に同じ（一時停止中・スライダー有効・トグル▶再開／押せる）',JSON.stringify(viaBtn)===JSON.stringify(viaKey)&&JSON.stringify(viaKey)===JSON.stringify(viaStage)&&/一時停止中/.test(viaBtn.lbl)&&!viaBtn.sl&&viaBtn.tog==='▶再開'&&!viaBtn.td,JSON.stringify({viaBtn,viaKey,viaStage}));
+    check('再開した後の表示も3経路で同じ（再生中・❚❚一時停止）',JSON.stringify(play0)===JSON.stringify(playS)&&JSON.stringify(playS)===JSON.stringify(playSt)&&/（再生中）/.test(play0.lbl)&&play0.tog==='❚❚一時停止',JSON.stringify({play0,playS,playSt}));
+    check('ページエラーが無い（停止経路）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
   head('「前へ」ボタン: 戻る先が無いときは押せない／暗転中の「前の画像・動画」は前のキューのまま');
   {
     const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2,H.FILES.png2],'前へ班');
