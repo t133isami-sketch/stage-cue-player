@@ -2540,6 +2540,11 @@ document.addEventListener('mousedown',e=>{ // セレクトをクリックした�
 },true);
 document.addEventListener('change',e=>{if(e.target&&e.target.tagName==='SELECT')setTimeout(()=>{selOpen=false},0)},true);
 document.addEventListener('focusout',e=>{if(e.target&&e.target.tagName==='SELECT')selOpen=false},true);
+// セレクトの操作が終わったら（Esc・Enter）、フォーカスを外してキーをアプリ側に戻す（変更の有無にかかわらず）
+document.addEventListener('keydown',e=>{
+  const el=e.target;
+  if(el&&el.tagName==='SELECT'&&(e.key==='Escape'||e.key==='Enter')){selOpen=false;setTimeout(()=>{try{el.blur()}catch(x){}},0)}
+},true);
 document.addEventListener('keydown',e=>{
   if(!pid)return;
   // 編集画面: キーの対象がセレクトの間は、ショートカットを一切処理しない（セレクト本来の操作）。本番モード・ステージ表示ではセレクトはロックされており、フォーカスが残っても下でキー操作を優先する

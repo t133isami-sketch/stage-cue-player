@@ -916,6 +916,20 @@ async function main(base){
     await ctx.close();
   }
 
+  head('プロジェクト／フェードのセレクトを開いてEscで閉じた（変更なし）あとも、フォーカスが残らず、B・矢印がショートカットとして働く。プロジェクトは切り替わらない');
+  for(const which of ['#projSel','#fadeSel']){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'セレクトEsc班'+which);
+    const val0=await page.evaluate(w=>document.querySelector(w).value,which);
+    await page.click(which);await page.waitForTimeout(200);
+    await page.keyboard.press('Escape');await page.waitForTimeout(300);
+    check(which+': 開いてEscで閉じたあと、セレクトにフォーカスが残らない',(await page.evaluate(()=>document.activeElement&&document.activeElement.tagName))!=='SELECT');
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    const x=await page.evaluate(w=>({cur:document.getElementById('curName').textContent,v:document.querySelector(w).value}),which);
+    check(which+': Escで閉じたあと、Bで暗転に入り、→でキューが進める（選択値は変わらない）',x.v===val0&&x.cur==='（暗転）',JSON.stringify(x));
+    await ctx.close();
+  }
+
   head('開始前（未表示）の境界でも暗転は壊れない: 未表示で暗転→次へで1番目へ（暗転維持・動画は自動再生しない）／1番目で暗転→前へで未表示へ（暗転維持）');
   for(const route of ['編集','本番','ステージ'])for(const via of ['キー','ボタン']){
     if(route==='ステージ'&&via==='ボタン'){} // ステージではタップ（左・右）を使う
