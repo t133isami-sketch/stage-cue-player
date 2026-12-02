@@ -166,6 +166,9 @@ async function main(base){
       const pe=await pvV(page),oe=await outV(popE);
       check('終わった動画 + 音声再生中に暗転（'+how+'）→解除しても、動画は終了のまま（0:00から再生し直されない）。押せない「一時停止」',pe&&pe.t>=2.5&&(pe.p||pe.e)&&(!oe||oe.t>=2.5)&&(await tog(page,'vToggle'))==='一時停止|off',JSON.stringify({pe,oe,tg:await tog(page,'vToggle')}));
     }
+    check('終わった動画の再生位置スライダーも押せない（トグルと同じ）。位置も変わらない',await page.evaluate(()=>document.getElementById('vSeek').disabled)&&(await pvV(page)).e===true);
+    await page.waitForTimeout(800);
+    check('スライダーが押せない状態は、時間が経っても保たれ、動画は再生し直されない',await page.evaluate(()=>document.getElementById('vSeek').disabled)&&(await pvV(page)).p);
     // 「終了（暗転中）」へ入っても、終わった動画のトグルは変わらない。途中で止めた動画は押せて位置も保持される
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(600);
     let ok3=true;const seen3=[];
@@ -177,7 +180,7 @@ async function main(base){
     await ctx.close();
   }
 
-  head('途中で止めた動画は、「終了（暗転中）」へ入っても押せる「再開」のまま、止めた位置から再生する');
+  head('「終了（暗転中）」: 次へ・動画の操作は何も起きない。前へで戻ると、途中で止めた動画は止めた位置のまま');
   {
     const {ctx,page,st}=await mk(base,[vid],'途中止め終了班');
     await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
@@ -186,11 +189,15 @@ async function main(base){
     await page.click('#vToggle');await page.waitForTimeout(500);
     const t1=(await pvV(page)).t;
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(600);
-    check('途中で止めた動画: 「終了（暗転中）」でもトグルは押せる「再開」',(await tog(page,'vToggle'))==='再開|on',await tog(page,'vToggle'));
-    await page.click('#vToggle');
-    await page.waitForFunction(t=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>=t-0.3},t1,{timeout:8000}).catch(()=>{});
+    check('「終了（暗転中）」では、動画のトグル・「最初から」は押せない（今の画面キューが無い）',(await tog(page,'vToggle'))==='一時停止|off'&&await page.evaluate(()=>document.getElementById('vRestart').disabled),await tog(page,'vToggle'));
+    await page.click('#vToggle',{force:true,timeout:2000}).catch(()=>{});await page.waitForTimeout(500);
+    check('押そうとしても何も起きず、「終了（暗転中）」のまま（動画は再生し直されない）',(await H.text(page,'#curName'))==='（暗転）'&&!(await pvV(page)),await H.text(page,'#curName'));
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(500);
+    check('「終了（暗転中）」で「次へ」（→キー）を押しても、何も起きず終了のまま。「次へ」ボタンも押せない',(await H.text(page,'#curName'))==='（暗転）'&&await page.evaluate(()=>document.getElementById('go').disabled));
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(()=>!!document.querySelector('#pvLayer video'),null,{timeout:8000}).catch(()=>{});await page.waitForTimeout(1200);
     const a=await pvV(page);
-    check('押すと、止めた位置（約'+t1.toFixed(1)+'秒）から再生する（位置保持）',a&&!a.p&&a.t>=t1-0.3&&a.t<t1+3,JSON.stringify({t1,a}));
+    check('「前へ」で最後のキューへ戻ると、途中で止めた動画は止めた位置（約'+t1.toFixed(1)+'秒）で止まったまま（位置保持）',a&&a.p&&Math.abs(a.t-t1)<0.8,JSON.stringify({t1,a}));
     await ctx.close();
   }
 
@@ -528,6 +535,7 @@ async function main(base){
     check('本番開始直後（最初のキューの表示前）も「前へ」は押せない',await dis());
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
     check('最初のキューを表示すると「前へ」は押せる（開始前へ戻れる）',!(await dis()));
+    check('1件目の表示中は、「前の画像・動画」が「（表示なし）」（前へで戻る初期状態）と示される',(await H.text(page,'#prevName'))==='（表示なし）',await H.text(page,'#prevName'));
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
     const pn=await H.text(page,'#prevName');
     await page.keyboard.press('b');await page.waitForTimeout(400);
@@ -569,6 +577,17 @@ async function main(base){
     check('まだ何も表示していない状態で音声再生中にBを押すと、音声が一時停止する',/一時停止中/.test(await lbl(page)));
     await page.keyboard.press('b');await page.waitForTimeout(500);
     check('もう一度Bで再開する',/（再生中）/.test(await lbl(page)));
+    await ctx.close();
+  }
+
+  head('終わった音声の再生位置スライダーは押せない（押しても再生が再開しない）');
+  {
+    const a2=H.makeAudio('R2-A2',2,500);
+    const {ctx,page,st}=await mk(base,[a2],'音声終了スライダー班');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>!/再生中/.test(document.getElementById('aCurLbl').textContent)&&/\/ 0:0[12]$/.test(document.getElementById('aTime').textContent),null,{timeout:10000});await page.waitForTimeout(500);
+    check('音声が終わると、スライダーは押せない',await page.evaluate(()=>document.getElementById('aSeek').disabled));
+    check('終わった音声のトグルも押せない',(await tog(page,'aToggle'))==='一時停止|off');
     await ctx.close();
   }
 

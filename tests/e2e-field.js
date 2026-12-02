@@ -515,7 +515,8 @@ async function main(base){
       const page=await ctx.newPage();const st={errors:[]};H.wire(page,st);
       await page.goto(H.appUrl(base));await page.waitForSelector('#pgrid',{state:'attached'});
       await H.newProject(page,st,'ホーム確認班');
-      const r=await page.evaluate(()=>[...document.querySelectorAll('.pcard .pops button')].map(b=>{const cs=getComputedStyle(b);const rg=document.createRange();rg.selectNodeContents(b);const lines=new Set([...rg.getClientRects()].map(x=>Math.round(x.top))).size;return {t:b.textContent.trim(),h:Math.round(b.getBoundingClientRect().height),lines,ws:cs.whiteSpace,over:b.scrollWidth>b.clientWidth+1}}));
+      const r=await page.evaluate(()=>[...document.querySelectorAll('.pcard .pops button')].map(b=>{const cs=getComputedStyle(b);const tops=new Set();[...b.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).forEach(n=>{const rg=document.createRange();rg.selectNodeContents(n);[...rg.getClientRects()].forEach(x=>tops.add(Math.round(x.top)))});const lines=tops.size; // 文字の行数（アイコンは除く）
+return {t:b.textContent.trim(),h:Math.round(b.getBoundingClientRect().height),lines,ws:cs.whiteSpace,over:b.scrollWidth>b.clientWidth+1}}));
       check(`${w}px幅: ホームのカードのボタン（名前変更・書き出し・削除）の文字が折り返さず1行に収まる`,r.length>=3&&r.every(x=>x.lines===1&&!x.over&&x.ws==='nowrap'),JSON.stringify(r));
       await ctx.close();
     }

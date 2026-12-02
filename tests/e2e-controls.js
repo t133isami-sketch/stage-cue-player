@@ -26,10 +26,10 @@ async function main(base){
     const {ctx,page,st}=await mk(base,{files:many(12)});
     for(const id of ['go','prev']){
       const m=await page.evaluate(id=>{const e=document.getElementById(id),cs=getComputedStyle(e),b=e.getBoundingClientRect();
-        return {h:b.height,w:b.width,bs:cs.boxShadow,bw:parseFloat(cs.borderTopWidth),bg:cs.backgroundImage,br:parseFloat(cs.borderTopLeftRadius),label:e.querySelector('.bl').textContent,key:e.querySelector('.bk').textContent,fs:parseFloat(getComputedStyle(e.querySelector('.bl')).fontSize)}},id);
-      const nm={go:'次へ',prev:'前へ'}[id],kk={go:'→',prev:'←'}[id];
+        return {h:b.height,w:b.width,bs:cs.boxShadow,bw:parseFloat(cs.borderTopWidth),bg:cs.backgroundImage,br:parseFloat(cs.borderTopLeftRadius),label:e.querySelector('.bl').textContent,key:(e.querySelector('.bk .ic')||{dataset:{}}).dataset.ic,fs:parseFloat(getComputedStyle(e.querySelector('.bl')).fontSize)}},id);
+      const nm={go:'次へ',prev:'前へ'}[id],kk={go:'arrowright',prev:'arrowleft'}[id];
       check(`${nm}ボタン: コンパクト（高さ44〜80px）で押しやすさは保つ`,m.h>=44&&m.h<=80,`${m.h}`);
-      check(`${nm}ボタン: 文字「${nm}」とキー表示「${kk}」が残り、文字は18px以上`,m.label===nm&&m.key===kk&&m.fs>=18,JSON.stringify(m));
+      check(`${nm}ボタン: 文字「${nm}」とキー表示（${kk}の線アイコン）が残り、文字は18px以上`,m.label===nm&&m.key===kk&&m.fs>=18,JSON.stringify(m));
       check(`${nm}ボタン: 枠（2px以上）・影・丸みがあり、「押せるボタン」の見た目`,m.bw>=2&&m.bs!=='none'&&m.br>=6,JSON.stringify({bw:m.bw,bs:m.bs,br:m.br}));
       check(`${nm}ボタン: 色のグラデーションを使っていない（単色）`,m.bg==='none',m.bg);
     }
@@ -385,7 +385,7 @@ async function main(base){
     const t1=await pop.evaluate(()=>document.querySelector('#layer video').currentTime);await page.waitForTimeout(600);
     const t2=await pop.evaluate(()=>document.querySelector('#layer video').currentTime);
     check('動画の一時停止: 出力画面の動画が止まり、位置を保持する（映像はそのまま・暗転しない）',pst&&Math.abs(t2-t1)<0.05&&t1>0.2&&await pop.evaluate(()=>getComputedStyle(document.getElementById('layer')).opacity==='1'),`${t1} ${t2}`);
-    check('動画の一時停止: プレビューも止まり、キューは進まない（ラベル通りの動作だけ）。トグルの表示が「▶ 再開」に切り替わる',await page.evaluate(n=>{const v=document.querySelector('#pvLayer video');return v.paused&&document.getElementById('curName').textContent===n&&(()=>{const b=document.getElementById('vToggle');return !b.disabled&&b.querySelector('.sy').textContent==='▶'&&b.querySelector('.sl').textContent==='再開'})()},curN));
+    check('動画の一時停止: プレビューも止まり、キューは進まない（ラベル通りの動作だけ）。トグルの表示が「▶ 再開」に切り替わる',await page.evaluate(n=>{const v=document.querySelector('#pvLayer video');return v.paused&&document.getElementById('curName').textContent===n&&(()=>{const b=document.getElementById('vToggle');return !b.disabled&&b.querySelector('.sy .ic').dataset.ic==='play'&&b.querySelector('.sl').textContent==='再開'})()},curN));
     check('動画の一時停止: 音声キューの音声は止まらずに流れ続ける',await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended)));
     await page.click('#vToggle');
     check('動画の再開: 止めたところから続きを再生する（出力画面・0に戻らない）',await pop.waitForFunction(t=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime>=t-0.05},t1,{timeout:6000}).then(()=>true).catch(()=>false));

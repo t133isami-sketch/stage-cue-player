@@ -1312,7 +1312,7 @@ function pulse(el,cls='chg'){el.classList.remove(cls);void el.offsetWidth;el.cla
 function setTxt(id,t){const el=$(id);if(el.textContent!==t){el.textContent=t;pulse(el)}}
 async function renderCards(){
   const my=++cardTok,sc=cues();
-  const targets=[['prevTh',prevCueOf(sc),'（なし）'],['nextTh',sc[idx+1],'（なし）']];
+  const targets=[['prevTh',prevCueOf(sc),prevEmptyText()],['nextTh',sc[idx+1],'（なし）']];
   const els=await Promise.all(targets.map(t=>thumbEl(t[1])));
   if(my!==cardTok)return;
   targets.forEach((t,i)=>{
@@ -1333,12 +1333,14 @@ function updateMarks(){
     el.classList.toggle('next',i===aidx+1);
   });
 }
+// 1件目を表示中の「前へ」は、まだ何も表示していない状態へ戻る（行き先がある）。その場合だけ「（表示なし）」と示す
+const prevEmptyText=()=>(idx===0&&!blackOn)?'（表示なし）':'（なし）';
 const prevCueOf=sc=>blackOn&&endBlack&&idx>=0&&sc[idx]?sc[idx]:(idx>0?sc[idx-1]:null); // 暗転（B）中も前のキュー（1つ前）を示す。終了（暗転中）だけは、前へで戻る先（最後のキュー）
 function updateNow(){
   const p=proj();if(!p)return;
   const sc=p.cues,ac=p.audioCues;
   const pc=prevCueOf(sc);
-  setTxt('prevName',pc?pc.name:'（なし）');
+  setTxt('prevName',pc?pc.name:prevEmptyText());
   // 暗転の種類: 開始前・本番終了後（まだ何も表示していない）／B暗転（音声は一時停止）／終了暗転（最後のキューの次へ。音声は止まらない）
   const bmode=!blackOn?'':(idx<0?(audioBlack?'hold':'idle'):(endBlack?'end':'hold'));
   setTxt('curName',blackOn?(bmode==='idle'?'—':'（暗転）'):(idx>=0&&sc[idx]?sc[idx].name:'—'));
@@ -1352,7 +1354,7 @@ function updateNow(){
   $('pvBox').classList.toggle('none',!blackOn&&idx>=0&&!!sc[idx]&&sc[idx].kind==='none'&&!sc[idx].fileId); // 無表示のキュー: スクリーンには何も映さない（プレビューに小さく表示）
   $('stB').classList.toggle('on',blackShown()); // コントロールの暗転ボタンと同じ判定（何も表示していないだけの状態は赤にしない）
   $('black').textContent=bmode==='idle'?(sc.length?'まだ何も表示していません':'暗転 (B)'):bmode==='end'?'終了（暗転中）(B で解除)':blackOn?'暗転中 (B で解除)':'暗転 (B)';
-  $('go').disabled=!sc.length;
+  $('go').disabled=!sc.length||(blackOn&&endBlack&&idx>=0); // 終了（暗転中）は次の行き先が無いので押せない
   $('prev').disabled=!(sc.length&&idx>=0); // 戻る先が無い（何も表示していない・キューが空）ときは押せない
   $('aCurLbl').textContent='今の音声'+(audioPlaying?(audioHeld?'（一時停止中）':'（再生中）'):(audioStoppedOk()?'（一時停止中）':''));
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
@@ -1551,7 +1553,7 @@ function next(){
   flash('go');
   const sc=cues();
   if(!sc.length)return;
-  if(blackOn&&endBlack&&idx>=0){goTo(idx);return} // 終了（暗転中）は従来どおり、まず暗転解除（同じキューを再表示）
+  if(blackOn&&endBlack&&idx>=0)return; // 終了（暗転中）には行き先がない: 「次へ」は何も起きず、終了のまま（解除はB・前へ・ジャンプ）
   if(blackOn&&idx>=0){moveInBlack(idx+1);return} // 暗転中: 暗転を保ったままキューだけ進める
   // 末尾の先の暗転は「画面を進める操作」なので、音声には触らない（音声は流れ続ける）。動画の位置だけ覚えて、解除で続きから
   if(idx+1>=sc.length){ if(!blackOn&&idx===sc.length-1){notePaused();endBlack=true;blackScreen(!!vPaused)} return }
@@ -1634,12 +1636,7 @@ function videoOp(op){ // 'pause' | 'play' | 'restart'
   if(!curVideoCue())return;
   if(op!=='pause')endedHold=-1;
   flash(op==='restart'?'vRestart':'vToggle');
-  if(blackOn&&endBlack){ // 終了（暗転中）は従来どおり: 再開＝止めた位置から／最初から＝0秒から、画面を戻して再生
-    if(op==='pause')return;
-    if(op==='restart')vPaused=null;
-    else if(vPaused)vPaused.paused=false;
-    goTo(idx);return;
-  }
+  if(blackOn&&endBlack)return; // 終了（暗転中）には今の画面キューが無い: 動画の操作は何も起きない（動画の状態・位置は変わらない）
   if(blackOn&&!darkOn()){ // 暗転中: 暗転は解除せず、動画を暗転の下で再生する（出力は黒のまま）
     if(op==='pause')return;
     const c=curVideoCue(),resume=op!=='restart'&&!!(vPaused&&vPaused.idx===idx&&vPaused.id===c.fileId&&!vPaused.ended);
@@ -1690,9 +1687,10 @@ function updateMediaBtns(){
     b.dataset.act=play0?'pause':'resume';
     set(id,dis);
   };
-  set('vRestart',!vc);
+  const endOn=blackOn&&endBlack&&idx>=0; // 終了（暗転中）: 動画の操作は押せない
+  set('vRestart',!vc||endOn);
   const vPlay=!!(vc&&live0&&v&&!v.paused&&!v.ended);
-  setTog('vToggle','動画',vPlay,!(vc&&(vPlay||(live0?(v&&v.paused&&!vEnded(v)):(endBlack?canResume:!(vPaused&&vPaused.ended&&vPaused.idx===idx)))))); // 再生が終わった動画は押せない「❚❚ 一時停止」に戻る（やり直しは「最初から」）
+  setTog('vToggle','動画',vPlay,endOn||!(vc&&(vPlay||(live0?(v&&v.paused&&!vEnded(v)):(endBlack?canResume:!(vPaused&&vPaused.ended&&vPaused.idx===idx)))))); // 再生が終わった動画は押せない「❚❚ 一時停止」に戻る（やり直しは「最初から」）
   set('aRestart',!ac.length);
   const aPlay=audioIsPlaying();
   setTog('aToggle','音声',aPlay,!(aPlay||(audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk())));
@@ -1755,7 +1753,7 @@ function seekTick(){
     if((prevCueOf(sc0)&&!$('prevTh').firstChild)||(sc0[idx+1]&&!$('nextTh').firstChild))renderCards();
   }
   const v=pvVideo(),vs=$('vSeek'),vok=!!v&&isFinite(v.duration)&&v.duration>0;
-  vs.disabled=!(vok||blackSeekable());
+  vs.disabled=!((vok&&(!vEnded(v)||vDrag))||blackSeekable()); // 再生が終わった動画のスライダーは、トグルと同じく押せない（やり直しは「最初から」。つまみを動かしている最中は除く）
   if(vok){
     if(!vDrag){vs.value=Math.round(v.currentTime/v.duration*1000);$('vTime').textContent=fmtT(v.currentTime)+' / '+fmtT(v.duration)}
     const want=stageOn||outConnected(); // 出力画面・ステージが鳴らしているときはプレビューをミュート（二重に鳴らさない）

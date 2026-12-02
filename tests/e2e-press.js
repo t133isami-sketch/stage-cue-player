@@ -77,6 +77,8 @@ async function main(base){
       if(sel.endsWith('_skip'))continue;
       const dis=await page.evaluate(s=>{const e=document.querySelector(s);return e?e.disabled:true},sel);if(dis)continue;
       for(const [dx,dy,hold,nm] of [[0,0,0,'通常'],[3,2,0,'3px動いた'],[6,4,0,'6px動いた'],[0,0,800,'0.8秒長押し'],[5,5,800,'長押し+5px']]){
+        if(sel==='#go'){await page.evaluate(()=>{const g=document.getElementById('go');if(g.disabled)document.getElementById('prev').click()});await page.waitForTimeout(100)} // 終了（暗転中）では「次へ」は押せないので、戻しておく
+        if(sel==='#prev'){await page.evaluate(()=>{const p=document.getElementById('prev');if(p.disabled)document.getElementById('go').click()});await page.waitForTimeout(100)} // 戻る先が無いと「前へ」は押せないので、進めておく
         const before=await clicks(page);
         const c=await center(page,sel);await page.waitForTimeout(80);
         await page.mouse.move(c.x,c.y);await page.mouse.down();

@@ -226,8 +226,9 @@ async function main(base){
       check(`2-${f}-d: ${tag} 順送り 2→3（IMG-S）`,await waitOut(pop,{img:600},T));
       await ctlKey(page,'ArrowRight');
       check(`2-${f}-e: ${tag} 末尾を過ぎると暗転`,await waitOut(pop,{dark:1},T)&&(await cur(page))==='（暗転）');
-      await ctlKey(page,'ArrowRight');
-      check(`2-${f}-f: ${tag} 暗転中の「次へ」は暗転解除（最後のキューを再表示）`,await waitOut(pop,{img:600},T));
+      await ctlKey(page,'ArrowRight'); // 終了（暗転中）の「次へ」は何も起きない
+      await ctlKey(page,'ArrowLeft');
+      check(`2-${f}-f: ${tag} 終了（暗転中）は「前へ」で解除（最後のキューを再表示）`,await waitOut(pop,{img:600},T));
       await ctlKey(page,'b');
       check(`2-${f}-g: ${tag} 暗転（B）を開始`,await waitOut(pop,{dark:1},T));
       await ctlKey(page,'b');
@@ -515,7 +516,8 @@ async function main(base){
     const names=await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value));
     const cn0=await cur(page);
     const sim={idx:names.indexOf(cn0),black:false};
-    const simNext=()=>{if(sim.black&&sim.idx>=0){sim.black=false;return}if(sim.idx+1>=names.length){if(!sim.black&&sim.idx===names.length-1)sim.black=true;return}sim.idx++};
+    const simNext=()=>{if(sim.black&&sim.idx>=0)return; // 終了（暗転中）の「次へ」は何も起きない
+    if(sim.idx+1>=names.length){if(!sim.black&&sim.idx===names.length-1)sim.black=true;return}sim.idx++};
     await page.bringToFront();
     for(let i=0;i<4;i++){await page.keyboard.press('ArrowRight');simNext()} // キーの連打（間隔なし）
     await pop.waitForTimeout(800);
@@ -669,8 +671,8 @@ async function main(base){
     await pop2.waitForLoadState();await setView(pop2,1280,720);
     await page.waitForTimeout(2500);
     check('9-C2: 停止（暗転）のまま出力画面を開き直しても、暗転のまま（動画は再開しない）',await waitOut(pop2,{dark:1},8000));
-    await ctlKey(page,'ArrowRight');
-    check('9-C3: 開き直した出力画面で「次へ」を押すと、停止した動画が再表示され、音ありで再生される',await waitOut(pop2,{vid:320},10000)&&await pop2.evaluate(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted}));
+    await ctlKey(page,'b'); // 暗転の解除はB（→は暗転を保ったままキューを進める）
+    check('9-C3: 開き直した出力画面で暗転を解除すると、停止した動画が再表示され、音ありで再生される',await waitOut(pop2,{vid:320},10000)&&await pop2.evaluate(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted}));
     errs(st,'9-C4: ページエラー・コンソールエラーが無い');
     await ctx.close();
   }
@@ -780,7 +782,7 @@ async function main(base){
       }
       await ctlKey(page,'ArrowRight');
       check(`11-A ${tag}: 末尾（黒画面）の次で暗転する`,await waitOut(pop,{dark:1},T)&&(await cur(page))==='（暗転）');
-      await ctlKey(page,'ArrowRight');await waitOut(pop,{blackdiv:1},T); // 暗転解除=最後のキュー
+      await ctlKey(page,'b');await waitOut(pop,{blackdiv:1},T); // 暗転解除=最後のキュー
       for(let i=seq.length-2;i>=0;i--){
         await ctlKey(page,'ArrowLeft');
         const ok=await waitOut(pop,seq[i][1],T);
