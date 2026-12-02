@@ -223,6 +223,14 @@ async function main(base){
     await page.evaluate(()=>document.getElementById('stS').click());await page.waitForTimeout(400);const viaStage=await snap();
     check('止めた後の表示が3経路で完全に同じ（一時停止中・スライダー有効・トグル▶再開／押せる）',JSON.stringify(viaBtn)===JSON.stringify(viaKey)&&JSON.stringify(viaKey)===JSON.stringify(viaStage)&&/一時停止中/.test(viaBtn.lbl)&&!viaBtn.sl&&viaBtn.tog==='▶再開'&&!viaBtn.td,JSON.stringify({viaBtn,viaKey,viaStage}));
     check('再開した後の表示も3経路で同じ（再生中・❚❚一時停止）',JSON.stringify(play0)===JSON.stringify(playS)&&JSON.stringify(playS)===JSON.stringify(playSt)&&/（再生中）/.test(play0.lbl)&&play0.tog==='❚❚一時停止',JSON.stringify({play0,playS,playSt}));
+    // ステージ表示の中でSで止めた音声を、✕で閉じても凍結しない
+    await page.evaluate(()=>document.getElementById('stS').click());await page.waitForTimeout(500);
+    await page.keyboard.press('s');await page.waitForTimeout(400);const stopped=await snap();
+    await page.evaluate(()=>document.getElementById('stX').click());await page.waitForTimeout(1000);
+    const closed=await snap();
+    check('ステージ内でSで止めた音声を✕で閉じても、一時停止中のまま（▶再開・スライダー有効・位置保持）',/一時停止中/.test(closed.lbl)&&closed.tog==='▶再開'&&!closed.td&&!closed.sl&&/一時停止中/.test(stopped.lbl),JSON.stringify({stopped,closed}));
+    await page.keyboard.press('s');await page.waitForTimeout(700);
+    check('閉じたあとのSで、止めた位置から再開する（再生中・❚❚一時停止）',/（再生中）/.test((await snap()).lbl)&&(await snap()).tog==='❚❚一時停止');
     check('ページエラーが無い（停止経路）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }
