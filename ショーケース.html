@@ -553,7 +553,8 @@ if(IS_OUTPUT){
       shownKey='b';await fade(0,0);clearMedia();return;
     }
     shownKey=msg.special?'s:'+msg.special:'f:'+msg.fileId;
-    const ra=(msg.resume&&resumeAt&&resumeAt.key===shownKey&&resumeAt.t<resumeAt.d-0.3)?resumeAt:null;
+    const ra=(msg.resume&&resumeAt&&resumeAt.key===shownKey&&(msg.vpaused||resumeAt.t<resumeAt.d-0.3))?resumeAt:null;
+    const startAt=ra?ra.t:(msg.vat>0?msg.vat:0),holdPaused=!!msg.vpaused&&(!!ra||msg.vat!==undefined); // 止めていた動画は、止めたまま（位置も引き継ぐ）
     resumeAt=null;
     await fade(0,ms/2);
     if(my!==token)return;
@@ -571,11 +572,11 @@ if(IS_OUTPUT){
     let el;
     if(rec.kind==='video'){
       el=document.createElement('video');el.src=curURL;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
-      if(ra)el.currentTime=ra.t; // 停止した位置から再開
+      el.preload='auto';if(startAt>0)el.currentTime=startAt; // 停止した位置から再開（止まっていた動画は止めたまま）
       // 壊れた・対応外の動画: 壊れた要素を画面に残さず、再開待ち（クリックが「再開専用」になる状態）にもしない
       el.onerror=()=>{if(pendingVideo===el)pendingVideo=null;el.remove();bc.postMessage({type:'videoFailed'})};
       layer.appendChild(el);
-      el.play().catch(e=>{
+      if(!holdPaused)el.play().catch(e=>{
         if(!el.isConnected||my!==token)return; // 次のキューへ切り替わって中断されただけ（ブロックではない）
         if(!e||e.name!=='NotAllowedError')return; // 壊れた・対応外の形式は el.onerror が処理する
         // 自動再生がブロックされた: 映像だけ先に動かし（無音）、操作画面へ警告。出力画面のクリックで音も含めて再開する
@@ -728,7 +729,7 @@ document.getElementById('app').innerHTML=`
 <li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転（Bでの暗転中は音声が自動で一時停止し、解除すると続きから再生します。最後のキューの後の暗転＝「終了（暗転中）」では、音声は止まりません）、<kbd>Enter</kbd> で次の音声（Sで止めた直後でも次の音声へ進みます）、<kbd>S</kbd> で音声を止める・もう一度押すと止めた位置から再開、<kbd>Esc</kbd> で本番を終了</li>
 </ol>
 <dl><dt>出力画面を開く</dt><dd>別ウィンドウ（投影用）を開きます。押すたびに新しいウィンドウが開き、どれも同じ表示になります。</dd>
-<dt>ステージ表示</dt><dd>いま見ている画面をそのまま全画面にして映します（ウィンドウを分けられないスマホ・1画面だけのとき用）。✕ で戻ります。</dd></dl>
+<dt>ステージ表示</dt><dd>いま見ている画面をそのまま全画面にして映します（ウィンドウを分けられないスマホ・1画面だけのとき用）。✕ または Esc で閉じます（閉じるだけで、本番モードは終わりません）。マウスは左クリック＝次へ・右クリック＝前へ、タッチは右側＝次へ・左側＝前へ。</dd></dl>
 <p><b>対応しているファイル</b>　画像: PNG・JPG・GIF・WebP・BMP・SVG・AVIF ／ 動画: MP4・WebM・MOV・M4V・OGV・MKV ／ 音声: MP3・WAV・OGG・M4A・AAC・FLAC・OPUS（実際に再生できるかは、お使いのブラウザによります）</p>
 </div></details>
 <div id="homeErr" role="alert" hidden></div>
@@ -1319,15 +1320,14 @@ function updateMarks(){
     el.classList.toggle('next',i===aidx+1);
   });
 }
-// 「前へ」で戻る先のキュー。暗転中（Bキー・末尾の先）は、暗転を解除して表示中だったキューに戻るので、それを前として示す
-const prevCueOf=sc=>blackOn&&idx>=0&&sc[idx]?sc[idx]:(idx>0?sc[idx-1]:null);
+const prevCueOf=sc=>idx>0?sc[idx-1]:null; // 暗転中も、前のキュー（現在キューの1つ前）を示す
 function updateNow(){
   const p=proj();if(!p)return;
   const sc=p.cues,ac=p.audioCues;
   const pc=prevCueOf(sc);
   setTxt('prevName',pc?pc.name:'（なし）');
   // 暗転の種類: 開始前・本番終了後（まだ何も表示していない）／B暗転（音声は一時停止）／終了暗転（最後のキューの次へ。音声は止まらない）
-  const bmode=!blackOn?'':(idx<0?'idle':(endBlack?'end':'hold'));
+  const bmode=!blackOn?'':(idx<0?(audioBlack?'hold':'idle'):(endBlack?'end':'hold'));
   setTxt('curName',blackOn?(bmode==='idle'?'—':'（暗転）'):(idx>=0&&sc[idx]?sc[idx].name:'—'));
   setTxt('nextName',sc[idx+1]?sc[idx+1].name:'（なし）');
   renderCards();
@@ -1338,8 +1338,9 @@ function updateNow(){
   {const t=bmode==='idle'?'まだ何も表示していません':bmode==='end'?'終了（暗転中）':'暗転中';if($('pvDark').textContent!==t)$('pvDark').textContent=t}
   $('pvBox').classList.toggle('none',!blackOn&&idx>=0&&!!sc[idx]&&sc[idx].kind==='none'&&!sc[idx].fileId); // 無表示のキュー: スクリーンには何も映さない（プレビューに小さく表示）
   $('stB').classList.toggle('on',blackOn);
-  $('black').textContent=bmode==='idle'?'まだ何も表示していません':bmode==='end'?'終了（暗転中）(B で解除)':blackOn?'暗転中 (B で解除)':'暗転 (B)';
+  $('black').textContent=bmode==='idle'?(sc.length?'まだ何も表示していません':'暗転 (B)'):bmode==='end'?'終了（暗転中）(B で解除)':blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
+  $('prev').disabled=!(sc.length&&idx>=0); // 戻る先が無い（何も表示していない・キューが空）ときは押せない
   $('aCurLbl').textContent='今の音声'+(audioPlaying?(audioHeld?'（一時停止中）':'（再生中）'):(audioStoppedOk()?'（一時停止中）':''));
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
@@ -1496,10 +1497,11 @@ function goTo(i){
   if(i<0||i>=sc.length)return;
   // 「動画を停止」「暗転（B）」で止めた動画を、そのまま同じキューとして再表示するときは、止めた位置から再開する
   const resume=!!(vPaused&&vPaused.idx===i&&sc[i].fileId&&vPaused.id===sc[i].fileId);
+  const wasPaused=resume&&!!vPaused.paused; // 暗転の前から止めていた動画は、解除後も止めたまま
   vPaused=null;endBlack=false;
   const wasBlack=blackOn;
   idx=i;blackOn=false;
-  send(showMsg(sc[i],proj().fade,resume?{resume:true}:null));
+  send(showMsg(sc[i],proj().fade,resume?(wasPaused?{resume:true,vpaused:true}:{resume:true}):null));
   if(wasBlack)resumeAudio(); // 暗転で一時停止した音声は、画面が戻るときに続きから再生
   updateNow();
 }
@@ -1508,7 +1510,7 @@ let vPaused=null; // {idx,id}: 止めた動画（再表示で位置を引き継�
 function notePaused(){
   const c=cues()[idx];
   vPaused=(!blackOn&&idx>=0&&c&&c.kind==='video'&&c.fileId)?{idx,id:c.fileId}:null;
-  if(vPaused){const v=pvVideo();if(v&&isFinite(v.duration)&&v.duration>0){vPaused.t=v.currentTime;vPaused.d=v.duration}} // 暗転中も時間表示・シークバーに止めた位置を出し続ける
+  if(vPaused){const v=pvVideo();if(v&&isFinite(v.duration)&&v.duration>0){vPaused.t=v.currentTime;vPaused.d=v.duration;vPaused.paused=!!(v.paused||v.ended);vPaused.ended=!!v.ended}} // 暗転中も時間表示・シークバーに止めた位置を出し続ける
 }
 // キー・画面クリックなどで操作が発動したとき、対応するボタンを一瞬「押された」見た目にする
 function flash(id){
@@ -1533,8 +1535,14 @@ function prev(){
   if(idx<=0){ if(idx===0){idx=-1;endBlack=false;blackScreen()} return } // 1番目で「前へ」= 開始前（何も表示しない暗転）に戻る。音声は止めない
   goTo(idx-1);
 }
+let audioBlack=false; // 何も表示していない間（画面キューが無い・開始前）の暗転(B)で、音声だけ位置保持で一時停止している
 function toggleBlack(){
   flash('black');
+  if(blackOn&&idx<0){ // 画面は黒のまま。暗転ボタン・Bキーは音声を位置保持で一時停止／解除する
+    if(audioBlack){audioBlack=false;resumeAudio();updateNow()}
+    else if(audioPlaying&&!audioHeld){audioBlack=true;pauseAudio();updateNow()}
+    return;
+  }
   if(blackOn){ if(idx>=0)goTo(idx); } // 表示するキューが無ければ状態を切り替えない
   else holdBlack();
 }
@@ -1562,7 +1570,7 @@ function playAudio(i,at){
   const ac=proj().audioCues;
   if(i<0||i>=ac.length)return;
   const c=ac[i];
-  aidx=i;audioPlaying=true;audioHeld=false;audioUserPaused=false;audioStopped=null;aProg={t:at,d:0};$('audioWarn').textContent='';
+  aidx=i;audioPlaying=true;audioHeld=false;audioUserPaused=false;audioBlack=false;audioStopped=null;aProg={t:at,d:0};$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
   if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c,at)}
   else{
@@ -1591,6 +1599,7 @@ function videoOp(op){ // 'pause' | 'play' | 'restart'
   if(blackOn){
     if(op==='pause')return;
     if(op==='restart')vPaused=null;
+    else if(vPaused)vPaused.paused=false; // 暗転中の「再開」は、止めた位置から再生する
     goTo(idx);return;
   }
   const v=pvVideo();if(!v)return;
@@ -1625,7 +1634,7 @@ function userRestartAudio(){
 function updateMediaBtns(){
   if(!pid||!proj())return;
   const vc=curVideoCue(),v=pvVideo(),ac=proj().audioCues;
-  const canResume=!!(vPaused&&blackOn&&idx>=0&&vc&&vPaused.idx===idx&&vc.fileId===vPaused.id);
+  const canResume=!!(vPaused&&blackOn&&idx>=0&&vc&&vPaused.idx===idx&&vc.fileId===vPaused.id&&!vPaused.ended);
   const set=(id,dis)=>{const b=$(id);if(b.disabled!==dis)b.disabled=dis};
   // トグルボタン: 再生中は「❚❚ 一時停止」、止まっている間は「▶ 再開」（押すと次に何が起きるかを表示する）
   const setTog=(id,nm,play0,dis)=>{
@@ -1643,16 +1652,17 @@ function updateMediaBtns(){
   set('aRestart',!ac.length);
   const aPlay=audioIsPlaying();
   setTog('aToggle','音声',aPlay,!(aPlay||(audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk())));
-  const stS=$('stS');if(stS){const t=aPlay?'■':'▶';if(stS.textContent!==t){stS.textContent=t;stS.title=aPlay?'音声を止める':'音声を止めた位置から再開'}}
+  const stS=$('stS');if(stS){stS.disabled=!(aPlay||(audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk()));const t=aPlay?'■':'▶';if(stS.textContent!==t){stS.textContent=t;stS.title=aPlay?'音声を止める':'音声を止めた位置から再開'}}
 }
 // Sキー・停止: 音声を止める。止めた音声と位置を覚えておき、「再開」（止めた位置から）・「最初から」（0秒から）・Enter／次の音声ボタン（再開）で鳴らし直せる
 let audioStopped=null; // {pid,i,t}
 const audioStoppedOk=()=>!!audioStopped&&audioStopped.pid===pid&&!!((proj()||{}).audioCues||[])[audioStopped.i];
 function userStopAudio(){
-  if(audioPlaying){const t=lAudio?lAudio.currentTime:aProg.t,i=aidx;stopAudio();audioStopped={pid,i,t:isFinite(t)?t:0};aProg={t:audioStopped.t,d:aProg.d};updateNow()}
+  if(audioPlaying){const t=lAudio?lAudio.currentTime:aProg.t,i=aidx;stopAudio();audioStopped={pid,i,t:isFinite(t)?t:0,d:aProg.d};aProg={t:audioStopped.t,d:aProg.d};updateNow()}
   else stopAudio();
 }
-function resumeStopped(){if(!audioStoppedOk())return;const {i,t}=audioStopped;flash('aToggle');playAudio(i,t)}
+function resumeStopped(){if(!audioStoppedOk())return;const {i,d}=audioStopped;let t=audioStopped.t;if(d>1&&t>d-0.5)t=d-0.5; // 終盤で止めた音声も「停止中」。すぐ終わってしまわないよう、残り0.5秒以上から再開
+  flash('aToggle');playAudio(i,t)}
 // 暗転（B・末尾の先）: 画面を隠し、音声は一時停止（位置を保持）。暗転を解除すると続きから再生する
 let audioHeld=false;
 function pauseAudio(){
@@ -1669,7 +1679,7 @@ function resumeAudio(force){
   updateNow();
 }
 function stopAudio(){
-  audioHeld=false;audioUserPaused=false;audioStopped=null;
+  audioHeld=false;audioUserPaused=false;audioBlack=false;audioStopped=null;
   audioPlaying=false;$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
   localStop();
@@ -1769,7 +1779,8 @@ function makeRenderer(layer,opts){
       resume=(m.keep&&v&&curId&&isFinite(v.duration))?{id:curId,t:v.currentTime,d:v.duration}:null;
       curId=null;layer.style.transition='none';layer.style.opacity=0;clear();return;
     }
-    const ra=(m.resume&&resume&&resume.id===m.fileId&&resume.t<resume.d-0.3)?resume:null;
+    const ra=(m.resume&&resume&&resume.id===m.fileId&&(m.vpaused||resume.t<resume.d-0.3))?resume:null;
+    const startAt=ra?ra.t:(m.vat>0?m.vat:0),holdPaused=!!m.vpaused&&(!!ra||m.vat!==undefined);
     resume=null;curId=m.special?null:m.fileId;
     const cue=m.special||!pid?null:cues().find(c=>c.fileId===m.fileId),url=m.special?null:thumbCache.get(m.fileId);
     let el=null;
@@ -1793,8 +1804,8 @@ function makeRenderer(layer,opts){
     if(el){
       layer.appendChild(el);
       if(el.tagName==='VIDEO'){ // 要素の差し替え後に再生開始（旧映像・音と重ならない）
-        el._go=true;el.currentTime=ra?ra.t:0;el.muted=typeof opts.muted==='function'?!!opts.muted():!!opts.muted;
-        el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})});
+        el._go=true;el.currentTime=startAt;el.muted=typeof opts.muted==='function'?!!opts.muted():!!opts.muted;
+        if(!holdPaused)el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})});
       }
     }
     layer.style.transition=ms?`opacity ${ms/2}ms linear`:'none';
@@ -1823,29 +1834,42 @@ function enterStage(){
   stageOn=true;document.body.classList.add('stage');
   $('stB').classList.toggle('on',blackOn);
   const sc=cues();
-  if(!blackOn&&idx>=0&&sc[idx])stageRender(showMsg(sc[idx],0));else stageRender({type:'black'});
+  if(!blackOn&&idx>=0&&sc[idx]){ // コントロール側の動画の再生位置・停止状態に合わせて始める
+    const v=sc[idx].kind==='video'?pvVideo():null;
+    stageRender(showMsg(sc[idx],0,v&&isFinite(v.currentTime)?{vat:v.currentTime,vpaused:!!(v.paused||v.ended)}:null));
+  }else stageRender({type:'black'});
   stShowBtns();
   const r=$('stage').requestFullscreen&&$('stage').requestFullscreen();
   if(r&&r.then)r.then(()=>{stFS=true}).catch(()=>{});
 }
-function exitStage(){
+function exitStage(keepAudio){
   if(!stageOn)return;
+  // ステージ表示を閉じる操作（✕・Esc・全画面解除）では、音声の再生・停止状態を引き継ぐ。それ以外（ホームへ戻る・本番終了など）は音声も止める
+  const keep=(keepAudio&&pid)?{playing:audioPlaying&&!audioHeld,held:audioPlaying&&audioHeld,i:aidx,t:lAudio?lAudio.currentTime:aProg.t,stopped:audioStopped}:null;
   stageOn=false;stFS=false;
-  if(pid)stopAudio(); // ステージ表示を閉じるときは、鳴っている音声も止める（本番終了と同じ）
+  if(pid)stopAudio();
+  if(keep){
+    const t=isFinite(keep.t)?keep.t:0;
+    if(keep.playing)playAudio(keep.i,t); // 再生中だった音声は、続きから（出力画面があればそちらで）鳴らす
+    else if(keep.held)audioStopped={pid,i:keep.i,t}; // 一時停止中だった音声は、停止中として再開できるようにする
+    else if(keep.stopped&&keep.stopped.pid===pid)audioStopped=keep.stopped;
+    updateNow();
+  }
   document.body.classList.remove('stage');
   stageR.stop();clearTimeout(stTimer);stBtns.classList.remove('show');
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
 }
-document.addEventListener('fullscreenchange',()=>{if(stageOn&&stFS&&!document.fullscreenElement)exitStage()});
+document.addEventListener('fullscreenchange',()=>{if(stageOn&&stFS&&!document.fullscreenElement)exitStage(true)});
 $('stageBtn').onclick=enterStage;
-$('stX').onclick=e=>{e.stopPropagation();exitStage()};
+$('stX').onclick=e=>{e.stopPropagation();exitStage(true)};
 $('stA').onclick=e=>{e.stopPropagation();playNextAudio();stShowBtns()};
 $('stS').onclick=e=>{e.stopPropagation();userToggleAudioKey();stShowBtns()};
 $('stB').onclick=e=>{e.stopPropagation();toggleBlack();stShowBtns()};
 $('stReveal').onclick=e=>{e.stopPropagation();stShowBtns()};
 $('stage').addEventListener('click',e=>{
   if(e.target.closest('#stBtns'))return;
-  if(e.clientX<innerWidth/2)prev();else next(); // 左半分=前へ、右半分=次へ
+  const touch=e.pointerType==='touch'||(e.pointerType===undefined&&coarse.matches);
+  if(touch&&e.clientX<innerWidth/2)prev();else next(); // マウス: 左クリック=次へ（右クリック=前へ）。タッチだけ 左側=前へ／右側=次へ
 });
 $('stage').addEventListener('contextmenu',e=>{e.preventDefault();prev()});
 $('stage').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;document.body.classList.add('stcur');stShowBtns();clearTimeout(window.__stc);window.__stc=setTimeout(()=>document.body.classList.remove('stcur'),2000)});
@@ -1932,7 +1956,7 @@ document.addEventListener('drop',e=>{
 });
 $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
 $('goA').onclick=playNextAudio;
-$('vRestart').onclick=()=>videoOp('restart');$('vToggle').onclick=()=>videoOp($('vToggle').dataset.act==='pause'?'pause':'play');
+$('vRestart').onclick=()=>videoOp('restart');$('vToggle').onclick=()=>{const v=pvVideo();videoOp(v&&!blackOn?(!v.paused&&!v.ended?'pause':'play'):($('vToggle').dataset.act==='pause'?'pause':'play'))}; // 表示ではなく実際の動画の状態から決める（連打でも押した回数が反映される）
 $('aRestart').onclick=userRestartAudio;$('aToggle').onclick=userToggleAudioBtn;
 // フェードは「いま開いているプロジェクト」の設定（プロジェクトごとに保存・書き出しZIPにも含める）
 $('fadeSel').onchange=e=>{const p=proj();if(!p)return;p.fade=parseFloat(e.target.value);saveProj()};
@@ -2345,7 +2369,7 @@ document.addEventListener('contextmenu',e=>{
   if(rSeq&&Date.now()-rSeq.t<5000)return; // 実際の右ボタン操作は mouseup（移動が小さいとき）で「前へ」にする
   prev();
 },true);
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(stageOn){e.preventDefault();exitStage()}else if(live){e.preventDefault();setLive(false)}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(stageOn){e.preventDefault();exitStage(true)}else if(live){e.preventDefault();setLive(false)}});
 // Space: プロジェクト表示中は既定動作（スクロール・フォーカス中ボタンの誤押下）を全面的に止める（入力欄の中は除く）
 ['keydown','keyup'].forEach(ev=>document.addEventListener(ev,e=>{
   if(e.code!=='Space')return;
@@ -2419,7 +2443,10 @@ function expectedKey(){
 function resync(){ // 画面の現在状態を再送（音声は再送しない）
   const sc=pid?cues():[];
   if(!pid||blackOn||idx<0||!sc[idx])send({type:'black',resync:true});
-  else send(showMsg(sc[idx],0,{resync:true}));
+  else{
+    const v=sc[idx].kind==='video'?pvVideo():null; // 動画は、コントロール側の位置・停止状態を引き継ぐ（出力画面を開いた・再読み込みしたとき）
+    send(showMsg(sc[idx],0,Object.assign({resync:true},v&&isFinite(v.currentTime)?{vat:v.currentTime,vpaused:!!(v.paused||v.ended)}:{})));
+  }
 }
 function refreshStatus(){
   const ok=outConnected();
@@ -2457,7 +2484,7 @@ function onBcMessage(e){
   }
   if(m.type==='next'||m.type==='prev'||m.type==='blackReq'||m.type==='audioNextReq'||m.type==='audioStopReq'||m.type==='endReq'){
     if(!ctlActive())return; // 本番モード・ステージ表示中以外は出力画面からの操作を受け付けない
-    if(m.type==='endReq'){if(stageOn)exitStage();else setLive(false)} // 出力画面の Esc（操作画面の Esc と同じ）
+    if(m.type==='endReq'){if(stageOn)exitStage(true);else setLive(false)} // 出力画面の Esc（操作画面の Esc と同じ）
     else if(m.type==='next')next();
     else if(m.type==='prev')prev();
     else if(m.type==='blackReq')toggleBlack();
