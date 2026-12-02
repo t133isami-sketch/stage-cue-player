@@ -69,8 +69,8 @@ section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
 .box .nm{font-size:18px}
 .row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1}
-#black{background:#4a1010;border-color:#a33;font-size:18px;padding:12px}
-#black.on{background:#c22;color:#fff}
+#black{background:#3a3d42;border-color:#777;color:#d0d3d8;font-size:18px;padding:12px} /* 暗転が入っていないときは灰色 */
+#black.on{background:#c22;border-color:#e55;color:#fff} /* 暗転中だけ赤 */
 #status{color:#888;font-size:13px}
 .preview{flex:1;border:1px solid #333;background:#000;min-height:120px;display:flex;align-items:center;justify-content:center;color:#555;border-radius:4px}
 .trio{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px;margin-bottom:12px;align-items:start}
@@ -191,8 +191,8 @@ button:active:not(:disabled){box-shadow:0 1px 0 #0a0a0a,inset 0 1px 0 rgba(255,2
 button:disabled{box-shadow:none;border-color:#555}
 #startBtn{border-color:#ff7777}
 #endBtn{box-shadow:0 3px 0 #500}
-#black{border-color:#e55;font-weight:700}
-#black.idle{background:#3a3d42;border-color:#777;color:#d0d3d8;font-weight:400}
+#black{font-weight:700}
+#black.idle{font-weight:400}
 /* メイン操作: 次へ・音声を再生・前へ（文字の下にキー記号）。枠・影・立体感で「押せるボタン」と分かる見た目にし、押すと沈む（グラデーションは使わない） */
 .mainops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:#000;padding:2px 2px 8px}
 .mainBtn{--sh:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 6px;border-radius:10px;border:2px solid rgba(255,255,255,.55);

@@ -255,7 +255,7 @@ async function main(base){
     const ui=()=>page.evaluate(()=>({btn:document.getElementById('black').textContent,on:document.getElementById('black').classList.contains('on'),idle:document.getElementById('black').classList.contains('idle'),dark:document.getElementById('pvDark').textContent,cur:document.getElementById('curName').textContent,pvDark:document.getElementById('pvBox').classList.contains('dark')}));
     let u=await ui();
     check('開始前（プロジェクトを開いた直後）: 「暗転中（Bで解除）」とは表示しない。「まだ何も表示していません」',!/暗転中/.test(u.btn)&&u.btn==='まだ何も表示していません'&&!u.on&&u.idle&&u.dark==='まだ何も表示していません'&&!/暗転中/.test(u.dark),JSON.stringify(u));
-    {const k=await col();check('開始前: バーはグレー系（赤系ではない）で、「暗転(B)」の赤とも区別できる',k.grey&&!k.red,JSON.stringify(k));}
+    {const k=await col();check('開始前: バーはグレー系（赤系ではない）',k.grey&&!k.red,JSON.stringify(k));}
     check('開始前: 時間表示の横（現在名）に「（暗転）」を出さない',u.cur==='—'&&!/暗転/.test(u.cur),u.cur);
     await page.click('#startBtn');u=await ui();
     check('本番開始直後（まだ最初のキューへ進んでいない）も同じ表示',u.btn==='まだ何も表示していません'&&!u.on,JSON.stringify(u));

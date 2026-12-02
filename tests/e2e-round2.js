@@ -399,6 +399,43 @@ async function main(base){
     await ctx.close();
   }
 
+  head('ステージ表示を先に開いて♪で再生→ステージで暗転→ステージの▶: 編集画面・本番モードとも1回目から再開する。暗転ボタンの色が暗転状態と一致');
+  for(const liveMode of [false,true]){
+    const {ctx,page,st}=await mk(base,[aud,H.FILES.png1],'先にステージ班'+(liveMode?'L':'E'));
+    await H.openOutput(ctx,page);await page.bringToFront();
+    if(liveMode)await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    await page.click('#stageBtn');await page.waitForTimeout(500);
+    await page.evaluate(()=>document.getElementById('stA').click());await page.waitForTimeout(1800);
+    await page.evaluate(()=>document.getElementById('stB').click());await page.waitForTimeout(600);
+    const mid=await H.text(page,'#aTime');
+    check((liveMode?'本番モード':'編集画面')+': ステージの暗転で音声が一時停止',/一時停止中/.test(await lbl(page)));
+    const col=()=>page.evaluate(()=>{const c=getComputedStyle(document.getElementById('black')).backgroundColor.match(/\d+/g).map(Number);return {red:c[0]-Math.max(c[1],c[2])>=24,on:document.getElementById('black').classList.contains('on')}});
+    let c1=await col();
+    check('暗転中: コントロールの暗転ボタンは赤',c1.red&&c1.on,JSON.stringify(c1));
+    await page.evaluate(()=>document.getElementById('stS').click());await page.waitForTimeout(2200);
+    const x=await page.evaluate(()=>({lbl:document.getElementById('aCurLbl').textContent,t:document.getElementById('aTime').textContent,cur:document.getElementById('curName').textContent}));
+    const sec=t=>{const m=t.match(/^(\d+):(\d+)/);return +m[1]*60+ +m[2]};
+    check((liveMode?'本番モード':'編集画面')+': 暗転中のステージ▶は1回目から再開し、止めた位置（'+mid+'）から進む。暗転は維持',/（再生中）/.test(x.lbl)&&x.cur==='（暗転）'&&sec(x.t)>=sec(mid)+1,JSON.stringify({mid,x}));
+    await page.evaluate(()=>document.getElementById('stB').click());await page.waitForTimeout(500);
+    c1=await col();check('暗転を解除すると、暗転ボタンは灰色に戻る',!c1.red&&!c1.on,JSON.stringify(c1));
+    check('ページエラーが無い（先にステージ）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // ジャンプで暗転を解除しても、暗転ボタンの色が追随する
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'ジャンプ色班');
+    await page.click('#startBtn');await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    const col=()=>page.evaluate(()=>{const c=getComputedStyle(document.getElementById('black')).backgroundColor.match(/\d+/g).map(Number);return {red:c[0]-Math.max(c[1],c[2])>=24,on:document.getElementById('black').classList.contains('on'),t:document.getElementById('black').textContent}});
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    let c=await col();check('暗転中は赤',c.red&&c.on,JSON.stringify(c));
+    await page.click('#list-s .item:nth-child(2) .ops button:nth-of-type(1)');await page.waitForTimeout(500);
+    c=await col();check('ジャンプで暗転が解除されると、暗転ボタンの背景は灰色に戻る（赤いままにならない）',!c.red&&!c.on&&c.t==='暗転 (B)',JSON.stringify(c));
+    await page.keyboard.press('b');await page.waitForTimeout(300);c=await col();check('もう一度暗転すると赤',c.red&&c.on);
+    await page.keyboard.press('b');await page.waitForTimeout(300);c=await col();check('解除すると灰色',!c.red&&!c.on);
+    await ctx.close();
+  }
+
   head('ステージ表示の暗転ボタンの色は、実際の暗転状態（コントロールの暗転ボタン）と一致する');
   {
     const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'ステージ暗転色班');
