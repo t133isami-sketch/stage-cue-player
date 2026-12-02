@@ -131,6 +131,7 @@ async function main(base){
     await ctx.close();
     // スマホ幅
     const m=await mk(base,{viewport:{width:390,height:844},touch:true,files:[FILES.png1,FILES.png2]});
+    await m.page.waitForTimeout(1000); // サムネイルの読み込み・描画が落ち着いてから測る（負荷の高い実行でのばらつき対策）
     const lm={pv:await R(m.page,'#pvBox'),prev:await R(m.page,'#prevTh'),next:await R(m.page,'#nextTh')};
     check('スマホ幅: プレビューが上に大きく、前・次が下に小さく並ぶ',lm.pv.w>lm.prev.w*1.5&&lm.prev.t>=lm.pv.b-1&&Math.abs(lm.prev.t-lm.next.t)<2&&lm.prev.r<=lm.next.l+1,JSON.stringify(lm));
     check('スマホ幅: 横にはみ出さない',await m.page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth&&[...document.querySelectorAll('.scr *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)));

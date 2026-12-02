@@ -783,10 +783,12 @@ async function main(base){
     const tm=await H.text(page,'#vTime');
     if(via==='トグル'){await page.click('#vToggle');await page.waitForTimeout(300);check('暗転は維持される（トグル再開）',(await H.text(page,'#curName'))==='（暗転）')}
     else{await page.keyboard.press('b')}
-    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000}).catch(()=>{});
+    if(!(self&&via==='B解除'))await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000}).catch(()=>{});
+    else await page.waitForTimeout(1200);
     await page.waitForTimeout(800);
     const a=await pvV(page);
-    check('暗転中に動かした位置（'+tm+'・約12秒）から再生される（'+via+(withOut?'・出力画面あり':'')+(live2?'・本番モード':'・編集画面')+(self?'・自分で止めた動画':'・暗転が止めた動画')+'）。0:00から再生し直されない',a&&!a.p&&a.t>=11,JSON.stringify({tm,a}));
+    const stays=self&&via==='B解除'; // 自分で止めた動画は、B解除でも止まったまま（動かした位置で）
+    check('暗転中に動かした位置（'+tm+'・約12秒）から再生される（'+via+(withOut?'・出力画面あり':'')+(live2?'・本番モード':'・編集画面')+(self?'・自分で止めた動画':'・暗転が止めた動画')+'）。0:00から再生し直されない',a&&(stays?a.p:!a.p)&&a.t>=11,JSON.stringify({tm,a}));
     if(withOut&&via==='B解除'){const o=await outV(popS);check('出力画面の動画も、動かした位置から再生される',o&&!o.p&&o.t>=11,JSON.stringify(o))}
     await ctx.close();
   }
