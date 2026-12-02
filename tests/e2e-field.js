@@ -337,8 +337,7 @@ async function main(base){
     await page.mouse.click(pb.x,pb.y);
     await page.waitForFunction(t=>{const v=document.querySelector('#pvLayer video');return !v.paused&&v.currentTime>t+0.4},p1.t,{timeout:6000});
     check(`もう一度クリックすると、止めた位置（${p1.t.toFixed(1)}秒）から続きを再生する（最初からにならない）`,true);
-    await page.click('#vToggle');
-    check('「再開」ボタンで続きから再生する',await page.waitForFunction(()=>!document.querySelector('#pvLayer video').paused,null,{timeout:4000}).then(()=>true).catch(()=>false));
+    check('再開後、トグルは「❚❚ 一時停止」表示に戻り、続きから再生している',await page.waitForFunction(()=>!document.querySelector('#pvLayer video').paused&&document.getElementById('vToggle').querySelector('.sl').textContent==='一時停止',null,{timeout:4000}).then(()=>true).catch(()=>false));
     await page.click('#vToggle');await page.waitForTimeout(400);
     const q1=await page.evaluate(()=>({p:document.querySelector('#pvLayer video').paused,r:!document.getElementById('vToggle').disabled&&document.getElementById('vToggle').querySelector('.sl').textContent==='再開'}));
     check('「一時停止」ボタンで止まり、「再開」が押せるようになる',q1.p&&q1.r);

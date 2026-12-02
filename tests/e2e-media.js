@@ -137,7 +137,7 @@ async function main(base){
     await page.waitForTimeout(1200);
     await page.keyboard.press('s');
     check('本番・Sで音声が止まる（出力画面）',await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended),null,{timeout:5000}).then(()=>true).catch(()=>false));
-    check('本番・Sで止めたあとも「再開」「音声を再生」が押せる',!(await dis(page,'aToggle'))&&!(await dis(page,'goA')));
+    check('本番・Sで止めたあとは、トグルが「▶ 再開」表示で押せる（Enterは次の音声が無ければ何も起きない）',!(await dis(page,'aToggle'))&&(await page.textContent('#aToggle')).replace(/\s/g,'')==='▶再開');
     await page.click('#aToggle');
     check('本番・Sで止めた音声を「再開」で再生できる（出力画面）',await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.8),null,{timeout:8000}).then(()=>true).catch(()=>false));
     check('どのボタンを押してもキューは進まず戻らない（動画のまま）',(await cur(page))===name);

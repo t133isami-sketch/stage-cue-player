@@ -1628,12 +1628,13 @@ function updateMediaBtns(){
   const canResume=!!(vPaused&&blackOn&&idx>=0&&vc&&vPaused.idx===idx&&vc.fileId===vPaused.id);
   const set=(id,dis)=>{const b=$(id);if(b.disabled!==dis)b.disabled=dis};
   // トグルボタン: 再生中は「❚❚ 一時停止」、止まっている間は「▶ 再開」（押すと次に何が起きるかを表示する）
-  const setTog=(id,nm,playing,dis)=>{
+  const setTog=(id,nm,play0,dis)=>{
+    const playing=play0||dis; // 押せない（何も再生していない）間は初期表示の「一時停止」
     const b=$(id),sy=playing?'❚❚':'▶',sl=playing?'一時停止':'再開',al=playing?nm+'を一時停止':nm+'を止めたところから再生';
     const y=b.querySelector('.sy'),l=b.querySelector('.sl');
     if(y.textContent!==sy)y.textContent=sy;if(l.textContent!==sl)l.textContent=sl;
     if(b.getAttribute('aria-label')!==al){b.setAttribute('aria-label',al);b.title=playing?nm+'を一時停止（位置を保持）':nm+'を止めたところから再生'}
-    b.dataset.act=playing?'pause':'resume';
+    b.dataset.act=play0?'pause':'resume';
     set(id,dis);
   };
   set('vRestart',!vc);

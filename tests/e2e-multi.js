@@ -166,7 +166,7 @@ async function main(base){
     await pop.waitForTimeout(1500);
     const tStop=await outT();
     await page.click('#vToggle');await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&v.paused},null,{timeout:5000});
-    const stBtn=await page.evaluate(()=>({v:document.getElementById('vToggle').querySelector('.sl').textContent!=='再開',r:document.getElementById('vToggle').disabled,black:document.getElementById('black').classList.contains('on'),t:document.getElementById('vTime').textContent}));
+    const stBtn=await page.evaluate(()=>({v:document.getElementById('vToggle').querySelector('.sl').textContent==='再開',r:document.getElementById('vToggle').disabled,black:document.getElementById('black').classList.contains('on'),t:document.getElementById('vTime').textContent}));
     check('一時停止ボタン: 動画の表示中に押すと止まり（暗転しない）、「再開」が押せるようになる',stBtn.v&&!stBtn.r&&!stBtn.black&&!/^0:00 \//.test(stBtn.t),JSON.stringify(stBtn));
     await page.waitForTimeout(1200);
     await page.click('#vToggle');
