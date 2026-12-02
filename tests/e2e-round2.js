@@ -772,7 +772,7 @@ async function main(base){
   }
 
   head('暗転中にスライダーで動かした動画の位置: トグル「再開」でもB解除でも、その位置から再生する');
-  for(const [via,withOut,live2,self,fadeV] of [['トグル',false,false,false],['B解除',false,false,false],['トグル',true,false,false],['B解除',true,false,false],['トグル',true,true,false],['B解除',true,true,false],['トグル',false,true,false],['トグル',false,false,true],['トグル',true,true,true],['B解除',false,false,true],['トグル',true,false,false,'1'],['トグル',true,true,false,'1'],['トグル',true,false,false,'0'],['トグル',true,true,false,'0'],['トグル',true,false,false,'0.5'],['トグル',true,true,false,'0.5']]){
+  for(const [via,withOut,live2,self,fadeV] of [['トグル',false,false,false],['B解除',false,false,false],['トグル',true,false,false],['B解除',true,false,false],['トグル',true,true,false],['B解除',true,true,false],['トグル',false,true,false],['トグル',false,false,true],['トグル',true,true,true],['B解除',false,false,true],['トグル',true,false,false,'1'],['トグル',true,true,false,'1'],['トグル',true,false,false,'0'],['トグル',true,true,false,'0'],['トグル',true,false,false,'0.5'],['トグル',true,true,false,'0.5'],['トグル',true,false,false,'0.2'],['トグル',true,true,false,'0.2']]){
     const {ctx,page,st}=await mk(base,[vid],'暗転スライダー再開班'+via+withOut+live2+self);
     if(fadeV){await page.selectOption('#fadeSel',fadeV);await page.waitForTimeout(300)} // フェード（なし・0.5秒・1秒）でも同じ
     const popS=withOut?await H.openOutput(ctx,page):null;if(withOut)await page.bringToFront();
