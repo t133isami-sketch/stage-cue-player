@@ -751,8 +751,9 @@ async function main(base){
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
     const sec=async()=>{const m=(await H.text(page,'#aTime')).match(/^(\d+):(\d+)/);return +m[1]*60+ +m[2]};
     let allOk=true;const seen=[];
-    for(let r=0;r<3;r++){
-      await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');await page.waitForTimeout(3500); // 0:00から再生し直した直後
+    for(let r=0;r<4;r++){
+      if(r!==1&&r!==3){await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');await page.waitForTimeout(3500)} // r=1 は前回から途中で続けた条件（0:00から再生し直した直後ではない）
+      else await page.waitForTimeout(500);
       await page.keyboard.press('ArrowLeft');await page.waitForTimeout(400);
       const before=await sec();
       await pop.reload();await pop.waitForTimeout(300);
