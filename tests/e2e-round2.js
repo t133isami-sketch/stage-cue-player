@@ -846,6 +846,28 @@ async function main(base){
     await ctx.close();
   }
 
+  head('暗転（B）から入った「終了（暗転中）」は、「前へ」で戻っても元の暗転が残る。暗転を挟まず入った終了状態は、従来どおり戻ると画面が映る');
+  for(const [liveMode,via] of [[false,'キー'],[false,'ボタン'],[true,'キー'],[true,'ボタン']]){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'暗転経由終了班'+(liveMode?'L':'E')+via);
+    await H.openOutput(ctx,page);await page.bringToFront();if(liveMode)await page.click('#startBtn');
+    const nx=async()=>{if(via==='キー')await page.keyboard.press('ArrowRight');else await page.click('#go');await page.waitForTimeout(350)};
+    const pv=async()=>{if(via==='キー')await page.keyboard.press('ArrowLeft');else await page.click('#prev');await page.waitForTimeout(400)};
+    await nx();await nx(); // 2番目（最後）
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    await nx(); // 暗転のまま終了（暗転中）へ
+    check((liveMode?'本番モード':'編集画面')+'・'+via+': 暗転から終了（暗転中）へ入った',/終了（暗転中）/.test(await H.text(page,'#black')));
+    await pv();
+    check('暗転経由の終了状態から「前へ」で戻っても、暗転は解除されない（終了状態だけが解ける）',(await H.text(page,'#curName'))==='（暗転）'&&/暗転中/.test(await H.text(page,'#black'))&&!/終了/.test(await H.text(page,'#black')),await H.text(page,'#black'));
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    check('Bで暗転を解除すると、最後のキューが映る',(await H.text(page,'#curName'))==='PLAINPNG-two',await H.text(page,'#curName'));
+    // 暗転を挟まない通常の終了
+    await nx(); // 終了（暗転中）
+    check('通常経由: 終了（暗転中）に入った',/終了（暗転中）/.test(await H.text(page,'#black')));
+    await pv();
+    check('通常経由の終了状態は、「前へ」で戻ると画面が映る（従来どおり）',(await H.text(page,'#curName'))==='PLAINPNG-two'&&!/暗転中/.test(await H.text(page,'#black')),await H.text(page,'#curName'));
+    await ctx.close();
+  }
+
   head('S: 音声が押した直前に自然終了していても、「終盤で止めた」として扱い、Sで再開できる');
   {
     const a3=H.makeAudio('R2-END',2,440);

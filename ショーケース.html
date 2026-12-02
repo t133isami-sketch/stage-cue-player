@@ -1532,8 +1532,8 @@ function send(m){
 function blackScreen(keep){blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});updateNow()}
 // 暗転: 画面を黒くし、音声も止める
 // 暗転（保持）: 画面を黒にし、止めた動画・音声の位置を覚える（解除で続きから）
-function holdBlack(){endBlack=false;notePaused();blackOn=true;send(vPaused?{type:'black',keep:true}:{type:'black'});pauseAudio();updateNow()}
-function sendBlack(keep){endBlack=false;blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});stopAudio()}
+function holdBlack(){endBlack=false;endFromBlack=false;notePaused();blackOn=true;send(vPaused?{type:'black',keep:true}:{type:'black'});pauseAudio();updateNow()}
+function sendBlack(keep){endBlack=false;endFromBlack=false;blackOn=true;send(keep?{type:'black',keep:true}:{type:'black'});stopAudio()}
 function goTo(i){
   const sc=cues();
   if(i<0||i>=sc.length)return;
@@ -1543,7 +1543,7 @@ function goTo(i){
   endedHold=(resume&&vPaused.ended)?i:-1; // 終了していた動画は、暗転を挟んでも終了のまま（押せない「❚❚ 一時停止」）
   const resumeT=resume&&isFinite(vPaused.t)?vPaused.t:-1; // 暗転中にシークしたときも、その位置から
   holdVT=(resume&&resumeT>=0&&vPaused.d>0)?{idx:i,t:resumeT,d:vPaused.d,until:Date.now()+(proj().fade||0)*1000+1500}:null; // フェードの間も、時間表示・スライダーは止めた位置のまま（0:00に乱れない）
-  vPaused=null;endBlack=false;audioBlack=false;blackVS.clear();
+  vPaused=null;endBlack=false;endFromBlack=false;audioBlack=false;blackVS.clear();
   const wasBlack=blackOn;
   if(wasBlack&&darkIdx===i&&idx===i){ // 暗転の下で再生・停止していた動画: 読み込み直さず、そのまま映す
     blackOn=false;darkIdx=-1;
@@ -1555,7 +1555,8 @@ function goTo(i){
   if(wasBlack)resumeAudio(); // 暗転で一時停止した音声は、画面が戻るときに続きから再生
   updateNow();
 }
-let endBlack=false; // 最後のキューの次へ進んだ「終了暗転」（音声は止めない）
+let endBlack=false,endFromBlack=false; // endFromBlack: 暗転（B）から「終了（暗転中）」へ入った（「前へ」で戻っても暗転は残る）
+ // 最後のキューの次へ進んだ「終了暗転」（音声は止めない）
 let vPaused=null; // {idx,id}: 止めた動画（再表示で位置を引き継ぐ）
 function notePaused(){
   const c=cues()[idx];
@@ -1576,7 +1577,7 @@ function moveInBlack(i){
   if(vPaused&&cur)blackVS.set(cur.id,vPaused); // 離れるキューの動画の状態は保持する
   const nx=sc[i],held=nx?blackVS.get(nx.id):null; // 戻ってきたら、そのキューで保持していた止めた位置・状態を使う（到着時に0から始めない）
   if(i<0){ // 1番目から「前へ」: 暗転を保ったまま、まだ何も表示していない状態へ戻る（解除はBで、その状態のまま）
-    vPaused=null;idx=-1;endBlack=false;audioBlack=true;
+    vPaused=null;idx=-1;endBlack=false;endFromBlack=false;audioBlack=true;
     updateNow();return;
   }
   audioBlack=false;
@@ -1590,20 +1591,24 @@ function next(){
   if(blackOn&&idx<0&&audioBlack){moveInBlack(0);return} // 暗転中に未表示状態から「次へ」: 暗転を保ったまま1番目へ
   if(blackOn&&endBlack&&idx>=0)return; // 終了（暗転中）には行き先がない: 「次へ」は何も起きず、終了のまま（解除はB・前へ・ジャンプ）
   if(blackOn&&idx>=0){ // 暗転中: 暗転を保ったままキューだけ進める。最後のキューの先は「終了（暗転中）」へ（暗転なしの場合と同じ）
-    if(idx+1<sc.length)moveInBlack(idx+1);else{if(darkIdx>=0)send({type:'black'});endBlack=true;updateNow()}
+    if(idx+1<sc.length)moveInBlack(idx+1);else{if(darkIdx>=0)send({type:'black'});endBlack=true;endFromBlack=true;updateNow()}
     return;
   }
   // 末尾の先の暗転は「画面を進める操作」なので、音声には触らない（音声は流れ続ける）。動画の位置だけ覚えて、解除で続きから
-  if(idx+1>=sc.length){ if(!blackOn&&idx===sc.length-1){notePaused();endBlack=true;blackScreen(!!vPaused)} return }
+  if(idx+1>=sc.length){ if(!blackOn&&idx===sc.length-1){notePaused();endBlack=true;endFromBlack=false;blackScreen(!!vPaused)} return }
   goTo(idx+1);
 }
 function prev(){
   flash('prev');
   const sc=cues();
   if(!sc.length)return;
-  if(blackOn&&endBlack&&idx>=0){goTo(idx);return}
+  if(blackOn&&endBlack&&idx>=0){
+    if(endFromBlack){endBlack=false;endFromBlack=false;updateNow()} // 暗転（B）から入った終了状態は、戻っても元の暗転が残る（終了状態だけが解ける）
+    else goTo(idx); // 暗転を挟まずに入った終了状態は、戻ると画面が映る（従来どおり）
+    return;
+  }
   if(blackOn&&idx>=0){moveInBlack(idx-1);return} // 暗転中: 暗転を保ったままキューだけ戻す
-  if(idx<=0){ if(idx===0){idx=-1;endBlack=false;blackScreen()} return } // 1番目で「前へ」= 開始前（何も表示しない暗転）に戻る。音声は止めない
+  if(idx<=0){ if(idx===0){idx=-1;endBlack=false;endFromBlack=false;blackScreen()} return } // 1番目で「前へ」= 開始前（何も表示しない暗転）に戻る。音声は止めない
   goTo(idx-1);
 }
 let darkIdx=-1; // 暗転の下で動画を読み込んでいるキュー（出力は黒のまま。解除で映す）
