@@ -254,15 +254,15 @@ async function main(base){
     const col=()=>page.evaluate(()=>{const c=getComputedStyle(document.getElementById('black')).backgroundColor.match(/\d+/g).map(Number);return {c,grey:Math.abs(c[0]-c[1])<=24&&Math.abs(c[1]-c[2])<=24,red:c[0]-Math.max(c[1],c[2])>=24}});
     const ui=()=>page.evaluate(()=>({btn:document.getElementById('black').textContent,on:document.getElementById('black').classList.contains('on'),idle:document.getElementById('black').classList.contains('idle'),dark:document.getElementById('pvDark').textContent,cur:document.getElementById('curName').textContent,pvDark:document.getElementById('pvBox').classList.contains('dark')}));
     let u=await ui();
-    check('開始前（プロジェクトを開いた直後）: 「暗転中（Bで解除）」とは表示しない。「まだ何も表示していません」',!/暗転中/.test(u.btn)&&u.btn==='まだ何も表示していません'&&!u.on&&u.idle&&u.dark==='まだ何も表示していません'&&!/暗転中/.test(u.dark),JSON.stringify(u));
+    check('開始前（プロジェクトを開いた直後）: 「暗転中（Bで解除）」とは表示しない。「まだ何も表示していません」',!/暗転中/.test(u.btn)&&/まだ何も表示していません/.test(u.btn)&&!u.on&&u.idle&&u.dark==='まだ何も表示していません'&&!/暗転中/.test(u.dark),JSON.stringify(u));
     {const k=await col();check('開始前: バーはグレー系（赤系ではない）',k.grey&&!k.red,JSON.stringify(k));}
     check('開始前: 時間表示の横（現在名）に「（暗転）」を出さない',u.cur==='—'&&!/暗転/.test(u.cur),u.cur);
     await page.click('#startBtn');u=await ui();
-    check('本番開始直後（まだ最初のキューへ進んでいない）も同じ表示',u.btn==='まだ何も表示していません'&&!u.on,JSON.stringify(u));
+    check('本番開始直後（まだ最初のキューへ進んでいない）も同じ表示',/まだ何も表示していません/.test(u.btn)&&!u.on,JSON.stringify(u));
     await page.keyboard.press('b');await page.waitForTimeout(200);u=await ui();
     check('開始前にBを押すと、暗転ボタンが「暗転中」になる（ステージ・コントロールの表示が一致。画面は黒のまま）',u.btn==='暗転中 (B で解除)'&&u.on,JSON.stringify(u));
     await page.keyboard.press('b');await page.waitForTimeout(200);u=await ui();
-    check('もう一度Bで解除すると「まだ何も表示していません」（灰色）に戻る',u.btn==='まだ何も表示していません'&&!u.on&&u.idle,JSON.stringify(u));
+    check('もう一度Bで解除すると「まだ何も表示していません」（灰色）に戻る',/まだ何も表示していません/.test(u.btn)&&!u.on&&u.idle,JSON.stringify(u));
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);u=await ui();
     check('最初のキューを表示すると通常表示（暗転ではない）',u.btn==='暗転 (B)'&&!u.on&&!u.idle&&!u.pvDark,JSON.stringify(u));
     await page.keyboard.press('b');await page.waitForTimeout(200);u=await ui();
@@ -283,7 +283,7 @@ async function main(base){
     check('終了暗転からBで解除すると最後のキューへ戻り、通常表示になる',u.btn==='暗転 (B)'&&!u.on,JSON.stringify(u));
     await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.body.classList.contains('live'));await page.waitForTimeout(300);
     u=await ui();
-    check('本番終了後も「まだ何も表示していません」表示・グレー・「（暗転）」なし',u.btn==='まだ何も表示していません'&&!u.on&&u.cur==='—'&&(await col()).grey,JSON.stringify(u));
+    check('本番終了後も「まだ何も表示していません」表示・グレー・「（暗転）」なし',/まだ何も表示していません/.test(u.btn)&&!u.on&&u.cur==='—'&&(await col()).grey,JSON.stringify(u));
     const help=await page.evaluate(()=>document.body.textContent);
     check('ヘルプ文: Bでの暗転中は音声が自動で一時停止する／終了暗転では止まらない、と実態どおりに説明している',/Bでの暗転中は音声が自動で一時停止し/.test(help)&&/終了（暗転中）」では、音声は止まりません/.test(help));
     check('ページエラー・コンソールエラーが無い（暗転表示）',st.errors.length===0,st.errors.join(' | '));
