@@ -559,18 +559,18 @@ async function main(base){
     check((liveMode?'本番モード':'編集画面')+'・'+via+': 暗転中に次の音声へ進み（再生中）、暗転は維持される',x.n!==name0&&/（再生中）/.test(x.lbl)&&x.on&&/暗転中/.test(x.blk),JSON.stringify({name0,x}));
     await ctx.close();
   }
-  {
-    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2,H.FILES.png1],'ステージ暗転移動班');
-    await page.click('#startBtn');await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
+  for(const liveMode of [false,true]){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2,H.FILES.png1],'ステージ暗転移動班'+(liveMode?'L':'E'));
+    if(liveMode)await page.click('#startBtn');await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
     await page.click('#stageBtn');await page.waitForTimeout(600);
     const Hh=await page.evaluate(()=>innerHeight),W=await page.evaluate(()=>innerWidth);
     await page.keyboard.press('b');await page.waitForTimeout(300);
     const pv=()=>H.text(page,'#prevName');
     await page.mouse.click(60,Hh/2);await page.waitForTimeout(400);
-    check('ステージの暗転中に左タップ: 1つ前へ戻り、暗転は維持される',(await H.text(page,'#curName'))==='（暗転）'&&(await pv())==='（なし）',await pv());
+    check((liveMode?'本番モード':'編集画面')+'・ステージの暗転中に左タップ: 1つ前へ戻り、暗転は維持される',(await H.text(page,'#curName'))==='（暗転）'&&(await pv())==='（なし）',await pv());
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);await page.keyboard.press('ArrowRight');await page.waitForTimeout(300); // 最後のキューへ
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(400);
-    check('ステージの暗転中に最後のキューで→: 暗転を保ったまま「終了（暗転中）」へ移る',/終了（暗転中）/.test(await H.text(page,'#black'))&&(await H.text(page,'#curName'))==='（暗転）',await H.text(page,'#black'));
+    check((liveMode?'本番モード':'編集画面')+'・ステージの暗転中に最後のキューで→: 暗転を保ったまま「終了（暗転中）」へ移る',/終了（暗転中）/.test(await H.text(page,'#black'))&&(await H.text(page,'#curName'))==='（暗転）',await H.text(page,'#black'));
     await ctx.close();
   }
 
