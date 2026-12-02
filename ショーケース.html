@@ -1883,6 +1883,7 @@ function enterStage(){
     const v=sc[idx].kind==='video'?pvVideo():null;
     stageRender(showMsg(sc[idx],0,v&&isFinite(v.currentTime)?{vat:v.currentTime,vpaused:!!(v.paused||v.ended)}:null));
   }else stageRender({type:'black'});
+  updateNow(); // 音声ボタン（■▶）の有効／無効も、コントロールのトグルと同じ状態にそろえる
   stShowBtns();
   const r=$('stage').requestFullscreen&&$('stage').requestFullscreen();
   if(r&&r.then)r.then(()=>{stFS=true}).catch(()=>{});

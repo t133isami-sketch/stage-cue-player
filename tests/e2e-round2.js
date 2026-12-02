@@ -208,6 +208,28 @@ async function main(base){
     await ctx.close();
   }
 
+  head('ステージ表示の音声ボタンの有効／無効は、コントロールの音声トグルと常に同じ（未再生・終了後は無効）');
+  {
+    const short=H.makeAudio('R2-SHORT',2,500);
+    const {ctx,page,st}=await mk(base,[short,H.FILES.png1],'ステージ音声終了班');
+    await H.openOutput(ctx,page);await page.bringToFront();
+    const both=()=>page.evaluate(()=>({t:document.getElementById('aToggle').disabled,s:document.getElementById('stS').disabled}));
+    await page.click('#stageBtn');await page.waitForTimeout(500);
+    let x=await both();
+    check('未再生: ステージの音声ボタンも無効（トグルと同じ）',x.t&&x.s,JSON.stringify(x));
+    await page.keyboard.press('Enter');await page.waitForTimeout(800);
+    x=await both();check('再生中: 両方有効',!x.t&&!x.s,JSON.stringify(x));
+    await page.waitForFunction(()=>!/再生中/.test(document.getElementById('aCurLbl').textContent),null,{timeout:10000});await page.waitForTimeout(400);
+    x=await both();check('再生が終わると、ステージの音声ボタンも無効になる',x.t&&x.s,JSON.stringify(x));
+    await page.evaluate(()=>document.getElementById('stX').click());await page.waitForTimeout(400);
+    await page.click('#stageBtn');await page.waitForTimeout(500);
+    x=await both();check('音声終了後にステージ表示を開いても、音声ボタンは無効（トグルと同じ）',x.t&&x.s,JSON.stringify(x));
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    x=await both();check('暗転中も同じ（無効）',x.t&&x.s,JSON.stringify(x));
+    check('ページエラーが無い（ステージ音声ボタン）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
   head('音声の停止・再開は、どの経路（トグルボタン／Sキー／ステージの■▶）でも、状態ラベル・スライダー・トグルの表示が完全に同じ');
   {
     const {ctx,page,st}=await mk(base,[aud,H.FILES.png1],'停止経路班');
