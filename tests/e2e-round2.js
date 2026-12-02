@@ -791,6 +791,24 @@ async function main(base){
     await ctx.close();
   }
 
+  head('暗転中のシークは、後方（手前）への移動でも、トグル再開・B解除でその位置から再開する');
+  for(const via of ['トグル','B解除']){
+    const {ctx,page,st}=await mk(base,[vid],'暗転後方シーク班'+via);
+    await H.openOutput(ctx,page);await page.bringToFront();
+    await page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>6},null,{timeout:20000});
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    const stopT=(await H.text(page,'#vTime')).match(/^(\d+):(\d+)/);const stopSec=+stopT[1]*60+ +stopT[2];
+    await page.evaluate(()=>{const sl=document.getElementById('vSeek');sl.value=100;sl.dispatchEvent(new Event('input',{bubbles:true}));sl.dispatchEvent(new Event('change',{bubbles:true}))}); // 約2秒（手前）
+    await page.waitForTimeout(300);
+    if(via==='トグル')await page.click('#vToggle');else await page.keyboard.press('b');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000}).catch(()=>{});
+    await page.waitForTimeout(600);
+    const a=await pvV(page);
+    check('暗転で止めた位置（約'+stopSec+'秒）より手前（約2秒）へシークしたあと、'+via+'でシーク位置から再生する',a&&!a.p&&a.t>=1.5&&a.t<stopSec-2,JSON.stringify({stopSec,a}));
+    await ctx.close();
+  }
+
   head('S: 音声が押した直前に自然終了していても、「終盤で止めた」として扱い、Sで再開できる');
   {
     const a3=H.makeAudio('R2-END',2,440);
