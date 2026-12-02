@@ -1618,7 +1618,8 @@ function playAudio(i,at,hold){
   const ac=proj().audioCues;
   if(i<0||i>=ac.length)return;
   const c=ac[i];
-  aidx=i;audioPlaying=true;audioHeld=!!hold;audioUserPaused=hold===true;audioBlack=false;audioStopped=null;aProg={t:at,d:0}; // hold: 一時停止の状態で始める（ステージ表示を閉じたときの引き継ぎ）$('audioWarn').textContent='';
+  aidx=i;audioPlaying=true;audioHeld=!!hold;audioUserPaused=hold===true;audioStopped=null; // 暗転（audioBlack）は音声を再生しても維持する（暗転を解くのはB・暗転ボタン・Escだけ）
+  aProg={t:at,d:0}; // hold: 一時停止の状態で始める（ステージ表示を閉じたときの引き継ぎ）$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
   if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c,at)}
   else{
