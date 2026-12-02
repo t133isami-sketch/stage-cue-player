@@ -37,7 +37,7 @@ async function main(base){
   const focusCases=[
     ['何もフォーカスしていない（本文）',async p=>{await p.evaluate(()=>document.activeElement&&document.activeElement.blur())}],
     ['「次へ」ボタンをクリックした直後（ボタンにフォーカス）',async p=>{await p.click('#go')}],
-    ['「前へ」ボタンをクリックした直後',async p=>{await p.click('#prev')}],
+    ['「前へ」ボタンをクリックした直後',async p=>{await p.click('#go');await p.click('#go');await p.click('#prev')}],
     ['「音声を再生」ボタンをクリックした直後（Enterがボタンのクリックにもなる位置）',null],
     ['「暗転」ボタンをクリックした直後',async p=>{await p.click('#black');await p.click('#black')}],
     ['「音声の最初から」ボタンにフォーカス',async p=>{await p.focus('#aRestart')}],

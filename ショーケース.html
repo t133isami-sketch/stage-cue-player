@@ -726,7 +726,7 @@ document.getElementById('app').innerHTML=`
 <ol>
 <li>「＋ 新しい班」で作成し、画像・動画（画面キュー）と音声（音声キュー）を追加して並べる</li>
 <li>「出力画面を開く」で投影用のウィンドウを開き、プロジェクターの画面へ動かして、ダブルクリックか <kbd>F</kbd> キーで全画面にする</li>
-<li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転（Bでの暗転中は音声が自動で一時停止し、解除すると続きから再生します。最後のキューの後の暗転＝「終了（暗転中）」では、音声は止まりません）、<kbd>Enter</kbd> で次の音声（Sで止めた直後でも次の音声へ進みます）、<kbd>S</kbd> で音声を止める・もう一度押すと止めた位置から再開、<kbd>Esc</kbd> で本番を終了</li>
+<li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転（Bでの暗転中は音声が自動で一時停止し、解除すると続きから再生します。最後のキューの後の暗転＝「終了（暗転中）」では、音声は止まりません）、<kbd>Enter</kbd> で次の音声（Sで止めた直後でも次の音声へ進みます）、<kbd>S</kbd> で音声を止める・もう一度押すと止めた位置から再開、<kbd>Esc</kbd> で本番を終了。動画・音声の「一時停止」と「再開」は1つのボタンで、再生中は「❚❚ 一時停止」、止まっている間は「▶ 再開」と表示が切り替わります</li>
 </ol>
 <dl><dt>出力画面を開く</dt><dd>別ウィンドウ（投影用）を開きます。押すたびに新しいウィンドウが開き、どれも同じ表示になります。</dd>
 <dt>ステージ表示</dt><dd>いま見ている画面をそのまま全画面にして映します（ウィンドウを分けられないスマホ・1画面だけのとき用）。✕ または Esc で閉じます（閉じるだけで、本番モードは終わりません）。マウスは左クリック＝次へ・右クリック＝前へ、タッチは右側＝次へ・左側＝前へ。</dd></dl>
@@ -2305,8 +2305,8 @@ $('pkgIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.len
 /* ---- 本番モード ---- */
 // 次へ・前へ・暗転・音声再生/停止・終了ボタン、および各音声キューの▶は本番モード中も通常どおり使える。
 // .left 全体を inert にすると音声キューの▶へのクリックが背後の main に落ちて「次へ」になるため、▶以外だけを個別に inert にする
-// 本番中に編集できないもの（プロジェクトの操作・キューの追加と編集）。フェード・出力画面を開く・▶（ジャンプ）・音声や動画の操作は使える
-const LIVE_INERT=['#homeBtn','#projSel','#projNew','#projRen','#projDel','#exportBtn','.left>section:nth-of-type(1)>h2','.left>section:nth-of-type(1)>.drop','.left>section:nth-of-type(1)>.spbtns','.left>section:nth-of-type(2)>h2','.left>section:nth-of-type(2)>.drop'];
+// 本番中に編集できないもの（プロジェクトの操作・フェード設定・キューの追加と編集）。出力画面を開く・▶（ジャンプ）・音声や動画の操作は使える
+const LIVE_INERT=['#homeBtn','#projSel','#fadeSel','#projNew','#projRen','#projDel','#exportBtn','.left>section:nth-of-type(1)>h2','.left>section:nth-of-type(1)>.drop','.left>section:nth-of-type(1)>.spbtns','.left>section:nth-of-type(2)>h2','.left>section:nth-of-type(2)>.drop'];
 function liveLockItems(){ // キュー一覧（画面・音声）: ▶以外（並べ替え・名前・↑↓・削除）を編集不可にする
   document.querySelectorAll('#list-s .item,#list-a .item').forEach(it=>{
     const jump=it.querySelector('.ops button');
@@ -2401,8 +2401,14 @@ document.addEventListener('click',e=>{
 });
 // 矢印キー=画面キュー、Enter/S=音声キュー、B=暗転。本番モード・ステージ表示中は常に効く。編集画面でも、文字を入力しているとき・
 // 選択欄やシークバーを操作しているとき・ダイアログの中・ボタンにフォーカスして Enter を押したとき（そのボタンの操作）を除き、同じように効く。
+// セレクトのドロップダウンを開いている間は、キーはセレクト本来の操作（Enter＝確定・Esc＝閉じる・↑↓＝移動）。アプリのショートカットは動かさない
+let selOpen=false;
+document.addEventListener('mousedown',e=>{selOpen=!!(e.target&&e.target.tagName==='SELECT')},true);
+document.addEventListener('change',e=>{if(e.target&&e.target.tagName==='SELECT')setTimeout(()=>{selOpen=false},0)},true);
+document.addEventListener('focusout',e=>{if(e.target&&e.target.tagName==='SELECT')selOpen=false},true);
 document.addEventListener('keydown',e=>{
   if(!pid)return;
+  if(selOpen||(document.activeElement&&document.activeElement.tagName==='SELECT'))return;
   if(!ctlActive()){
     if(live||stageOn)return;
     const t=e.target;
