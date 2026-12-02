@@ -1758,6 +1758,7 @@ function toggleVideoPause(){
 // 暗転中（動画は外れているが、止めた位置を保持している）: 動画スライダーも音声と同じくシークできる。解除でその位置から再開する
 const blackSeekable=()=>{const c=curVideoCue();return !!(blackOn&&!endBlack&&!darkOn()&&c&&vPaused&&vPaused.d>0&&vPaused.idx===idx&&vPaused.id===c.fileId)};
 let holdVT=null;
+const audioWatch={t:-1,at:Date.now(),fix:0};
 let lastCardCheck=0;
 function seekTick(){
   if(!pid)return;
@@ -1782,6 +1783,10 @@ function seekTick(){
   const as=$('aSeek');
   const t=lAudio?lAudio.currentTime:aProg.t,d=lAudio?lAudio.duration:aProg.d;
   const aok=audioPlaying&&isFinite(d)&&d>0;
+  // 見張り: 「再生中」と表示しているのに再生位置が数秒進まない（音声の切り替え時の競合などで、実際の再生が止まった）ときは、その位置から再生をやり直す
+  {const now=Date.now();
+    if(!aok||audioHeld||aDrag||$('audioWarn').textContent||t!==audioWatch.t){audioWatch.t=t;audioWatch.at=now}
+    else if(now-audioWatch.at>4500&&now-audioWatch.fix>12000&&aidx>=0){audioWatch.fix=now;audioWatch.at=now;playAudio(aidx,Math.max(0,t-0.2))}}
   as.disabled=!aok;
   if(aok){aProg={t,d};if(!aDrag){as.value=Math.round(t/d*1000);$('aTime').textContent=fmtT(t)+' / '+fmtT(d)}}
   else if(!aDrag){ // 止めた・終わったあとも、曲の長さと止めた位置は表示したまま（バーは操作できない）

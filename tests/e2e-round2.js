@@ -575,6 +575,33 @@ async function main(base){
     await ctx.close();
   }
 
+  head('音声が「再生中」なのに位置が進まない（実再生が止まった）とき、自動で再生をやり直す。ジャンプでの切り替えを繰り返しても進み続ける');
+  {
+    const long2=H.makeAudio('R2-LONG',40,500),short2=H.makeAudio('R2-SHORT2',2,600);
+    const ctx=await H.launch(H.tmpProfile());
+    await ctx.addInitScript(()=>{window.__els=[];const o=document.createElement;document.createElement=function(t){const e=o.apply(this,arguments);if(/^(video|audio)$/i.test(t))window.__els.push(e);return e};const A=window.Audio;window.Audio=function(){const a=new A(...arguments);window.__els.push(a);return a};window.Audio.prototype=A.prototype});
+    const {page,st}=await H.boot(base,ctx);
+    await H.newProject(page,st,'再生見張り班');await H.openProject(page,st,'再生見張り班');
+    await H.addFiles(page,[long2,short2]);
+    await page.waitForFunction(()=>document.querySelectorAll('#list-a .item').length>=2,null,{timeout:20000});
+    const pop=await H.openOutput(ctx,page);await page.bringToFront();
+    const sec=async()=>{const m=(await H.text(page,'#aTime')).match(/^(\d+):(\d+)/);return +m[1]*60+ +m[2]};
+    for(let r=0;r<2;r++){
+      await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');await page.waitForTimeout(800);
+      await page.click('#list-a .item:nth-child(2) .ops button:nth-of-type(1)');
+      await page.waitForFunction(()=>!/再生中/.test(document.getElementById('aCurLbl').textContent),null,{timeout:10000}).catch(()=>{});
+    }
+    await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');await page.waitForTimeout(2500);
+    const t1=await sec();await page.waitForTimeout(2000);const t2=await sec();
+    check('ジャンプを繰り返したあとも、再生中は時間が進む',/（再生中）/.test(await lbl(page))&&t2>t1,t1+'→'+t2);
+    // 実再生だけを止める（表示は「再生中」のまま）→ 自動でやり直して進む
+    await pop.evaluate(()=>{window.__els.filter(e=>e.tagName==='AUDIO').forEach(e=>{try{e.pause()}catch(x){}})});
+    const t3=await sec();await page.waitForTimeout(8500);const t4=await sec();
+    check('実際の再生が止まって位置が進まなくなっても（表示は再生中のまま）、数秒で自動的にやり直され、再び進む',/（再生中）/.test(await lbl(page))&&t4>t3+2,t3+'→'+t4);
+    check('ページエラーが無い（再生見張り）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
   head('暗転ボタンは、何も表示していない状態でも常に表示され、押せる（ステージと同じ）');
   {
     const {ctx,page,st}=await mk(base,[H.FILES.png1],'暗転常時班');
