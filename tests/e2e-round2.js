@@ -885,6 +885,26 @@ async function main(base){
     await ctx.close();
   }
 
+  head('暗転中にシークしてからキューを往復しても、シークした位置が保たれる（解除でその位置から再開）');
+  for(const withOut of [false,true]){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,vid],'シーク往復班'+withOut);
+    if(withOut){await H.openOutput(ctx,page);await page.bringToFront()}
+    await page.click('#list-s .item:nth-child(2) .ops button:nth-of-type(1)');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>1.2},null,{timeout:15000});
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    await page.evaluate(()=>{const sl=document.getElementById('vSeek');sl.value=600;sl.dispatchEvent(new Event('input',{bubbles:true}));sl.dispatchEvent(new Event('change',{bubbles:true}))}); // 約12秒
+    await page.waitForTimeout(300);
+    const tm0=await H.text(page,'#vTime');
+    await page.keyboard.press('ArrowLeft');await page.waitForTimeout(350);await page.keyboard.press('ArrowRight');await page.waitForTimeout(350);
+    const tm1=await H.text(page,'#vTime');
+    check('暗転中にシーク→前→次で戻っても、シークした位置の表示が保たれる（'+tm0+'）'+(withOut?'・出力画面あり':''),tm1===tm0&&!/^0:00 \//.test(tm1),tm0+' → '+tm1);
+    await page.keyboard.press('b');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000}).catch(()=>{});await page.waitForTimeout(800);
+    const a=await pvV(page);
+    check('暗転を解除すると、シークした位置（約12秒）から再生する',a&&!a.p&&a.t>=11,JSON.stringify(a));
+    await ctx.close();
+  }
+
   head('暗転中にキューを移動して動画キューへ戻っても、動画の位置・状態は保たれる（暗転が止めた動画／自分で止めた動画／終わった動画 × 編集画面・本番モード・ステージ）');
   {
     const v6=H.makeVideo('R2-VID6',4,330);
