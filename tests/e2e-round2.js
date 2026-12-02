@@ -885,6 +885,20 @@ async function main(base){
     await ctx.close();
   }
 
+  head('暗転中に現在のキューへジャンプ→→で終了へ: 暗転フラグと終了状態の表示が一致する（編集画面・本番モード）');
+  for(const liveMode of [false,true]){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'現在ジャンプ終了班'+(liveMode?'L':'E'));
+    await H.openOutput(ctx,page);await page.bringToFront();if(liveMode)await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    await page.click('#list-s .item:nth-child(2) .ops button:nth-of-type(1)');await page.waitForTimeout(400); // 現在のキューへジャンプ
+    check((liveMode?'本番モード':'編集画面')+': 暗転中に現在のキューへジャンプしても、暗転は解除されない',(await H.text(page,'#curName'))==='（暗転）'&&await page.evaluate(()=>document.getElementById('black').classList.contains('on')),await H.text(page,'#black'));
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(400);
+    const info=await page.evaluate(()=>({txt:document.getElementById('black').textContent,on:document.getElementById('black').classList.contains('on'),dark:document.getElementById('pvBox').classList.contains('dark'),cur:document.getElementById('curName').textContent}));
+    check('→で終了（暗転中）へ: 暗転フラグ（赤・プレビューの暗転表示）と「終了（暗転中）」の表示が一致する',/終了（暗転中）/.test(info.txt)&&info.on&&info.dark&&info.cur==='（暗転）',JSON.stringify(info));
+    await ctx.close();
+  }
+
   head('暗転中にシークしてからキューを往復しても、シークした位置が保たれる（解除でその位置から再開）');
   for(const withOut of [false,true]){
     const {ctx,page,st}=await mk(base,[H.FILES.png1,vid],'シーク往復班'+withOut);
