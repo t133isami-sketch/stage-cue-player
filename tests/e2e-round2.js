@@ -680,6 +680,69 @@ async function main(base){
     check('動画→動画→画像と戻って（暗転中）、再び進んで元の動画キューへ戻り解除しても、止めた位置のまま',a&&a.p&&Math.abs(a.t-t1)<0.8,JSON.stringify({t1,a}));
     await ctx.close();
   }
+  head('暗転中の前へ／次へは正確に1つずつ動く（2件・3件以上）。1番目からの前へは未表示状態へ戻り、解除後もそのまま。終了（暗転中）でのジャンプは終了状態を保つ');
+  for(const n of [2,4]){
+    const files=[H.FILES.png1,H.FILES.png2,{...H.FILES.png1,name:'IMG-3.png'},{...H.FILES.png2,name:'IMG-4.png'}].slice(0,n);
+    const {ctx,page,st}=await mk(base,files,'暗転1つずつ班'+n);
+    const names=await page.evaluate(()=>[...document.querySelectorAll('#list-s .item input')].map(i=>i.value));
+    await page.click('#startBtn');for(let i=0;i<n;i++){await page.keyboard.press('ArrowRight');await page.waitForTimeout(220)}
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    const pn=()=>page.evaluate(()=>({p:document.getElementById('prevName').textContent,n:document.getElementById('nextName').textContent,c:document.getElementById('curName').textContent}));
+    let ok=true;const log=[];
+    for(let k=n-1;k>=0;k--){
+      const x=await pn();log.push(JSON.stringify(x));
+      ok=ok&&x.c==='（暗転）'&&x.p===(k>0?names[k-1]:'（なし）')&&x.n===(k<n-1?names[k+1]:'（なし）');
+      if(k>0){await page.click('#prev');await page.waitForTimeout(250)}
+    }
+    check(n+'件: 暗転中に「前へ」を押すたび、ちょうど1つずつ戻る（暗転は維持）',ok,log.join(' / '));
+    // 1番目から前へ → 未表示状態
+    await page.click('#prev');await page.waitForTimeout(250);
+    let x=await pn();
+    check(n+'件: 暗転中、1番目から「前へ」で未表示状態へ戻る（前＝（なし）、次＝1番目）',x.p==='（なし）'&&x.n===names[0],JSON.stringify(x));
+    await page.keyboard.press('b');await page.waitForTimeout(400);
+    x=await pn();const bt=await H.text(page,'#black');
+    check(n+'件: 暗転を解除しても未表示状態のまま（暗転前のキューに戻らない）',x.c==='—'&&/まだ何も表示していません/.test(bt),JSON.stringify({x,bt}));
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);x=await pn();
+    check(n+'件: そこから「次へ」で1番目が表示される',x.c===names[0],JSON.stringify(x));
+    // 暗転中の次へも1つずつ
+    await page.keyboard.press('b');await page.waitForTimeout(250);
+    let ok2=true;const log2=[];
+    for(let k=0;k<n-1;k++){await page.click('#go');await page.waitForTimeout(250);const y=await pn();log2.push(JSON.stringify(y));ok2=ok2&&y.p===names[k]&&y.c==='（暗転）'}
+    check(n+'件: 暗転中に「次へ」を押すたび、ちょうど1つずつ進む',ok2,log2.join(' / '));
+    await ctx.close();
+  }
+  for(const [liveMode,withOut] of [[false,false],[true,false],[false,true]]){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2,H.FILES.png1],'終了ジャンプ班'+(liveMode?'L':'E')+(withOut?'O':'N'));
+    if(withOut){await H.openOutput(ctx,page);await page.bringToFront()}
+    if(liveMode)await page.click('#startBtn');
+    for(let i=0;i<4;i++){await page.keyboard.press('ArrowRight');await page.waitForTimeout(200)} // 終了（暗転中）
+    check((liveMode?'本番モード':'編集画面')+(withOut?'・出力画面あり':'')+': 終了（暗転中）に入った',/終了（暗転中）/.test(await H.text(page,'#black')));
+    await page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');await page.waitForTimeout(500);
+    check('終了（暗転中）で画面キューの「ここへジャンプ」を押しても、終了状態は保たれる（キューだけ移動）',/終了（暗転中）/.test(await H.text(page,'#black'))&&(await H.text(page,'#curName'))==='（暗転）'&&(await H.text(page,'#prevName'))===H.M.pngName,await H.text(page,'#prevName'));
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    check('Bで解除すると、ジャンプ先（1番目）が表示される',(await H.text(page,'#curName'))===H.M.pngName,await H.text(page,'#curName'));
+    await ctx.close();
+  }
+  head('本番モードでも、音声スライダーのクリック・ドラッグはシークで、キューは動かない（暗転中も）');
+  for(const dark of [false,true]){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2,aud],'本番スライダー班'+dark);
+    await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    await page.keyboard.press('Enter');await page.waitForTimeout(1500);
+    if(dark){await page.keyboard.press('b');await page.waitForTimeout(400)}
+    const before=await H.text(page,'#prevName')+'|'+await H.text(page,'#nextName');
+    const r=await page.evaluate(()=>{const b=document.getElementById('aSeek').getBoundingClientRect();return [b.left,b.top,b.width,b.height]});
+    await page.mouse.click(r[0]+r[2]*0.7,r[1]+r[3]/2);await page.waitForTimeout(500);
+    const sec=async()=>{const m=(await H.text(page,'#aTime')).match(/^(\d+):(\d+)/);return +m[1]*60+ +m[2]};
+    const t1=await sec();
+    await page.mouse.move(r[0]+r[2]*0.1,r[1]+r[3]/2);await page.mouse.down();await page.mouse.move(r[0]+r[2]*0.35,r[1]+r[3]/2,{steps:6});await page.mouse.up();await page.waitForTimeout(500);
+    const t2=await sec();
+    check('本番モード'+(dark?'・暗転中':'')+': 音声スライダーのクリックでシークできる（約70%）',t1>=35&&t1<=50,String(t1));
+    check('本番モード'+(dark?'・暗転中':'')+': ドラッグでもシークできる（約35%）',t2>=15&&t2<=30,String(t2));
+    check('スライダー操作でキューは動かない（前・次の表示が変わらない）',before===(await H.text(page,'#prevName')+'|'+await H.text(page,'#nextName')),before);
+    await ctx.close();
+  }
+
   head('S: 音声が押した直前に自然終了していても、「終盤で止めた」として扱い、Sで再開できる');
   {
     const a3=H.makeAudio('R2-END',2,440);

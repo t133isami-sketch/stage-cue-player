@@ -1294,7 +1294,7 @@ async function renderList(k){
     };
     jump.onclick=()=>{
       if(k==='a')return playAudio(at());
-      if(blackOn&&idx>=0&&!endBlack)moveInBlack(at()); // 暗転中の「ここへジャンプ」も、暗転を保ったままキューだけ移動する（解除はB・暗転ボタン・Escだけ）
+      if(blackOn&&(idx>=0||audioBlack))moveInBlack(at()); // 暗転中・終了（暗転中）の「ここへジャンプ」も、その状態を保ったままキューだけ移動する（解除はB・暗転ボタン・Escだけ）
       else goTo(at());
     };
     up.disabled=i===0;down.disabled=i===a.length-1;
@@ -1570,11 +1570,16 @@ function flash(id){
   clearTimeout(el._pt);el._pt=setTimeout(()=>el.classList.remove('pressed'),170);
 }
 function moveInBlack(i){
-  if(i<0||i>=cues().length)return;
+  if(i<-1||i>=cues().length)return;
   if(darkIdx>=0)send({type:'black'}); // 暗転の下で動かしていた動画は外す
   const sc=cues(),cur=sc[idx];
   if(vPaused&&cur)blackVS.set(cur.id,vPaused); // 離れるキューの動画の状態は保持する
   const nx=sc[i],held=nx?blackVS.get(nx.id):null; // 戻ってきたら、そのキューで保持していた止めた位置・状態を使う（到着時に0から始めない）
+  if(i<0){ // 1番目から「前へ」: 暗転を保ったまま、まだ何も表示していない状態へ戻る（解除はBで、その状態のまま）
+    vPaused=null;idx=-1;endBlack=false;audioBlack=true;
+    updateNow();return;
+  }
+  audioBlack=false;
   vPaused=held?Object.assign(held,{idx:i}):null;idx=i;
   updateNow();
 }
@@ -1582,6 +1587,7 @@ function next(){
   flash('go');
   const sc=cues();
   if(!sc.length)return;
+  if(blackOn&&idx<0&&audioBlack){moveInBlack(0);return} // 暗転中に未表示状態から「次へ」: 暗転を保ったまま1番目へ
   if(blackOn&&endBlack&&idx>=0)return; // 終了（暗転中）には行き先がない: 「次へ」は何も起きず、終了のまま（解除はB・前へ・ジャンプ）
   if(blackOn&&idx>=0){ // 暗転中: 暗転を保ったままキューだけ進める。最後のキューの先は「終了（暗転中）」へ（暗転なしの場合と同じ）
     if(idx+1<sc.length)moveInBlack(idx+1);else{if(darkIdx>=0)send({type:'black'});endBlack=true;updateNow()}

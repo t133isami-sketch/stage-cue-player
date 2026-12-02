@@ -3,7 +3,7 @@
  * ユーザーのデータ（IndexedDB）には触れず、外部サーバーへの通信も一切行わない。
  * キャッシュ名（CACHE）はアプリ本体ファイルの内容から作る。ファイルを変えたら `node scripts/bump-sw.js` を実行すること
  * （忘れると `npm test` が失敗する）。 */
-const CACHE='showcase-5d9079a65d';
+const CACHE='showcase-5f1387c81a';
 const APP='ショーケース.html';
 const SHELL=['./',APP,'index.html','scp-package.js','scp-legacy.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'];
 
