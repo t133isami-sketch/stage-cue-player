@@ -621,6 +621,26 @@ async function main(base){
     await ctx.close();
   }
 
+  head('暗転中にキューを移動して動画キューへ戻っても（キー・ボタン）、自分で止めた動画は止めた位置のまま。解除で再生し直されない');
+  for(const [liveMode,via] of [[false,'キー'],[false,'ボタン'],[true,'キー']]){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,vid],'暗転移動位置班'+(liveMode?'L':'E')+via);
+    if(liveMode){await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn')}
+    await page.click('#list-s .item:nth-child(2) .ops button:nth-of-type(1)');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>2},null,{timeout:15000});
+    await page.click('#vToggle');await page.waitForTimeout(500);
+    const t1=(await pvV(page)).t;
+    await page.keyboard.press('b');await page.waitForTimeout(400);
+    const mv=async d=>{if(via==='キー')await page.keyboard.press(d>0?'ArrowRight':'ArrowLeft');else await page.click(d>0?'#go':'#prev');await page.waitForTimeout(400)};
+    await mv(-1);await mv(1); // 前の画像へ → 動画へ戻る
+    const mid=await page.evaluate(()=>({tm:document.getElementById('vTime').textContent,tg:document.getElementById('vToggle').textContent.replace(/\s/g,'')}));
+    check((liveMode?'本番モード':'編集画面')+'・'+via+': 暗転中に前→次で動画キューへ戻っても、時間表示は止めた位置のまま（0:00に戻らない）',!/^0:00 \//.test(mid.tm)&&mid.tg==='再開',JSON.stringify(mid));
+    await page.keyboard.press('b');
+    await page.waitForFunction(()=>!!document.querySelector('#pvLayer video'),null,{timeout:8000}).catch(()=>{});await page.waitForTimeout(1200);
+    const a=await pvV(page);
+    check((liveMode?'本番モード':'編集画面')+'・'+via+': 暗転を解除しても、自分で止めた動画は止めた位置（約'+t1.toFixed(1)+'秒）で止まったまま',a&&a.p&&Math.abs(a.t-t1)<0.6,JSON.stringify({t1,a}));
+    await ctx.close();
+  }
+
   head('暗転ボタンは、何も表示していない状態でも常に表示され、押せる（ステージと同じ）');
   {
     const {ctx,page,st}=await mk(base,[H.FILES.png1],'暗転常時班');

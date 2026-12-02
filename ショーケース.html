@@ -1538,7 +1538,7 @@ function goTo(i){
   endedHold=(resume&&vPaused.ended)?i:-1; // 終了していた動画は、暗転を挟んでも終了のまま（押せない「❚❚ 一時停止」）
   const resumeT=resume&&isFinite(vPaused.t)?vPaused.t:-1; // 暗転中にシークしたときも、その位置から
   holdVT=(resume&&resumeT>=0&&vPaused.d>0)?{idx:i,t:resumeT,d:vPaused.d,until:Date.now()+(proj().fade||0)*1000+1500}:null; // フェードの間も、時間表示・スライダーは止めた位置のまま（0:00に乱れない）
-  vPaused=null;endBlack=false;audioBlack=false;
+  vPaused=null;endBlack=false;audioBlack=false;blackVS.clear();
   const wasBlack=blackOn;
   if(wasBlack&&darkIdx===i&&idx===i){ // 暗転の下で再生・停止していた動画: 読み込み直さず、そのまま映す
     blackOn=false;darkIdx=-1;
@@ -1555,7 +1555,8 @@ let vPaused=null; // {idx,id}: 止めた動画（再表示で位置を引き継�
 function notePaused(){
   const c=cues()[idx];
   vPaused=(!blackOn&&idx>=0&&c&&c.kind==='video'&&c.fileId)?{idx,id:c.fileId}:null;
-  if(vPaused){const v=pvVideo();if(v&&isFinite(v.duration)&&v.duration>0){vPaused.t=v.currentTime;vPaused.d=v.duration;vPaused.paused=!!(v.paused||vEnded(v));vPaused.ended=vEnded(v)}} // 暗転中も時間表示・シークバーに止めた位置を出し続ける
+  if(vPaused){const v=pvVideo();if(v&&isFinite(v.duration)&&v.duration>0){vPaused.t=v.currentTime;vPaused.d=v.duration;vPaused.paused=!!(v.paused||vEnded(v));vPaused.ended=vEnded(v)}}
+  blackVS.clear();if(vPaused){const c1=cues()[idx];if(c1)blackVS.set(c1.id,vPaused)} // 暗転中も時間表示・シークバーに止めた位置を出し続ける
 }
 // キー・画面クリックなどで操作が発動したとき、対応するボタンを一瞬「押された」見た目にする
 function flash(id){
@@ -1566,7 +1567,10 @@ function flash(id){
 function moveInBlack(i){
   if(i<0||i>=cues().length)return;
   if(darkIdx>=0)send({type:'black'}); // 暗転の下で動かしていた動画は外す
-  vPaused=null;idx=i;
+  const sc=cues(),cur=sc[idx];
+  if(vPaused&&cur)blackVS.set(cur.id,vPaused); // 離れるキューの動画の状態は保持する
+  const nx=sc[i],held=nx?blackVS.get(nx.id):null; // 戻ってきたら、そのキューで保持していた止めた位置・状態を使う（到着時に0から始めない）
+  vPaused=held?Object.assign(held,{idx:i}):null;idx=i;
   updateNow();
 }
 function next(){
@@ -1773,6 +1777,7 @@ function toggleVideoPause(){
 // 暗転中（動画は外れているが、止めた位置を保持している）: 動画スライダーも音声と同じくシークできる。解除でその位置から再開する
 const blackSeekable=()=>{const c=curVideoCue();return !!(blackOn&&!endBlack&&!darkOn()&&c&&vPaused&&vPaused.d>0&&vPaused.idx===idx&&vPaused.id===c.fileId)};
 let holdVT=null;
+const blackVS=new Map(); // 暗転中にキューを移動しても、暗転が止めた動画の位置・状態をキューごとに保持する（cue.id → vPaused）
 let lastVS=null; // 直前に確認した動画の状態 {idx,id,t,paused,ended}
 const audioWatch={t:-1,at:Date.now(),fix:0};
 let lastCardCheck=0;
