@@ -436,6 +436,29 @@ async function main(base){
     await ctx.close();
   }
 
+  head('暗転で一時停止中の音声は、ステージ表示を開いて✕で閉じても、状態・位置・スライダー・トグルが壊れない（出力画面あり・なし）');
+  for(const withOut of [true,false]){
+    const {ctx,page,st}=await mk(base,[aud,H.FILES.png1],'暗転ステージ閉班'+(withOut?'O':'N'));
+    if(withOut)await H.openOutput(ctx,page);
+    await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    await page.keyboard.press('Enter');await page.waitForTimeout(2500);
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    const sn=()=>page.evaluate(()=>({lbl:document.getElementById('aCurLbl').textContent,t:document.getElementById('aTime').textContent,sl:document.getElementById('aSeek').disabled,tog:document.getElementById('aToggle').textContent.replace(/\s/g,''),td:document.getElementById('aToggle').disabled}));
+    const before=await sn();
+    await page.click('#stageBtn');await page.waitForTimeout(600);
+    await page.evaluate(()=>document.getElementById('stX').click());await page.waitForTimeout(1200);
+    const after=await sn();
+    check((withOut?'出力画面あり':'出力画面なし')+': 暗転で一時停止中の音声は、ステージを開閉しても一時停止中のまま（表示・位置・トグル再開・スライダー有効）',/一時停止中/.test(after.lbl)&&after.t===before.t&&after.tog==='再開'&&!after.td&&!after.sl,JSON.stringify({before,after}));
+    await page.keyboard.press('s');await page.waitForTimeout(2500);
+    const r=await sn();
+    check('そのあとSで止めた位置から再開する（再生中・時間が進む）',/（再生中）/.test(r.lbl)&&r.t!==before.t&&r.tog==='一時停止'&&!r.td,JSON.stringify(r));
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    check('暗転を解除しても音声は再生中のまま',/（再生中）/.test((await sn()).lbl));
+    check('ページエラーが無い（暗転でステージを閉じる）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
   head('ステージ表示の暗転ボタンの色は、実際の暗転状態（コントロールの暗転ボタン）と一致する');
   {
     const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'ステージ暗転色班');
