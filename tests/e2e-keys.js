@@ -207,6 +207,7 @@ async function main(base){
     const idxOf=async()=>{const c=await cur(page);return names.indexOf(c)};
     // 現在位置から → ← B Enter を押して、それぞれ効く（状態が変わる）ことを確かめる
     const works=async lab=>{
+      if((await cur(page))==='（暗転）'){await page.keyboard.press('b');await page.waitForTimeout(220)} // 暗転中の → は暗転を保ったままキューが進むので、先に解除しておく
       const c0=await cur(page);
       await page.keyboard.press('ArrowRight');await page.waitForTimeout(220);
       const c1=await cur(page);const okR=c1!==c0;

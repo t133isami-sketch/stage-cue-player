@@ -71,12 +71,25 @@ async function main(base){
     // 利用者が止めた動画は、解除後も止めたまま
     await page.click('#vToggle');await page.waitForTimeout(500);
     const t1=(await pvV(page)).t;
-    await page.keyboard.press('b');await page.waitForTimeout(500);await page.keyboard.press('b');await page.waitForTimeout(1500);
-    const a=await pvV(page),o=await outV(page);
+    await page.keyboard.press('b');await page.waitForTimeout(500);await page.keyboard.press('b');
+    await pop.waitForFunction(()=>!!document.querySelector('#layer video'),null,{timeout:10000}).catch(()=>{});await page.waitForTimeout(1200);
+    const a=await pvV(page),o=await outV(pop);
     check('一時停止した動画は、暗転→解除のあとも止まったまま（プレビュー・出力画面とも・位置を保持）',a&&a.p&&Math.abs(a.t-t1)<0.6&&o&&o.p&&Math.abs(o.t-t1)<0.8,JSON.stringify({t1,a,o}));
     check('解除後のトグルは「▶ 再開」',(await tog(page,'vToggle'))==='▶再開|on');
     await page.click('#vToggle');
     check('「▶ 再開」で止めた位置から再生する',await page.waitForFunction(t=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>=t-0.3},t1,{timeout:6000}).then(()=>true).catch(()=>false));
+    // 暗転中の動画スライダー: 音声と同じくシークでき、解除でその位置から再開する
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000});
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    check('暗転中も動画スライダーは有効（音声スライダーと同じ）',!(await page.evaluate(()=>document.getElementById('vSeek').disabled)));
+    await page.evaluate(()=>{const sl=document.getElementById('vSeek');sl.value=700;sl.dispatchEvent(new Event('input',{bubbles:true}));sl.dispatchEvent(new Event('change',{bubbles:true}))});
+    await page.waitForTimeout(300);
+    check('暗転中にシークすると時間表示がその位置（約0:14）に変わり、暗転は維持される',/^0:1[3-5] \//.test(await H.text(page,'#vTime'))&&(await H.text(page,'#curName'))==='（暗転）',await H.text(page,'#vTime'));
+    await page.keyboard.press('b');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>13},null,{timeout:8000}).catch(()=>{});
+    await page.waitForTimeout(500);
+    const sv1=await pvV(page),so1=await outV(pop);
+    check('暗転を解除すると、シークした位置（約14秒）から再生が再開する（プレビュー・出力画面とも）',sv1&&!sv1.p&&sv1.t>13&&so1&&!so1.p&&so1.t>13,JSON.stringify({sv1,so1}));
     check('ページエラーが無い（暗転と動画）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }
@@ -163,6 +176,35 @@ async function main(base){
     await page.keyboard.press('Escape');await page.waitForTimeout(500);
     check('ステージ表示のEscは「閉じるだけ」（本番モードは続く・位置もリセットしない）',await page.evaluate(()=>document.body.classList.contains('live')&&!document.body.classList.contains('stage'))&&(await cur())!=='—');
     check('ページエラーが無い（ステージのクリック・Esc）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
+  head('本番モードでステージ表示を開き、暗転のオン・オフをしてEscで閉じても、音声の状態（再生中・位置・トグル・スライダー）は壊れない');
+  {
+    const {ctx,page,st}=await mk(base,[aud,H.FILES.png1],'ステージEsc班');
+    await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    await page.keyboard.press('Enter');await page.waitForTimeout(1500);
+    await page.click('#stageBtn');await page.waitForTimeout(600);
+    await page.keyboard.press('b');await page.waitForTimeout(400);await page.keyboard.press('b');await page.waitForTimeout(600);
+    await page.keyboard.press('Escape');await page.waitForTimeout(1200);
+    const sn=()=>page.evaluate(()=>({live:document.body.classList.contains('live'),stage:document.body.classList.contains('stage'),lbl:document.getElementById('aCurLbl').textContent,sl:document.getElementById('aSeek').disabled,tog:document.getElementById('aToggle').textContent.replace(/\s/g,''),td:document.getElementById('aToggle').disabled,t:document.getElementById('aTime').textContent}));
+    const a=await sn();await page.waitForTimeout(1200);const b=await sn();
+    check('Escで閉じると本番モードに戻り、音声は再生中のまま（表示・トグル❚❚一時停止・スライダー有効・時間が進む）',a.live&&!a.stage&&/（再生中）/.test(a.lbl)&&a.tog==='❚❚一時停止'&&!a.td&&!a.sl&&a.t!==b.t,JSON.stringify({a,b}));
+    await page.keyboard.press('s');await page.waitForTimeout(500);
+    const c=await sn();
+    check('そのあとSで止められ（一時停止中・スライダー有効）、もう一度Sで再開できる',/一時停止中/.test(c.lbl)&&!c.sl&&c.tog==='▶再開');
+    await page.keyboard.press('s');await page.waitForTimeout(500);
+    check('Sで再開（再生中）',/（再生中）/.test((await sn()).lbl));
+    // 暗転中（音声は暗転で一時停止）に閉じても、暗転による一時停止のまま引き継がれる
+    await page.click('#stageBtn');await page.waitForTimeout(500);
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    await page.keyboard.press('Escape');await page.waitForTimeout(1000);
+    const d=await sn();
+    check('暗転中（音声は一時停止）にEscで閉じても、一時停止中の表示・▶再開・スライダー有効のまま',d.live&&/一時停止中/.test(d.lbl)&&d.tog==='▶再開'&&!d.td&&!d.sl,JSON.stringify(d));
+    await page.keyboard.press('b');await page.waitForTimeout(800);
+    check('暗転を解除すると、音声が続きから再生される',/（再生中）/.test((await sn()).lbl));
+    check('ページエラーが無い（ステージEsc）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }
 
@@ -258,19 +300,19 @@ async function main(base){
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
     await page.evaluate(()=>document.getElementById('fadeSel').focus());
     const f0=await page.evaluate(()=>document.getElementById('fadeSel').value);
-    await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await page.waitForTimeout(500);
-    check('本番モード: セレクトにフォーカスを当てて↓・Enterを押しても、次の音声は動かない',!/再生中/.test(await lbl(page))&&(await page.evaluate(()=>document.getElementById('fadeSel').value))===f0,await lbl(page));
+    check('本番モード: フェードのセレクトにはフォーカスを当てられない（ロック）ので、値は変わらない',(await page.evaluate(()=>document.activeElement&&document.activeElement.id))!=='fadeSel'&&(await page.evaluate(()=>document.getElementById('fadeSel').value))===f0);
     await page.click('#endBtn');
     check('本番を終えると変更できるように戻る',!(await page.evaluate(()=>document.getElementById('fadeSel').hasAttribute('inert'))));
     await page.click('#fadeSel');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await page.waitForTimeout(500);
     check('セレクトでの Enter は選択の確定であり、次の音声は再生されない',!/再生中/.test(await lbl(page)));
     await page.click('#fadeSel');for(const k of ['Enter','s','b','ArrowRight','ArrowLeft'])await page.keyboard.press(k);await page.waitForTimeout(500);
     check('セレクトにフォーカスがある間は、Enter・S・B・矢印がショートカットとして動かない（音声・暗転・キューとも）',!/再生中|一時停止中/.test(await lbl(page))&&(await H.text(page,'#curName'))==='—',await lbl(page));
+    await page.click('#projSel');for(const k of ['Enter','ArrowDown'])await page.keyboard.press(k);await page.waitForTimeout(500);
+    check('プロジェクト選択でも、Enter・矢印がショートカットとして動かない',!/再生中/.test(await lbl(page)));
     await page.evaluate(()=>document.activeElement&&document.activeElement.blur());
     await page.keyboard.press('Enter');await page.waitForTimeout(600);
     check('セレクトからフォーカスが外れれば、Enter のショートカットが効く',/再生中/.test(await lbl(page)));
-    await page.click('#projSel');await page.keyboard.press('Enter');await page.waitForTimeout(500);
-    check('プロジェクト選択でも Enter で次の音声が動かない',!/再生中/.test(await lbl(page)));
+
     const help=await page.evaluate(()=>document.body.textContent);
     check('使い方: 動画・音声の「一時停止／再開」が1つのボタンで、表示が切り替わる説明がある',/「一時停止」と「再開」は1つのボタン/.test(help)&&/再生中は「❚❚ 一時停止」/.test(help)&&/「▶ 再開」と表示が切り替わります/.test(help));
     check('ページエラーが無い（フェード）',st.errors.length===0,st.errors.join(' | '));

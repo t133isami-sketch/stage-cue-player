@@ -554,7 +554,7 @@ if(IS_OUTPUT){
     }
     shownKey=msg.special?'s:'+msg.special:'f:'+msg.fileId;
     const ra=(msg.resume&&resumeAt&&resumeAt.key===shownKey&&(msg.vpaused||resumeAt.t<resumeAt.d-0.3))?resumeAt:null;
-    const startAt=ra?ra.t:(msg.vat>0?msg.vat:0),holdPaused=!!msg.vpaused&&(!!ra||msg.vat!==undefined); // 止めていた動画は、止めたまま（位置も引き継ぐ）
+    const startAt=msg.vat>0?msg.vat:(ra?ra.t:0),holdPaused=!!msg.vpaused&&(!!ra||msg.vat!==undefined); // 止めていた動画は、止めたまま（位置も引き継ぐ）
     resumeAt=null;
     await fade(0,ms/2);
     if(my!==token)return;
@@ -1503,6 +1503,7 @@ function goTo(i){
   const resume=!!(vPaused&&vPaused.idx===i&&sc[i].fileId&&vPaused.id===sc[i].fileId);
   const wasPaused=resume&&!!vPaused.paused; // 暗転の前から止めていた動画は、解除後も止めたまま
   endedHold=(resume&&vPaused.ended)?i:-1; // 終了していた動画は、暗転を挟んでも終了のまま（押せない「❚❚ 一時停止」）
+  const resumeT=resume&&isFinite(vPaused.t)?vPaused.t:-1; // 暗転中にシークしたときも、その位置から
   vPaused=null;endBlack=false;
   const wasBlack=blackOn;
   if(wasBlack&&darkIdx===i&&idx===i){ // 暗転の下で再生・停止していた動画: 読み込み直さず、そのまま映す
@@ -1511,7 +1512,7 @@ function goTo(i){
     resumeAudio();updateNow();return;
   }
   idx=i;blackOn=false;
-  send(showMsg(sc[i],proj().fade,resume?(wasPaused?{resume:true,vpaused:true}:{resume:true}):null));
+  send(showMsg(sc[i],proj().fade,resume?Object.assign({resume:true},wasPaused?{vpaused:true}:{},resumeT>=0?{vat:resumeT}:{}):null));
   if(wasBlack)resumeAudio(); // 暗転で一時停止した音声は、画面が戻るときに続きから再生
   updateNow();
 }
@@ -1590,7 +1591,7 @@ function playAudio(i,at,hold){
   const ac=proj().audioCues;
   if(i<0||i>=ac.length)return;
   const c=ac[i];
-  aidx=i;audioPlaying=true;audioHeld=!!hold;audioUserPaused=!!hold;audioBlack=false;audioStopped=null;aProg={t:at,d:0}; // hold: 一時停止の状態で始める（ステージ表示を閉じたときの引き継ぎ）$('audioWarn').textContent='';
+  aidx=i;audioPlaying=true;audioHeld=!!hold;audioUserPaused=hold===true;audioBlack=false;audioStopped=null;aProg={t:at,d:0}; // hold: 一時停止の状態で始める（ステージ表示を閉じたときの引き継ぎ）$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
   if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c,at)}
   else{
@@ -1653,7 +1654,11 @@ function userResumeAudio(){
 // トグル: ボタンは再生中なら「一時停止」、止まっている間は「再開」（表示と動作が一致）。Sキーは再生中なら止め（位置を保持）、止まっている間は止めた位置から再開
 const audioIsPlaying=()=>audioPlaying&&!audioHeld;
 function userToggleAudioBtn(){if(audioIsPlaying())userPauseAudio();else userResumeAudio()}
-function userToggleAudioKey(){userToggleAudioBtn()} // Sキー・ステージの■▶もトグルボタンと完全に同じ（一時停止＝位置を保持／再開）
+function userToggleAudioKey(){
+  // 暗転で自動的に一時停止している音声にSを押したら、「本人が止めた」状態にする（暗転を解除しても再開しない。再開はS・トグル）
+  if(audioPlaying&&audioHeld&&!audioUserPaused){flash('aToggle');audioUserPaused=true;updateNow();return}
+  userToggleAudioBtn();
+} // Sキー・ステージの■▶もトグルボタンと完全に同じ（一時停止＝位置を保持／再開）
 function userRestartAudio(){
   const ac=(proj()||{}).audioCues||[];
   if(!ac.length)return;
@@ -1730,11 +1735,13 @@ function toggleVideoPause(){
   send({type:'vctl',op});
   seekTick();
 }
+// 暗転中（動画は外れているが、止めた位置を保持している）: 動画スライダーも音声と同じくシークできる。解除でその位置から再開する
+const blackSeekable=()=>{const c=curVideoCue();return !!(blackOn&&!darkOn()&&c&&vPaused&&vPaused.d>0&&vPaused.idx===idx&&vPaused.id===c.fileId)};
 function seekTick(){
   if(!pid)return;
   updateMediaBtns();
   const v=pvVideo(),vs=$('vSeek'),vok=!!v&&isFinite(v.duration)&&v.duration>0;
-  vs.disabled=!vok;
+  vs.disabled=!(vok||blackSeekable());
   if(vok){
     if(!vDrag){vs.value=Math.round(v.currentTime/v.duration*1000);$('vTime').textContent=fmtT(v.currentTime)+' / '+fmtT(v.duration)}
     const want=stageOn||outConnected(); // 出力画面・ステージが鳴らしているときはプレビューをミュート（二重に鳴らさない）
@@ -1770,6 +1777,12 @@ addEventListener('pointerup',()=>{ // 離したら位置の表示を再開し、
 addEventListener('pointercancel',()=>{vDrag=aDrag=false});
 $('vSeek').addEventListener('input',()=>{
   endedHold=-1;
+  if(!pvVideo()&&blackSeekable()){ // 暗転中のシーク: 止めた位置を動かす（解除でその位置から再開）
+    const t=vPaused.d*$('vSeek').value/1000;
+    if(vPaused.ended){vPaused.ended=false;vPaused.paused=false}
+    vPaused.t=t;$('vTime').textContent=fmtT(t)+' / '+fmtT(vPaused.d);
+    return;
+  }
   const v=pvVideo();if(!v||!(v.duration>0))return;
   vSeekBegin();
   const t=v.duration*$('vSeek').value/1000;
@@ -1812,7 +1825,7 @@ function makeRenderer(layer,opts){
       curId=null;layer.style.transition='none';layer.style.opacity=0;clear();return;
     }
     const ra=(m.resume&&resume&&resume.id===m.fileId&&(m.vpaused||resume.t<resume.d-0.3))?resume:null;
-    const startAt=ra?ra.t:(m.vat>0?m.vat:0),holdPaused=!!m.vpaused&&(!!ra||m.vat!==undefined);
+    const startAt=m.vat>0?m.vat:(ra?ra.t:0),holdPaused=!!m.vpaused&&(!!ra||m.vat!==undefined);
     resume=null;curId=m.special?null:m.fileId;
     const cue=m.special||!pid?null:cues().find(c=>c.fileId===m.fileId),url=m.special?null:thumbCache.get(m.fileId);
     let el=null;
@@ -1877,13 +1890,13 @@ function enterStage(){
 function exitStage(keepAudio){
   if(!stageOn)return;
   // ステージ表示を閉じる操作（✕・Esc・全画面解除）では、音声の再生・停止状態を引き継ぐ。それ以外（ホームへ戻る・本番終了など）は音声も止める
-  const keep=(keepAudio&&pid)?{playing:audioPlaying&&!audioHeld,held:audioPlaying&&audioHeld,i:aidx,t:lAudio?lAudio.currentTime:aProg.t,stopped:audioStopped}:null;
+  const keep=(keepAudio&&pid)?{playing:audioPlaying&&!audioHeld,held:audioPlaying&&audioHeld,user:audioUserPaused,i:aidx,t:lAudio?lAudio.currentTime:aProg.t,stopped:audioStopped}:null;
   stageOn=false;stFS=false;
   if(pid)stopAudio();
   if(keep){
     const t=isFinite(keep.t)?keep.t:0;
     if(keep.playing)playAudio(keep.i,t); // 再生中だった音声は、続きから（出力画面があればそちらで）鳴らす
-    else if(keep.held)playAudio(keep.i,t,true); // 一時停止中だった音声は、一時停止のまま（位置も保持）引き継ぐ
+    else if(keep.held)playAudio(keep.i,t,keep.user?true:'black'); // 一時停止中だった音声は、一時停止のまま（位置も保持）引き継ぐ
     else if(keep.stopped&&keep.stopped.pid===pid)audioStopped=keep.stopped;
     updateNow();
   }
