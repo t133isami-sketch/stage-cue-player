@@ -1654,11 +1654,7 @@ function userResumeAudio(){
 // トグル: ボタンは再生中なら「一時停止」、止まっている間は「再開」（表示と動作が一致）。Sキーは再生中なら止め（位置を保持）、止まっている間は止めた位置から再開
 const audioIsPlaying=()=>audioPlaying&&!audioHeld;
 function userToggleAudioBtn(){if(audioIsPlaying())userPauseAudio();else userResumeAudio()}
-function userToggleAudioKey(){
-  // 暗転で自動的に一時停止している音声にSを押したら、「本人が止めた」状態にする（暗転を解除しても再開しない。再開はS・トグル）
-  if(audioPlaying&&audioHeld&&!audioUserPaused){flash('aToggle');audioUserPaused=true;updateNow();return}
-  userToggleAudioBtn();
-} // Sキー・ステージの■▶もトグルボタンと完全に同じ（一時停止＝位置を保持／再開）
+function userToggleAudioKey(){userToggleAudioBtn()} // Sキー・ステージの■▶もトグルボタンと完全に同じ。暗転中の再開は、暗転を保ったまま音だけ出す（Enter・最初からと同じ）
 function userRestartAudio(){
   const ac=(proj()||{}).audioCues||[];
   if(!ac.length)return;

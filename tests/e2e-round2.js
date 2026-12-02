@@ -33,12 +33,28 @@ async function main(base){
     check('本番モード: Sキーで再開すると（再生中）・スライダー有効',/（再生中）/.test((await sn()).lbl)&&!(await sn()).sl);}
     await page.keyboard.press('b');await page.waitForTimeout(400);
     check('暗転中: 音声は一時停止（表示も一時停止中・トグルは▶再開）',/一時停止中/.test(await lbl(page))&&(await tog(page,'aToggle'))==='▶再開|on');
+    await page.keyboard.press('s');await page.waitForTimeout(500);
+    check('暗転中にSを押すと、暗転は保ったまま音声だけ再開する（表示は再生中・トグル❚❚）',/（再生中）/.test(await lbl(page))&&(await tog(page,'aToggle'))==='❚❚一時停止|on'&&/暗転中/.test(await H.text(page,'#black')),await lbl(page));
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    check('暗転解除後も再生中のまま',/（再生中）/.test(await lbl(page)));
     await page.keyboard.press('s');await page.waitForTimeout(400);
-    check('暗転中にSを押しても、状態表示は「（一時停止中）」のまま（トグルと食い違わない）',/一時停止中/.test(await lbl(page))&&(await tog(page,'aToggle'))==='▶再開|on',await lbl(page));
-    await page.keyboard.press('b');await page.waitForTimeout(400);
-    check('暗転解除後も表示が消えない',/一時停止中/.test(await lbl(page)));
+    check('Sで一時停止すると（一時停止中）・トグル▶再開',/一時停止中/.test(await lbl(page))&&(await tog(page,'aToggle'))==='▶再開|on');
     await page.keyboard.press('s');await page.waitForTimeout(500);
     check('Sで再開すると（再生中）に戻る',/（再生中）/.test(await lbl(page)));
+    // ステージ表示の▶: 暗転中でも、暗転を保って音だけ再開（状態は壊れない）
+    await page.click('#stageBtn');await page.waitForTimeout(500);
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    check('ステージで暗転すると音声は一時停止（▶表示・押せる）',/一時停止中/.test(await lbl(page))&&await page.evaluate(()=>!document.getElementById('stS').disabled&&document.getElementById('stS').textContent==='▶'));
+    await page.evaluate(()=>document.getElementById('stS').click());await page.waitForTimeout(600);
+    check('暗転中にステージの▶を押すと、暗転は維持したまま音声が再開する',/（再生中）/.test(await lbl(page))&&(await H.text(page,'#curName'))==='（暗転）',await lbl(page));
+    await page.evaluate(()=>document.getElementById('stX').click());await page.waitForTimeout(800);
+    check('ステージを閉じても音声は再生中（トグル❚❚・スライダー有効）',/（再生中）/.test(await lbl(page))&&(await tog(page,'aToggle'))==='❚❚一時停止|on'&&!(await page.evaluate(()=>document.getElementById('aSeek').disabled)));
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    check('暗転を解除しても音声は再生中で、Sで止め・再開できる',/（再生中）/.test(await lbl(page)));
+    await page.keyboard.press('s');await page.waitForTimeout(400);
+    check('止めた位置からSで再開できる（一時停止中→再生中）',/一時停止中/.test(await lbl(page)));
+    await page.keyboard.press('s');await page.waitForTimeout(500);
+    check('再開（再生中）',/（再生中）/.test(await lbl(page)));
     check('ページエラーが無い（暗転中のS）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }
