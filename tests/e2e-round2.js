@@ -885,6 +885,36 @@ async function main(base){
     await ctx.close();
   }
 
+  head('開始前（未表示）の境界でも暗転は壊れない: 未表示で暗転→次へで1番目へ（暗転維持・動画は自動再生しない）／1番目で暗転→前へで未表示へ（暗転維持）');
+  for(const route of ['編集','本番','ステージ'])for(const via of ['キー','ボタン']){
+    if(route==='ステージ'&&via==='ボタン'){} // ステージではタップ（左・右）を使う
+    const {ctx,page,st}=await mk(base,[vid,H.FILES.png1],'開始前境界班'+route+via);
+    await H.openOutput(ctx,page);await page.bringToFront();
+    if(route==='本番')await page.click('#startBtn');
+    if(route==='ステージ'){await page.click('#stageBtn');await page.waitForTimeout(500)}
+    const Hh=await page.evaluate(()=>innerHeight),W=await page.evaluate(()=>innerWidth);
+    const nx=async()=>{if(route==='ステージ'&&via==='ボタン')await page.mouse.click(W-60,Hh/2);else if(via==='キー'||route==='ステージ')await page.keyboard.press('ArrowRight');else await page.click('#go');await page.waitForTimeout(400)};
+    const pv=async()=>{if(route==='ステージ'&&via==='ボタン')await page.mouse.click(60,Hh/2);else if(via==='キー'||route==='ステージ')await page.keyboard.press('ArrowLeft');else await page.click('#prev');await page.waitForTimeout(400)};
+    const st1=()=>page.evaluate(()=>({cur:document.getElementById('curName').textContent,pv:document.getElementById('prevName').textContent,nx:document.getElementById('nextName').textContent,blk:document.getElementById('black').textContent,on:document.getElementById('black').classList.contains('on'),vid:!!document.querySelector('#pvLayer video')}));
+    const tag=route+'・'+via;
+    // 症状A: 未表示で暗転 → 次へ
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    let x=await st1();check(tag+': 未表示で暗転に入る（暗転中・赤）',x.on&&/暗転中/.test(x.blk),JSON.stringify(x));
+    await nx();x=await st1();
+    check(tag+': 未表示から「次へ」で1番目へ進んでも、暗転は維持される（前＝（なし）・次＝2番目）',x.on&&/暗転中/.test(x.blk)&&x.cur==='（暗転）'&&x.pv==='（なし）'&&x.nx==='PLAINPNG-two'.replace('PLAINPNG-two',await page.evaluate(()=>document.querySelectorAll('#list-s .item input')[1].value)),JSON.stringify(x));
+    check(tag+': 到着した動画は、暗転解除までは自動再生しない（プレビューに動画が無い）',!x.vid);
+    await page.keyboard.press('b');await page.waitForTimeout(1200);
+    const pvv=await pvV(page);
+    check(tag+': Bで解除すると、1番目の動画が0から再生される',pvv&&!pvv.p&&pvv.t<2.5,JSON.stringify(pvv));
+    // 症状B: 1番目で暗転 → 前へ で未表示へ
+    await page.keyboard.press('b');await page.waitForTimeout(400);
+    await pv();x=await st1();
+    check(tag+': 1番目で暗転→「前へ」で未表示へ戻る（移動できる。暗転は維持。次＝1番目）',x.on&&/暗転中/.test(x.blk)&&x.cur==='（暗転）'&&x.pv==='（なし）'&&x.nx===await page.evaluate(()=>document.querySelectorAll('#list-s .item input')[0].value),JSON.stringify(x));
+    await page.keyboard.press('b');await page.waitForTimeout(400);x=await st1();
+    check(tag+': Bで解除すると未表示状態のまま（暗転は解け、何も表示していない）',!x.on||/まだ何も表示していません/.test(x.blk)&&x.cur==='—',JSON.stringify(x));
+    await ctx.close();
+  }
+
   head('暗転中に現在のキューへジャンプ→→で終了へ: 暗転フラグと終了状態の表示が一致する（編集画面・本番モード）');
   for(const liveMode of [false,true]){
     const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'現在ジャンプ終了班'+(liveMode?'L':'E'));
