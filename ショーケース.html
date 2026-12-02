@@ -1190,7 +1190,7 @@ function renderProjSel(){
 async function switchProject(id){
   await flushSaves();
   pid=id;
-  try{if(!(history.state&&history.state.scp==='proj'))history.pushState({scp:'proj'},'')}catch(e){} // ブラウザの「戻る」でホームへ戻れるようにする
+  try{if(history.state&&history.state.scp==='proj')history.replaceState({scp:'proj',pid:id},'');else history.pushState({scp:'proj',pid:id},'')}catch(e){} // ブラウザの「戻る」でホームへ戻れる（「進む」で開いていたプロジェクトに戻れるよう、IDも持たせる）
   document.body.classList.remove('home');
   idx=-1;aidx=-1;
   thumbCache.forEach(u=>URL.revokeObjectURL(u));thumbCache.clear();
@@ -2105,11 +2105,16 @@ try{history.replaceState({scp:'home'},'')}catch(e){}
 addEventListener('popstate',()=>{
   if(skipPop){skipPop=false;return}
   if(live){
-    try{history.pushState({scp:'proj'},'')}catch(e){} // 戻る前の位置に踏みとどまる
+    try{history.pushState({scp:'proj',pid},'')}catch(e){} // 戻る前の位置に踏みとどまる
     toast('本番モード中は、ブラウザの「戻る」は使えません。本番を終えるには「終了（Esc）」を押してください。');
     return;
   }
   if(pid&&!homing)goHome();
+  else if(!pid&&!homing&&!busyOp&&!dbFail&&history.state&&history.state.scp==='proj'&&history.state.pid){
+    // 「進む」: ホームから、開いていたプロジェクトの編集画面へ戻る（画面だけの復帰。再生状態は再読み込みと同じく復元しない）
+    const id=history.state.pid;
+    openProject(id).then(ok=>{if(!ok){try{history.replaceState({scp:'home'},'')}catch(e){}}}).catch(()=>{});
+  }
 });
 // 本番モード中にタブを閉じる・再読み込み・別のページへ移るときは、確認を出す（進行位置が失われるため）
 addEventListener('beforeunload',e=>{if(live){e.preventDefault();e.returnValue=''}});
