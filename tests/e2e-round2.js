@@ -834,6 +834,28 @@ async function main(base){
     await ctx.close();
   }
 
+  head('終盤（残り約0.1秒）でSで止めた直後に自然終了の通知が重なっても、「停止中」のまま再開できる');
+  {
+    const a5=H.makeAudio('R2-TAIL',5,440);
+    const ctx=await H.launch(H.tmpProfile());
+    await ctx.addInitScript(()=>{window.__els=[];const A=window.Audio;window.Audio=function(){const a=new A(...arguments);window.__els.push(a);return a};window.Audio.prototype=A.prototype});
+    const {page,st}=await H.boot(base,ctx);
+    await H.newProject(page,st,'終盤境界班');await H.openProject(page,st,'終盤境界班');
+    await H.addFiles(page,[a5]);
+    await page.waitForFunction(()=>document.querySelectorAll('#list-a .item').length>=1,null,{timeout:20000});
+    const pop=await H.openOutput(ctx,page);await page.bringToFront();
+    await page.keyboard.press('Enter');await page.waitForTimeout(1200);
+    await page.evaluate(()=>{const s=document.getElementById('aSeek');s.value=973;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))});
+    await page.keyboard.press('s');await page.waitForTimeout(150);
+    await pop.evaluate(()=>{const a=window.__els.filter(e=>e.tagName==='AUDIO').pop();if(a&&a.onended)a.onended()}); // 自然終了の通知が重なった状況
+    await page.waitForTimeout(500);
+    const x=await page.evaluate(()=>({lbl:document.getElementById('aCurLbl').textContent,tog:document.getElementById('aToggle').textContent.replace(/\s/g,''),td:document.getElementById('aToggle').disabled,sl:document.getElementById('aSeek').disabled}));
+    check('終盤停止に終了通知が重なっても、一時停止中・トグル「再開」（押せる）・スライダー有効のまま',/一時停止中/.test(x.lbl)&&x.tog==='再開'&&!x.td&&!x.sl,JSON.stringify(x));
+    await page.keyboard.press('s');await page.waitForTimeout(150);
+    check('Sで再開できる（再生中になる。残りわずかなので、すぐ最後まで鳴って終わる）',/（再生中）/.test(await lbl(page)),await lbl(page));
+    await ctx.close();
+  }
+
   head('終了（暗転中）でも、終盤で止めた音声は「停止中」。Sキー・トグルで止めた位置から再開できる');
   {
     const {ctx,page,st}=await mk(base,[H.FILES.png1,aud5],'終了終盤班');

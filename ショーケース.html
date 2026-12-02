@@ -1621,7 +1621,7 @@ async function localPlay(c,at){
   }
   const a=new Audio(url);lAudio=a;
   if(at>0)a.addEventListener('loadedmetadata',()=>{try{a.currentTime=Math.min(at,Math.max(0,(a.duration||at)-0.05))}catch(e){}},{once:true});
-  a.onended=()=>{if(lAudio===a){lAudio=null;audioPlaying=false;updateNow()}};
+  a.onended=()=>{if(lAudio===a){if(audioHeld&&audioUserPaused){if(aProg.d>0)aProg.t=aProg.d;updateNow();return}lAudio=null;audioPlaying=false;updateNow()}};
   try{await a.play();if(audioHeld&&lAudio===a)a.pause()}catch(e){failPlay(e&&e.name==='NotAllowedError'?'音声を再生できませんでした。もう一度タップしてください。':BROKEN_AUDIO)}
 }
 function playAudio(i,at,hold){
@@ -1683,7 +1683,11 @@ let audioUserPaused=false;
 function userPauseAudio(){if(!audioPlaying||audioHeld)return;flash('aToggle');audioUserPaused=true;pauseAudio()}
 function userResumeAudio(){
   if(!audioPlaying&&audioStoppedOk()){resumeStopped();return}
-  if(!audioPlaying||!audioHeld)return;flash('aToggle');resumeAudio(true);
+  if(!audioPlaying||!audioHeld)return;flash('aToggle');
+  // 終盤（残り約0.3秒以内）で止めた音声や、止めた直後に終端へ達した音声は、残り0.5秒前から鳴らし直して再開する（すぐ終わってしまわず、再開できる）
+  const t=lAudio?lAudio.currentTime:aProg.t,d=lAudio?lAudio.duration:aProg.d;
+  if(audioUserPaused&&d>0&&isFinite(d)&&(t>=d-0.3||(lAudio&&lAudio.ended))){audioHeld=false;audioUserPaused=false;playAudio(aidx,Math.max(0,d-0.5));return}
+  resumeAudio(true);
 }
 // トグル: ボタンは再生中なら「一時停止」、止まっている間は「再開」（表示と動作が一致）。Sキーは再生中なら止め（位置を保持）、止まっている間は止めた位置から再開
 const audioIsPlaying=()=>audioPlaying&&!audioHeld;
@@ -2597,7 +2601,9 @@ function onBcMessage(e){
     else userToggleAudioKey();
   }
   else if(m.type==='hbAck')onAck(m);
-  else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
+  else if(m.type==='audioEnded'){
+    if(audioHeld&&audioUserPaused){if(aProg.d>0)aProg.t=aProg.d;updateNow();return} // 利用者が（終盤で）止めた音声は、止めた瞬間に自然終了が重なっても「停止中」のまま（再開できる）
+    audioPlaying=false;$('audioWarn').textContent='';updateNow()}
   else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;if(audioHeld&&audioPlaying&&!lAudio)send({type:'audioPause'});$('audioWarn').textContent='';if(lAudio&&!stageOn)send({type:'audioStop'})} // 切り替えの競合で、この端末が代わりに鳴らし始めていたら、そのまま続け、出力画面側を止める（どちらか一方だけが鳴る）
   else if(m.type==='aprog'){if(audioPlaying)aProg={t:m.t,d:m.d};if(m.p&&lAudio&&!stageOn)send({type:'audioStop'})} // この端末が代わりに鳴らしているなら、出力画面側を止める（二重に鳴らさず、無音にもならない）
   else if(m.type==='audioAck'){ // 出力画面が音声の開始指示を受け取った: 読み込みに時間がかかっても、この端末で代わりに鳴らさず待つ
