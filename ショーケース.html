@@ -2436,7 +2436,7 @@ document.addEventListener('change',e=>{if(e.target&&e.target.tagName==='SELECT')
 document.addEventListener('focusout',e=>{if(e.target&&e.target.tagName==='SELECT')selOpen=false},true);
 document.addEventListener('keydown',e=>{
   if(!pid)return;
-  if(selOpen||(document.activeElement&&document.activeElement.tagName==='SELECT'))return;
+  if(selOpen||(e.target&&e.target.tagName==='SELECT')||(document.activeElement&&document.activeElement.tagName==='SELECT'))return; // キーの対象がセレクトの間は、ショートカットを一切処理しない（セレクト本来の操作）
   if(!ctlActive()){
     if(live||stageOn)return;
     const t=e.target;

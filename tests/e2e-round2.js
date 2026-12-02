@@ -229,6 +229,11 @@ async function main(base){
     check('本番を終えると変更できるように戻る',!(await page.evaluate(()=>document.getElementById('fadeSel').hasAttribute('inert'))));
     await page.click('#fadeSel');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await page.waitForTimeout(500);
     check('セレクトでの Enter は選択の確定であり、次の音声は再生されない',!/再生中/.test(await lbl(page)));
+    await page.click('#fadeSel');for(const k of ['Enter','s','b','ArrowRight','ArrowLeft'])await page.keyboard.press(k);await page.waitForTimeout(500);
+    check('セレクトにフォーカスがある間は、Enter・S・B・矢印がショートカットとして動かない（音声・暗転・キューとも）',!/再生中|一時停止中/.test(await lbl(page))&&(await H.text(page,'#curName'))==='—',await lbl(page));
+    await page.evaluate(()=>document.activeElement&&document.activeElement.blur());
+    await page.keyboard.press('Enter');await page.waitForTimeout(600);
+    check('セレクトからフォーカスが外れれば、Enter のショートカットが効く',/再生中/.test(await lbl(page)));
     await page.click('#projSel');await page.keyboard.press('Enter');await page.waitForTimeout(500);
     check('プロジェクト選択でも Enter で次の音声が動かない',!/再生中/.test(await lbl(page)));
     const help=await page.evaluate(()=>document.body.textContent);
