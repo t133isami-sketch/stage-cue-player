@@ -141,6 +141,8 @@ const clearToasts=page=>page.evaluate(()=>{const t=document.getElementById('toas
 const errs=(st,name)=>check(name,st.errors.length===0,st.errors.join(' | '));
 
 const want=n=>!process.env.ONLY||process.env.ONLY.split(',').includes(String(n));
+// 本番中はフェード設定をロックしているので、変えるときは本番を終えてから設定し、本番を始め直す
+async function setFade(page,f){const live=await page.evaluate(()=>document.body.classList.contains('live'));if(live)await page.click('#endBtn');await page.selectOption('#fadeSel',f);if(live)await page.click('#startBtn')}
 async function main(base){
   const hasVid=!!(F.vidL&&F.vidP),hasAud=!!(F.aud&&F.aud2);
   check('準備: テスト用の動画・音声（ffmpeg）を生成できた',hasVid&&hasAud);
@@ -210,7 +212,7 @@ async function main(base){
     });
     const fadeLog=()=>pop.evaluate(()=>{window.__mo.disconnect();return window.__ops});
     for(const f of ['0','0.2','0.5','1']){
-      await page.bringToFront();await page.selectOption('#fadeSel',f);
+      await page.bringToFront();await setFade(page,f);
       const tag=`フェード${f==='0'?'なし':f+'秒'}`;
       const T=f==='1'?9000:7000;
       await ctlKey(page,'ArrowRight');
@@ -773,7 +775,7 @@ async function main(base){
     await page.click('#startBtn');
     const seq=[['IMG-L',{img:800}],['IMG-P',{img:450}],['無表示',{none:1}],['白画面',{white:1}],['黒画面',{blackdiv:1}]];
     for(const f of ['0','0.2','0.5','1']){
-      await page.selectOption('#fadeSel',f);
+      await setFade(page,f);
       const T=f==='1'?9000:7000,tag=`フェード${f==='0'?'なし':f+'秒'}`;
       for(let i=0;i<seq.length;i++){
         await ctlKey(page,'ArrowRight');

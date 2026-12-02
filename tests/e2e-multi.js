@@ -208,6 +208,7 @@ async function main(base){
     const t1=await n.page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);
     await n.page.keyboard.press('b');await n.page.waitForFunction(()=>!document.querySelector('#pvLayer video'),null,{timeout:5000});
     await n.page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)'); // ▶（同じキューをもう一度）
+    await n.page.keyboard.press('b'); // 暗転中のジャンプは暗転を保つので、解除はB
     await n.page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000});
     const t2=await n.page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);
     check(`出力画面なし: 一覧の▶（もう一度再生）でも、止めた位置（${t1.toFixed(1)}秒）から再開する（再開直後=${t2.toFixed(1)}秒）`,t2>=t1-0.3&&t2<=t1+2.5,`stop=${t1} resume=${t2}`);

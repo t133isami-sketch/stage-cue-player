@@ -743,6 +743,31 @@ async function main(base){
     await ctx.close();
   }
 
+  head('出力画面の再読み込み: 再生中の音声は、いまの位置から続く（0:00や古い位置に戻らない）。直後の「次へ」でも巻き戻らない');
+  {
+    const long4=H.makeAudio('R2-LONG4',60,500);
+    const {ctx,page,st}=await mk(base,[vid,H.FILES.png1,long4],'再読込音声班');
+    const pop=await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    const sec=async()=>{const m=(await H.text(page,'#aTime')).match(/^(\d+):(\d+)/);return +m[1]*60+ +m[2]};
+    let allOk=true;const seen=[];
+    for(let r=0;r<3;r++){
+      await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');await page.waitForTimeout(3500); // 0:00から再生し直した直後
+      await page.keyboard.press('ArrowLeft');await page.waitForTimeout(400);
+      const before=await sec();
+      await pop.reload();await pop.waitForTimeout(300);
+      await page.waitForTimeout(3000);
+      const afterReload=await sec();
+      await page.keyboard.press('ArrowRight');await page.waitForTimeout(1200);
+      const afterNext=await sec();
+      seen.push(before+'→'+afterReload+'→'+afterNext);
+      allOk=allOk&&afterReload>=before+2&&afterNext>=afterReload&&afterNext>=before+3;
+    }
+    check('「最初から」直後に前へ→出力再読み込み→次へ を3回繰り返しても、音声は位置が戻らず進み続ける',allOk,seen.join(' / '));
+    check('ページエラーが無い（再読み込みと音声）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
   head('S: 音声が押した直前に自然終了していても、「終盤で止めた」として扱い、Sで再開できる');
   {
     const a3=H.makeAudio('R2-END',2,440);

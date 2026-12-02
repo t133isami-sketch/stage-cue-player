@@ -62,9 +62,9 @@ async function main(base){
     // フェード選択欄
     const fc=await center(page,'#fadeSel');
     check('本番中にフェード選択欄をクリックしても、キューは進まず暗転もしない',await adv('fade',()=>page.mouse.click(fc.x,fc.y))&&!(await page.evaluate(()=>document.getElementById('black').classList.contains('on'))));
-    await page.selectOption('#fadeSel','1');
-    check('本番中でもフェードの設定を変えられる（1秒）',(await page.evaluate(()=>document.getElementById('fadeSel').value))==='1'&&(await cur(page))===names[1]);
-    await page.selectOption('#fadeSel','0');
+    const f0=await page.evaluate(()=>document.getElementById('fadeSel').value);
+    await page.evaluate(()=>{const s=document.getElementById('fadeSel');s.value='1';s.dispatchEvent(new Event('change',{bubbles:true}))});
+    check('本番中はフェードの設定を変更できない（値は元のまま・キューも進まない）',(await page.evaluate(()=>document.getElementById('fadeSel').value))===f0&&(await cur(page))===names[1]);
     // キュー行の▶（ジャンプ）
     const jb=await center(page,'#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
     await page.mouse.click(jb.x,jb.y);
