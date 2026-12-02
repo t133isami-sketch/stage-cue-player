@@ -144,8 +144,8 @@ async function main(base){
   head('動画の再生終了後: トグルは押せない「❚❚ 一時停止」に一意に定まる（「最初から」で再生し直す）');
   {
     const v2=H.makeVideo('R2-VIDS',3,330);
-    const {ctx,page,st}=await mk(base,[v2,H.FILES.png1],'動画終了班');
-    await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
+    const {ctx,page,st}=await mk(base,[v2,aud],'動画終了班');
+    const popE=await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&v.ended},null,{timeout:15000});
     await page.waitForTimeout(600);
@@ -156,8 +156,41 @@ async function main(base){
     let ok2=true;const seen2=[];
     for(let i=0;i<6;i++){const x=await tog(page,'vToggle');seen2.push(x);ok2=ok2&&x==='一時停止|off';await page.waitForTimeout(300)}
     check('終了した動画は、暗転→解除を挟んでも、常に押せない「❚❚ 一時停止」のまま',ok2,seen2.join(','));
+    // 終わった動画 + 音声再生中に、Bキー・暗転ボタンで暗転→解除しても、終わった動画は一切触られない（0:00から再生し直されない）
+    await page.keyboard.press('Enter');await page.waitForTimeout(800);
+    for(const how of ['キー','ボタン']){
+      if(how==='キー')await page.keyboard.press('b');else await page.click('#black');
+      await page.waitForTimeout(500);
+      if(how==='キー')await page.keyboard.press('b');else await page.click('#black');
+      await page.waitForTimeout(1800);
+      const pe=await pvV(page),oe=await outV(popE);
+      check('終わった動画 + 音声再生中に暗転（'+how+'）→解除しても、動画は終了のまま（0:00から再生し直されない）。押せない「一時停止」',pe&&pe.t>=2.5&&(pe.p||pe.e)&&(!oe||oe.t>=2.5)&&(await tog(page,'vToggle'))==='一時停止|off',JSON.stringify({pe,oe,tg:await tog(page,'vToggle')}));
+    }
+    // 「終了（暗転中）」へ入っても、終わった動画のトグルは変わらない。途中で止めた動画は押せて位置も保持される
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(600);
+    let ok3=true;const seen3=[];
+    for(let i=0;i<5;i++){const x=await tog(page,'vToggle');seen3.push(x);ok3=ok3&&x==='一時停止|off';await page.waitForTimeout(300)}
+    check('終わった動画は、「終了（暗転中）」へ入っても押せない「一時停止」のまま（再生し直しは「最初から」だけ）',ok3&&(await H.text(page,'#curName'))==='（暗転）',seen3.join(',')+' cur='+await H.text(page,'#curName'));
+    await page.keyboard.press('ArrowLeft');await page.waitForTimeout(500);
     check('「最初から」は押せて、0秒から再生し直せる',!(await page.evaluate(()=>document.getElementById('vRestart').disabled))&&await (async()=>{await page.click('#vRestart');return page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime<1.5},null,{timeout:5000}).then(()=>true).catch(()=>false)})());
     check('ページエラーが無い（動画終了）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
+  head('途中で止めた動画は、「終了（暗転中）」へ入っても押せる「再開」のまま、止めた位置から再生する');
+  {
+    const {ctx,page,st}=await mk(base,[vid],'途中止め終了班');
+    await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>2},null,{timeout:15000});
+    await page.click('#vToggle');await page.waitForTimeout(500);
+    const t1=(await pvV(page)).t;
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(600);
+    check('途中で止めた動画: 「終了（暗転中）」でもトグルは押せる「再開」',(await tog(page,'vToggle'))==='再開|on',await tog(page,'vToggle'));
+    await page.click('#vToggle');
+    await page.waitForFunction(t=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>=t-0.3},t1,{timeout:8000}).catch(()=>{});
+    const a=await pvV(page);
+    check('押すと、止めた位置（約'+t1.toFixed(1)+'秒）から再生する（位置保持）',a&&!a.p&&a.t>=t1-0.3&&a.t<t1+3,JSON.stringify({t1,a}));
     await ctx.close();
   }
 
