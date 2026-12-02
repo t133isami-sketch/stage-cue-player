@@ -770,12 +770,13 @@ async function main(base){
   }
 
   head('暗転中にスライダーで動かした動画の位置: トグル「再開」でもB解除でも、その位置から再生する');
-  for(const [via,withOut,live2] of [['トグル',false,false],['B解除',false,false],['トグル',true,false],['B解除',true,false],['トグル',true,true],['B解除',true,true],['トグル',false,true]]){
-    const {ctx,page,st}=await mk(base,[vid],'暗転スライダー再開班'+via+withOut+live2);
+  for(const [via,withOut,live2,self] of [['トグル',false,false,false],['B解除',false,false,false],['トグル',true,false,false],['B解除',true,false,false],['トグル',true,true,false],['B解除',true,true,false],['トグル',false,true,false],['トグル',false,false,true],['トグル',true,true,true],['B解除',false,false,true]]){
+    const {ctx,page,st}=await mk(base,[vid],'暗転スライダー再開班'+via+withOut+live2+self);
     const popS=withOut?await H.openOutput(ctx,page):null;if(withOut)await page.bringToFront();
     if(live2)await page.click('#startBtn');
     await page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
     await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>1},null,{timeout:15000});
+    if(self){await page.click('#vToggle');await page.waitForTimeout(400)} // 自分で止めた動画
     await page.keyboard.press('b');await page.waitForTimeout(500);
     await page.evaluate(()=>{const sl=document.getElementById('vSeek');sl.value=600;sl.dispatchEvent(new Event('input',{bubbles:true}));sl.dispatchEvent(new Event('change',{bubbles:true}))});
     await page.waitForTimeout(300);
@@ -785,7 +786,7 @@ async function main(base){
     await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000}).catch(()=>{});
     await page.waitForTimeout(800);
     const a=await pvV(page);
-    check('暗転中に動かした位置（'+tm+'・約12秒）から再生される（'+via+(withOut?'・出力画面あり':'')+(live2?'・本番モード':'・編集画面')+'）。0:00から再生し直されない',a&&!a.p&&a.t>=11,JSON.stringify({tm,a}));
+    check('暗転中に動かした位置（'+tm+'・約12秒）から再生される（'+via+(withOut?'・出力画面あり':'')+(live2?'・本番モード':'・編集画面')+(self?'・自分で止めた動画':'・暗転が止めた動画')+'）。0:00から再生し直されない',a&&!a.p&&a.t>=11,JSON.stringify({tm,a}));
     if(withOut&&via==='B解除'){const o=await outV(popS);check('出力画面の動画も、動かした位置から再生される',o&&!o.p&&o.t>=11,JSON.stringify(o))}
     await ctx.close();
   }
