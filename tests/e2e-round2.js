@@ -466,6 +466,27 @@ async function main(base){
     await ctx.close();
   }
 
+  head('本番モード: 暗転中にキューの↑↓・削除ボタンを押しても、完全に無反応（暗転・動画・音声の状態が変わらない）');
+  {
+    const v3=H.makeVideo('R2-VIDL',3,330);
+    const {ctx,page,st}=await mk(base,[v3,H.FILES.png1,aud],'本番ロック班');
+    await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&v.ended},null,{timeout:15000});
+    await page.keyboard.press('Enter');await page.waitForTimeout(1200);
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    const sn=()=>page.evaluate(()=>({cur:document.getElementById('curName').textContent,lbl:document.getElementById('aCurLbl').textContent,names:[...document.querySelectorAll('#list-s .item input')].map(i=>i.value).join(','),n:document.querySelectorAll('#list-s .item').length,vt:document.getElementById('vToggle').textContent.replace(/\s/g,''),pv:!!document.querySelector('#pvLayer video')}));
+    const b0=await sn();
+    for(const sel of ['#list-s .item:nth-child(2) .ops button:nth-of-type(2)','#list-s .item:nth-child(1) .ops button:nth-of-type(3)','#list-s .item:nth-child(2) .ops button:nth-of-type(4)','#list-a .item:nth-child(1) .ops button:nth-of-type(2)','#list-a .item:nth-child(1) .ops button:nth-of-type(4)']){
+      const r=await page.evaluate(s=>{const b=document.querySelector(s);if(!b)return null;const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]},sel);
+      if(r){await page.mouse.click(r[0],r[1]);await page.waitForTimeout(400)}
+    }
+    const b1=await sn();
+    check('本番モード・暗転中に↑↓・削除を押しても、暗転・音声（一時停止中）・動画・キューの並びが何も変わらない',JSON.stringify(b0)===JSON.stringify(b1)&&b1.cur==='（暗転）'&&/一時停止中/.test(b1.lbl),JSON.stringify({b0,b1}));
+    check('ページエラーが無い（本番ロック）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
   head('ステージ表示の暗転ボタンの色は、実際の暗転状態（コントロールの暗転ボタン）と一致する');
   {
     const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'ステージ暗転色班');

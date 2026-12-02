@@ -1368,6 +1368,7 @@ function updateNow(){
 /* ---- 並べ替え（各リスト内） ---- */
 async function reorder(k,from,to){ // to: 移動後のインデックス
   const a=arr(k);
+  if(live)return; // 本番モード中は並べ替えできない（↑↓も削除と同じく完全に無反応）
   if(from===to||from<0||to<0||from>=a.length||to>=a.length)return;
   const cur=getIdx(k)>=0?a[getIdx(k)]:null;
   const [c]=a.splice(from,1);
