@@ -1685,6 +1685,7 @@ function videoOp(op){ // 'pause' | 'play' | 'restart'
     updateNow();return;
   }
   const v=pvVideo();if(!v)return;
+  vPauseGuard=op==='pause'?{until:Date.now()+2500,el:v}:null;
   const vs=[v,stVideo()].filter(Boolean);
   for(const x of vs){
     if(op==='pause')x.pause();
@@ -1796,12 +1797,14 @@ const blackSeekable=()=>{const c=curVideoCue();return !!(blackOn&&!endBlack&&!da
 let aProgAt=0;
 const estAudioPos=()=>{const d=aProg.d>0?aProg.d:Infinity;return Math.max(0,Math.min(d-0.5,aProg.t+(aProgAt?(Date.now()-aProgAt)/1000:0)))}; // 最後に位置を受け取ってからの経過時間も加えた推定位置
 let holdVT=null;
+let vPauseGuard=null; // 一時停止を押した直後の数秒だけ、勝手に再生が続いていたら止め直す見張り
 const blackVS=new Map(); // 暗転中にキューを移動しても、暗転が止めた動画の位置・状態をキューごとに保持する（cue.id → vPaused）
 let lastVS=null; // 直前に確認した動画の状態 {idx,id,t,paused,ended}
 const audioWatch={t:-1,at:Date.now(),fix:0};
 let lastCardCheck=0;
 function seekTick(){
   if(!pid)return;
+  if(vPauseGuard){const e=vPauseGuard.el;if(Date.now()>vPauseGuard.until||pvVideo()!==e)vPauseGuard=null;else if(!e.paused){try{e.pause()}catch(x){}const sv=stVideo();if(sv&&!sv.paused)sv.pause();send({type:'vctl',op:'pause'})}} // 一時停止を押したのに再生が続いていたら、止め直す
   updateMediaBtns();
   {const c0=curVideoCue(),v0=pvVideo();if(c0&&v0&&isFinite(v0.duration)&&v0.duration>0&&!blackOn)lastVS={idx,id:c0.fileId,t:v0.currentTime,paused:!!(v0.paused||vEnded(v0)),ended:vEnded(v0)}}
   if(Date.now()-lastCardCheck>1000){ // 前・次の欄が空のまま残らないよう見張る（ステージ表示中なども含む）
@@ -1853,6 +1856,7 @@ $('vSeek').addEventListener('input',()=>{
   if(!pvVideo()&&blackSeekable()){ // 暗転中のシーク: 止めた位置を動かす（解除でその位置から再開）
     const t=vPaused.d*$('vSeek').value/1000;
     if(vPaused.ended){vPaused.ended=false;vPaused.paused=false}
+    if(t>=vPaused.d-0.05){vPaused.ended=true;vPaused.paused=true} // 末尾までシークしたら「終わった」状態（トグルは押せない・再生し直しは「最初から」）
     vPaused.t=t;$('vTime').textContent=fmtT(t)+' / '+fmtT(vPaused.d);
     return;
   }

@@ -809,6 +809,41 @@ async function main(base){
     await ctx.close();
   }
 
+  head('暗転中に末尾までシークした動画は「終わった」状態（押せない「一時停止」）。再生し直しは「最初から」');
+  {
+    const {ctx,page,st}=await mk(base,[vid],'末尾シーク班');
+    await page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>1},null,{timeout:15000});
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    await page.evaluate(()=>{const sl=document.getElementById('vSeek');sl.value=1000;sl.dispatchEvent(new Event('input',{bubbles:true}));sl.dispatchEvent(new Event('change',{bubbles:true}))});
+    await page.waitForTimeout(400);
+    check('暗転中に末尾までシークすると、動画トグルは押せない「一時停止」（終わった状態）',(await tog(page,'vToggle'))==='一時停止|off',await tog(page,'vToggle'));
+    await page.keyboard.press('b');await page.waitForTimeout(1500);
+    const a=await pvV(page);
+    check('暗転を解除しても、終わった動画は最終フレームのまま止まっている（再生し直されない）',a&&a.p&&a.t>=19.5,JSON.stringify(a));
+    await ctx.close();
+  }
+
+  head('動画トグル「一時停止」: 押した直後に再生が続いていても止め直す（Sで音声を止めた直後の場面を含む）');
+  {
+    const {ctx,page,st}=await mk(base,[vid,aud],'一時停止確実班');
+    await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');await page.waitForTimeout(1500);
+    let okAll=true;const seen=[];
+    for(let r=0;r<4;r++){
+      await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>1},null,{timeout:15000});
+      await page.keyboard.press('s');await page.click('#vToggle'); // 音声をSで止めた直後に動画の一時停止
+      await page.waitForTimeout(700);
+      const a=await pvV(page);await page.waitForTimeout(800);const b=await pvV(page);
+      seen.push((a&&a.p)+'/'+(b&&b.p)+'@'+(b?b.t.toFixed(1):'-'));
+      okAll=okAll&&a&&a.p&&b&&b.p&&Math.abs(b.t-a.t)<0.05&&(await tog(page,'vToggle'))==='再開|on';
+      await page.click('#vToggle');await page.keyboard.press('s');await page.waitForTimeout(500);
+    }
+    check('Sで音声を止めた直後に動画トグルを押しても、動画は止まり、トグルは「再開」になる（4回繰り返し）',okAll,seen.join(' '));
+    await ctx.close();
+  }
+
   head('S: 音声が押した直前に自然終了していても、「終盤で止めた」として扱い、Sで再開できる');
   {
     const a3=H.makeAudio('R2-END',2,440);
