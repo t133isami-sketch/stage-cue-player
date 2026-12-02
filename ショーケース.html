@@ -1525,6 +1525,7 @@ function goTo(i){
   const wasPaused=resume&&!!vPaused.paused; // 暗転の前から止めていた動画は、解除後も止めたまま
   endedHold=(resume&&vPaused.ended)?i:-1; // 終了していた動画は、暗転を挟んでも終了のまま（押せない「❚❚ 一時停止」）
   const resumeT=resume&&isFinite(vPaused.t)?vPaused.t:-1; // 暗転中にシークしたときも、その位置から
+  holdVT=(resume&&resumeT>=0&&vPaused.d>0)?{idx:i,t:resumeT,d:vPaused.d,until:Date.now()+(proj().fade||0)*1000+1500}:null; // フェードの間も、時間表示・スライダーは止めた位置のまま（0:00に乱れない）
   vPaused=null;endBlack=false;audioBlack=false;
   const wasBlack=blackOn;
   if(wasBlack&&darkIdx===i&&idx===i){ // 暗転の下で再生・停止していた動画: 読み込み直さず、そのまま映す
@@ -1751,6 +1752,7 @@ function toggleVideoPause(){
 }
 // 暗転中（動画は外れているが、止めた位置を保持している）: 動画スライダーも音声と同じくシークできる。解除でその位置から再開する
 const blackSeekable=()=>{const c=curVideoCue();return !!(blackOn&&!darkOn()&&c&&vPaused&&vPaused.d>0&&vPaused.idx===idx&&vPaused.id===c.fileId)};
+let holdVT=null;
 let lastCardCheck=0;
 function seekTick(){
   if(!pid)return;
@@ -1769,6 +1771,7 @@ function seekTick(){
     // 暗転中（B・終了暗転）: 動画は一時的に外れているが、止めた位置は保持されている。表示はその位置のまま（0:00に戻って見せない。再開位置と一致）
     const c=curVideoCue();
     if(blackOn&&vPaused&&vPaused.d>0&&c&&vPaused.idx===idx&&vPaused.id===c.fileId){vs.value=Math.round(vPaused.t/vPaused.d*1000);$('vTime').textContent=fmtT(vPaused.t)+' / '+fmtT(vPaused.d)}
+    else if(holdVT&&holdVT.idx===idx&&!blackOn&&Date.now()<holdVT.until){vs.value=Math.round(holdVT.t/holdVT.d*1000);$('vTime').textContent=fmtT(holdVT.t)+' / '+fmtT(holdVT.d)}
     else{vs.value=0;$('vTime').textContent='0:00 / 0:00'}
   }
   const as=$('aSeek');
@@ -2481,7 +2484,7 @@ document.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
     if(isTextField(t)||document.getElementById('mdl')||(t.closest&&t.closest('#mdl')))return; // 入力中・ダイアログ中は触らない
     if(t.tagName==='INPUT'&&t.type==='range'&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))return; // シークバーの矢印キーはバーの操作
-    if(e.key==='Enter'&&t.closest&&t.closest('button,a'))return; // ボタンの Enter は、そのボタンの操作
+    // Enter は、ボタンにフォーカスがあっても（クリック・Tabなどフォーカスの移り方によらず）常にショートカット「次の音声」。フォーカスされたボタンは押さない
   }
   const tg=e.target;
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return; // Ctrl+A / Ctrl+S などブラウザ標準操作は妨げない

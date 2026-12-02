@@ -45,7 +45,7 @@ async function main(base){
       await page.keyboard.press('ArrowRight');
       await page.waitForFunction(n=>document.getElementById('curName').textContent===n&&true,SEQ[i],{timeout:4000}).catch(()=>{});
       const s=await state(page);
-      const ok=s.cur===SEQ[i]&&s.marks===i&&s.prev===(i>0?SEQ[i-1]:'（なし）')&&s.next===(i<SEQ.length-1?SEQ[i+1]:'（なし）');
+      const ok=s.cur===SEQ[i]&&s.marks===i&&s.prev===(i>0?SEQ[i-1]:'（表示なし）')&&s.next===(i<SEQ.length-1?SEQ[i+1]:'（なし）');
       const o=await settle(pop,SEQ[i]);const so=await out(pop);
       const okOut=o&&expectOut(SEQ[i],so);
       lg.push(`${i+1}:${s.cur}${ok&&okOut?'✓':'✗'}`);okAll=okAll&&ok&&okOut;

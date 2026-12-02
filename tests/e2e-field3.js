@@ -64,7 +64,7 @@ async function main(base){
     check('最後まで進めた先の終了暗転でも、音声は止まらず流れ続ける（一時停止にも、0:00へのリセットにもならない）',s.lbl.includes('再生中')&&!s.lbl.includes('一時停止')&&t1>=t0+1,JSON.stringify({s,t0,t1}));
     const po=await outState(pop);
     check('終了暗転: 出力画面の映像は黒',po.n===0||po.op===0,JSON.stringify(po));
-    await page.keyboard.press('ArrowRight');await waitCur(page,names[2]);
+    await page.keyboard.press('ArrowLeft');await waitCur(page,names[2]); // 終了（暗転中）は「前へ」で最後のキューに戻る（「次へ」は何も起きない）
     await page.waitForTimeout(500);
     const t2=await aSec(page);
     check('終了暗転を解除しても、音声は続いている（最初から鳴り直さない）',(await aState(page)).lbl.includes('再生中')&&t2>=t1,JSON.stringify({t1,t2}));

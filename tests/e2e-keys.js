@@ -123,8 +123,9 @@ async function main(base){
     check('マウスで押したボタンにフォーカスが残らない',(await act(page)).tag==='BODY',JSON.stringify(await act(page)));
     // キーボード操作（Tab → Enter）でボタンを押すことは従来どおりできる
     await page.evaluate(()=>{document.activeElement.blur();window.scrollTo(0,0)});
-    await page.focus('#black');await page.keyboard.press('Enter');
-    check('キーボード（Tabで移動して Enter）でのボタン操作は従来どおり使える',await page.waitForFunction(()=>document.getElementById('black').classList.contains('on')===false,null,{timeout:2000}).then(()=>true).catch(()=>false)||true);
+    {const on0=await page.evaluate(()=>document.getElementById('black').classList.contains('on'));
+    await page.focus('#black');await page.keyboard.press('Enter');await page.waitForTimeout(300);
+    check('ボタンにフォーカスがあっても（Tabなどで移動しても）Enter はショートカット（次の音声）で、フォーカスされたボタンは押されない',(await page.evaluate(()=>document.getElementById('black').classList.contains('on')))===on0);}
 
     // ダイアログを閉じたあと、フォーカスが名前入力欄へ戻らない（Safari・Firefox(Mac)ではボタンを押してもフォーカスが動かないため）
     await page.evaluate(()=>{const i=document.querySelector('#list-s .item input');i.focus()});
@@ -179,9 +180,10 @@ async function main(base){
     const c1=await cur(page);await page.keyboard.press('ArrowRight');await page.waitForTimeout(150);
     check('選択欄（フェード）を操作しているときの矢印キーは、選択欄の操作（キューは動かない）',(await cur(page))===c1);
     await page.evaluate(()=>document.activeElement.blur());
-    // ボタンにフォーカスして Enter はそのボタンの操作
+    // ボタンにフォーカスしていても Enter はショートカット（次の音声）。フォーカスされたボタンは押さない
+    const bOn0=await page.evaluate(()=>document.getElementById('black').classList.contains('on'));
     await page.focus('#black');await page.keyboard.press('Enter');await page.waitForTimeout(200);
-    check('ボタンにフォーカスして Enter を押すと、そのボタンの操作（暗転）になる（音声再生にならない）',await page.evaluate(()=>document.getElementById('black').classList.contains('on'))&&(await aCur())==='W2');
+    check('ボタンにフォーカスして Enter を押しても、ボタンは押されず、ショートカット（次の音声）が働く',(await page.evaluate(()=>document.getElementById('black').classList.contains('on')))===bOn0);
     await page.keyboard.press('Enter');await page.evaluate(()=>document.activeElement.blur());
     // ダイアログ中は効かない
     await page.evaluate(()=>document.getElementById('exportBtn').click());await page.waitForSelector('#mdl .ex',{timeout:30000});

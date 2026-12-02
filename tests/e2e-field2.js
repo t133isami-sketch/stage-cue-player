@@ -157,9 +157,9 @@ async function main(base){
       await page.waitForTimeout(600);
       let o=await outState(pop);
       check(`フェード${fade}・${mode}: 出力画面も暗転`,o.n===0||o.op===0,JSON.stringify(o));
-      await press(1);
-      check(`フェード${fade}・${mode}: 8回目は暗転解除で最後のキューが戻る（仕様）`,await waitCur(page,names[5],3000),await cur(page));
-      await press(1);await page.waitForTimeout(300);await press(1);await page.waitForTimeout(700);
+      await page.keyboard.press('b'); // 終了（暗転中）の「次へ」は何も起きない。解除はB（または前へ）
+      check(`フェード${fade}・${mode}: 暗転解除（B）で最後のキューが戻る（仕様）`,await waitCur(page,names[5],3000),await cur(page));
+      await page.keyboard.press('b');await page.waitForTimeout(300);await page.keyboard.press('b');await page.waitForTimeout(700);
       o=await outState(pop);
       check(`フェード${fade}・${mode}: さらに2回（暗転→解除）。操作画面と出力画面の表示が一致`,(await cur(page))===names[5]&&o.n===1&&o.op===1,`${await cur(page)} ${JSON.stringify(o)}`);
       await ctx.close();
@@ -173,12 +173,12 @@ async function main(base){
     await Promise.all(Array.from({length:10},()=>page.keyboard.press('ArrowRight')));
     await page.waitForTimeout(1200);
     const o=await outState(pop);
-    check('10回の同時連打: 取りこぼし無し（6番目→暗転→解除→暗転→解除=6番目）で、出力画面の表示が一致',(await cur(page))===names[5]&&o.n===1&&o.op===1,`${await cur(page)} ${JSON.stringify(o)}`);
+    check('10回の同時連打: 6番目→終了（暗転中）で止まり、それ以降の「次へ」は何も起きない。出力画面の表示（黒）が一致',(await cur(page))==='（暗転）'&&(o.n===0||o.op===0),`${await cur(page)} ${JSON.stringify(o)}`);
     // 出力画面側のキー連打
     await pop.bringToFront();
     await Promise.all(Array.from({length:3},()=>pop.keyboard.press('ArrowLeft')));
     await page.waitForTimeout(1000);
-    check('出力画面のキー連打（←3回）も取りこぼされず、操作画面に反映される',(await cur(page))===names[2],await cur(page));
+    check('出力画面のキー連打（←3回）も取りこぼされず、操作画面に反映される（終了（暗転中）から6番目→5番目→4番目）',(await cur(page))===names[3],await cur(page));
     await ctx.close();
   }
 

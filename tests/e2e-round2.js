@@ -645,6 +645,40 @@ async function main(base){
     await ctx.close();
   }
 
+  head('終了（暗転中）でも、終盤で止めた音声は「停止中」。Sキー・トグルで止めた位置から再開できる');
+  {
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,aud5],'終了終盤班');
+    await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(500); // 終了（暗転中）
+    check('終了（暗転中）に入った',(await H.text(page,'#curName'))==='（暗転）');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>/^0:0[34] /.test(document.getElementById('aTime').textContent),null,{timeout:10000});
+    await page.waitForFunction(()=>/^0:04 /.test(document.getElementById('aTime').textContent),null,{timeout:10000}).catch(()=>{});
+    await page.keyboard.press('s');await page.waitForTimeout(400);
+    const x=await page.evaluate(()=>({lbl:document.getElementById('aCurLbl').textContent,t:document.getElementById('aTime').textContent,sl:document.getElementById('aSeek').disabled,tog:document.getElementById('aToggle').textContent.replace(/\s/g,''),td:document.getElementById('aToggle').disabled}));
+    check('終盤でSで止めても、一時停止中・トグル「再開」（押せる）・スライダー有効',/一時停止中/.test(x.lbl)&&x.tog==='再開'&&!x.td&&!x.sl,JSON.stringify(x));
+    await page.keyboard.press('s');await page.waitForTimeout(300);
+    check('Sで止めた位置から再開できる（再生中）',/（再生中）/.test(await H.text(page,'#aCurLbl')));
+    await page.waitForFunction(()=>!/再生中/.test(document.getElementById('aCurLbl').textContent),null,{timeout:8000}).catch(()=>{});
+    await ctx.close();
+  }
+
+  head('Enterは、ボタンにフォーカスがあっても（Tabなどでも）常に「次の音声」。ボタンは押さない');
+  {
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,aud],'Enterボタン班');
+    await page.keyboard.press('Tab');
+    await page.focus('#stageBtn');
+    await page.keyboard.press('Enter');await page.waitForTimeout(700);
+    check('ステージ表示ボタンにフォーカスがあってEnter: ステージは開かず、次の音声が再生される',!(await page.evaluate(()=>document.body.classList.contains('stage')))&&/再生中/.test(await lbl(page)),await lbl(page));
+    await page.focus('#openOut');
+    const n0=ctx.pages().length;
+    await page.keyboard.press('Enter');await page.waitForTimeout(700);
+    check('「出力画面を開く」にフォーカスがあってEnter: 出力画面は開かない',ctx.pages().length===n0,String(ctx.pages().length)+'/'+n0);
+    check('ページエラーが無い（Enterとボタン）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
   head('フェード設定: 本番モード中はロック。セレクト操作中はアプリのショートカットを動かさない');
   {
     const {ctx,page,st}=await mk(base,[H.FILES.png1,aud],'フェード班');
