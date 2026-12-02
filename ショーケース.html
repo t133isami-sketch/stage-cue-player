@@ -2540,10 +2540,20 @@ document.addEventListener('mousedown',e=>{ // セレクトをクリックした�
 },true);
 document.addEventListener('change',e=>{if(e.target&&e.target.tagName==='SELECT')setTimeout(()=>{selOpen=false},0)},true);
 document.addEventListener('focusout',e=>{if(e.target&&e.target.tagName==='SELECT')selOpen=false},true);
+// セレクトのドロップダウンが閉じたら（Escで閉じる・外をクリックして閉じるなど、変更の有無にかかわらず）フォーカスを外して、キーをアプリ側に戻す
+function watchSelectClose(el){
+  if(el._watch)return;let was=false;
+  const stop=()=>{clearInterval(iv);el._watch=null};
+  const iv=setInterval(()=>{let o;try{o=el.matches(':open')}catch(x){stop();return}
+    if(o)was=true;else if(was){stop();if(document.activeElement===el)try{el.blur()}catch(x){}}},80);
+  el._watch=stop;setTimeout(()=>{if(el._watch===stop)stop()},60000);
+}
+document.addEventListener('mousedown',e=>{if(e.target&&e.target.tagName==='SELECT')watchSelectClose(e.target)},true);
 // セレクトの操作が終わったら（Esc・Enter）、フォーカスを外してキーをアプリ側に戻す（変更の有無にかかわらず）
 document.addEventListener('keydown',e=>{
   const el=e.target;
   if(el&&el.tagName==='SELECT'&&(e.key==='Escape'||e.key==='Enter')){selOpen=false;setTimeout(()=>{try{el.blur()}catch(x){}},0)}
+  else if(el&&el.tagName==='SELECT'&&(e.key===' '||(e.altKey&&e.key==='ArrowDown')))watchSelectClose(el); // キーボードで開いた場合も、閉じたら外す
 },true);
 document.addEventListener('keydown',e=>{
   if(!pid)return;
