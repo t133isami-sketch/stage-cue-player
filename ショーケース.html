@@ -1373,7 +1373,13 @@ async function reorder(k,from,to){ // to: 移動後のインデックス
   const cur=getIdx(k)>=0?a[getIdx(k)]:null;
   const [c]=a.splice(from,1);
   a.splice(to,0,c);
+  const oldIdx=getIdx(k);
   if(cur)setIdx(k,a.indexOf(cur));
+  if(k==='s'&&cur&&idx!==oldIdx){ // 今のキューの位置が変わっても、止めた動画の位置・状態は引き継ぐ（暗転中の並べ替えで0:00に戻さない）
+    if(vPaused&&vPaused.idx===oldIdx)vPaused.idx=idx;
+    if(darkIdx===oldIdx)darkIdx=idx;
+    if(endedHold===oldIdx)endedHold=idx;
+  }
   await saveProj();await render();
 }
 let dragFrom=-1,dragK=null,dragCancel=false;

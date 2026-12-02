@@ -487,6 +487,27 @@ async function main(base){
     await ctx.close();
   }
 
+  head('画面キューの並べ替え（↑↓）でも、暗転中の動画の位置・停止状態は保たれ、解除後も同じ位置から');
+  {
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,vid],'並べ替え位置班');
+    await H.openOutput(ctx,page);await page.bringToFront();
+    await page.click('#list-s .item:nth-child(2) .ops button:nth-of-type(1)');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>2},null,{timeout:15000});
+    await page.click('#vToggle');await page.waitForTimeout(500);
+    const t1=(await pvV(page)).t;
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    const before=await page.evaluate(()=>({tm:document.getElementById('vTime').textContent,sv:+document.getElementById('vSeek').value,vt:document.getElementById('vToggle').textContent.replace(/\s/g,''),dis:document.getElementById('vToggle').disabled}));
+    await page.click('#list-s .item:nth-child(2) .ops button:nth-of-type(2)');await page.waitForTimeout(800);
+    const after=await page.evaluate(()=>({tm:document.getElementById('vTime').textContent,sv:+document.getElementById('vSeek').value,vt:document.getElementById('vToggle').textContent.replace(/\s/g,''),dis:document.getElementById('vToggle').disabled,first:document.querySelector('#list-s .item input').value}));
+    check('暗転中に↑で並べ替えても、動画の時間表示・スライダー・トグルは変わらない（0:00に戻らない）',after.tm===before.tm&&after.sv===before.sv&&after.vt===before.vt&&after.dis===before.dis&&!/^0:00 \//.test(after.tm)&&/R2-VID/.test(after.first),JSON.stringify({before,after}));
+    await page.keyboard.press('b');
+    await page.waitForFunction(()=>!!document.querySelector('#pvLayer video'),null,{timeout:8000});await page.waitForTimeout(1000);
+    const a=await pvV(page);
+    check('暗転を解除すると、並べ替えがなかった場合と同じく止めた位置（約'+t1.toFixed(1)+'秒）で止まったまま',a&&a.p&&Math.abs(a.t-t1)<0.6,JSON.stringify({t1,a}));
+    check('ページエラーが無い（並べ替えと暗転）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
   head('ステージ表示の暗転ボタンの色は、実際の暗転状態（コントロールの暗転ボタン）と一致する');
   {
     const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'ステージ暗転色班');
