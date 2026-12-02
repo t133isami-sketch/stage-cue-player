@@ -92,6 +92,10 @@ async function main(base){
     let ok=true;const seen=[];
     for(let i=0;i<4;i++){const t=await tog(page,'vToggle');seen.push(t);ok=ok&&t==='❚❚一時停止|off';await page.waitForTimeout(250)}
     check('終了後、トグルは常に押せない「❚❚ 一時停止」（本番モード）',ok,seen.join(','));
+    await page.keyboard.press('b');await page.waitForTimeout(500);await page.keyboard.press('b');
+    let ok2=true;const seen2=[];
+    for(let i=0;i<6;i++){const x=await tog(page,'vToggle');seen2.push(x);ok2=ok2&&x==='❚❚一時停止|off';await page.waitForTimeout(300)}
+    check('終了した動画は、暗転→解除を挟んでも、常に押せない「❚❚ 一時停止」のまま',ok2,seen2.join(','));
     check('「最初から」は押せて、0秒から再生し直せる',!(await page.evaluate(()=>document.getElementById('vRestart').disabled))&&await (async()=>{await page.click('#vRestart');return page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime<1.5},null,{timeout:5000}).then(()=>true).catch(()=>false)})());
     check('ページエラーが無い（動画終了）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
@@ -251,6 +255,11 @@ async function main(base){
     const {ctx,page,st}=await mk(base,[H.FILES.png1,aud],'フェード班');
     await page.click('#startBtn');
     check('本番モード中はフェード設定を変更できない（inert）',await page.evaluate(()=>document.getElementById('fadeSel').hasAttribute('inert')));
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    await page.evaluate(()=>document.getElementById('fadeSel').focus());
+    const f0=await page.evaluate(()=>document.getElementById('fadeSel').value);
+    await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await page.waitForTimeout(500);
+    check('本番モード: セレクトにフォーカスを当てて↓・Enterを押しても、次の音声は動かない',!/再生中/.test(await lbl(page))&&(await page.evaluate(()=>document.getElementById('fadeSel').value))===f0,await lbl(page));
     await page.click('#endBtn');
     check('本番を終えると変更できるように戻る',!(await page.evaluate(()=>document.getElementById('fadeSel').hasAttribute('inert'))));
     await page.click('#fadeSel');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await page.waitForTimeout(500);

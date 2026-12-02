@@ -1502,6 +1502,7 @@ function goTo(i){
   // 「動画を停止」「暗転（B）」で止めた動画を、そのまま同じキューとして再表示するときは、止めた位置から再開する
   const resume=!!(vPaused&&vPaused.idx===i&&sc[i].fileId&&vPaused.id===sc[i].fileId);
   const wasPaused=resume&&!!vPaused.paused; // 暗転の前から止めていた動画は、解除後も止めたまま
+  endedHold=(resume&&vPaused.ended)?i:-1; // 終了していた動画は、暗転を挟んでも終了のまま（押せない「❚❚ 一時停止」）
   vPaused=null;endBlack=false;
   const wasBlack=blackOn;
   if(wasBlack&&darkIdx===i&&idx===i){ // 暗転の下で再生・停止していた動画: 読み込み直さず、そのまま映す
@@ -1611,11 +1612,13 @@ function playNextAudio(){
 // 動画の操作（一時停止・再開・最初から）。プレビュー・ステージ・出力画面の動画に同じ操作を送る（画面キューは進めない）
 // 暗転中（B・停止）は、再開＝止めた位置から／最初から＝0秒から、画面を戻して再生する
 // 動画が最後まで再生し終わった状態（ended が立たない場合も、停止していて末尾まで来ていれば終了とみなす。観測によって揺れない）
-const vEnded=v=>!!v&&(v.ended||(v.paused&&isFinite(v.duration)&&v.duration>0&&v.currentTime>=v.duration-0.05));
+let endedHold=-1; // 終了していた動画を暗転の解除で映し直したキュー（読み込み直しの間も、終了のままとして扱う）
+const vEnded=v=>!!v&&(v.ended||(v.paused&&((endedHold===idx&&idx>=0)||(isFinite(v.duration)&&v.duration>0&&v.currentTime>=v.duration-0.05))));
 const stVideo=()=>$('stLayer').querySelector('video');
 const curVideoCue=()=>{const c=pid&&proj()?cues()[idx]:null;return c&&c.kind==='video'?c:null};
 function videoOp(op){ // 'pause' | 'play' | 'restart'
   if(!curVideoCue())return;
+  if(op!=='pause')endedHold=-1;
   flash(op==='restart'?'vRestart':'vToggle');
   if(blackOn&&endBlack){ // 終了（暗転中）は従来どおり: 再開＝止めた位置から／最初から＝0秒から、画面を戻して再生
     if(op==='pause')return;
@@ -1766,6 +1769,7 @@ addEventListener('pointerup',()=>{ // 離したら位置の表示を再開し、
 });
 addEventListener('pointercancel',()=>{vDrag=aDrag=false});
 $('vSeek').addEventListener('input',()=>{
+  endedHold=-1;
   const v=pvVideo();if(!v||!(v.duration>0))return;
   vSeekBegin();
   const t=v.duration*$('vSeek').value/1000;
