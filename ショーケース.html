@@ -2086,7 +2086,8 @@ $('goA').onclick=playNextAudio;
 $('vRestart').onclick=()=>videoOp('restart');$('vToggle').onclick=()=>{const v=pvVideo();videoOp(v&&!blackOn?(!v.paused&&!vEnded(v)?'pause':'play'):($('vToggle').dataset.act==='pause'?'pause':'play'))}; // 表示ではなく実際の動画の状態から決める（連打でも押した回数が反映される）
 $('aRestart').onclick=userRestartAudio;$('aToggle').onclick=userToggleAudioBtn;
 // フェードは「いま開いているプロジェクト」の設定（プロジェクトごとに保存・書き出しZIPにも含める）
-$('fadeSel').onchange=e=>{const p=proj();if(!p)return;if(live){e.target.value=String(p.fade);return}p.fade=parseFloat(e.target.value);saveProj()};
+$('fadeSel').onchange=e=>{const p=proj();const el=e.target;setTimeout(()=>{try{el.blur()}catch(x){}},0); // 値を変えたら直ちにフォーカスを外す（直後の矢印・B・Enterがショートカットとして働く。値が勝手に変わらない）
+  if(!p)return;if(live){el.value=String(p.fade);return}p.fade=parseFloat(el.value);saveProj()};
 $('fadeSel').addEventListener('mousedown',e=>{if(live)e.preventDefault()});
 $('fadeSel').addEventListener('keydown',e=>{if(live&&e.key!=='Tab'&&e.key!=='Escape')e.preventDefault()});
 $('openOut').onclick=async()=>{
@@ -2103,6 +2104,7 @@ $('openOut').onclick=async()=>{
   setTimeout(()=>send({type:'ping'}),800);
 };
 $('projSel').onchange=async e=>{
+  {const el=e.target;setTimeout(()=>{try{el.blur()}catch(x){}},0)} // 変更直後にフォーカスを外す（キーがショートカットとして働く）
   const id=e.target.value;
   if(id===pid)return;
   const ok=await openProject(id);

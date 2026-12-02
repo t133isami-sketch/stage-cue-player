@@ -885,6 +885,37 @@ async function main(base){
     await ctx.close();
   }
 
+  head('フェード／プロジェクト選択を変更した直後も、フォーカスが残らず、矢印・B・Enterがショートカットとして働く（値が勝手に変わらない）');
+  for(const liveMode of [false,true]){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2,aud],'フェード直後班'+(liveMode?'L':'E'));
+    await H.openOutput(ctx,page);await page.bringToFront();
+    if(!liveMode){
+      await page.selectOption('#fadeSel','0.2');await page.waitForTimeout(300);
+      const f0=await page.evaluate(()=>document.getElementById('fadeSel').value);
+      check('編集画面: フェードを変更した直後、セレクトにフォーカスが残らない',(await page.evaluate(()=>document.activeElement&&document.activeElement.id))!=='fadeSel');
+      await page.keyboard.press('ArrowRight');await page.waitForTimeout(350);
+      check('変更直後の→でキューが進む（フェード値は変わらない）',(await H.text(page,'#curName'))===H.M.pngName&&(await page.evaluate(()=>document.getElementById('fadeSel').value))===f0,await H.text(page,'#curName'));
+      await page.keyboard.press('ArrowLeft');await page.waitForTimeout(350);
+      check('←で戻る（フェード値は変わらない）',(await H.text(page,'#curName'))==='—'&&(await page.evaluate(()=>document.getElementById('fadeSel').value))===f0);
+      await page.selectOption('#fadeSel','0.5');await page.waitForTimeout(200);
+      await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+      await page.selectOption('#fadeSel','1');await page.waitForTimeout(200);
+      await page.keyboard.press('b');await page.waitForTimeout(300);
+      check('変更直後のBで暗転に入れる',/暗転中/.test(await H.text(page,'#black')));
+      await page.keyboard.press('b');await page.waitForTimeout(300);
+      await page.selectOption('#fadeSel','0.5');await page.waitForTimeout(200);
+      await page.keyboard.press('Enter');await page.waitForTimeout(800);
+      check('変更直後のEnterで次の音声が再生される（セレクトの選択肢は開かない）',/再生中/.test(await lbl(page)),await lbl(page));
+    }else{
+      await page.click('#startBtn');
+      await page.focus('#fadeSel');
+      const f0=await page.evaluate(()=>document.getElementById('fadeSel').value);
+      await page.keyboard.press('ArrowDown');await page.waitForTimeout(200);
+      check('本番モード: フェード値は矢印キーでも変わらない（ロック）',(await page.evaluate(()=>document.getElementById('fadeSel').value))===f0);
+    }
+    await ctx.close();
+  }
+
   head('開始前（未表示）の境界でも暗転は壊れない: 未表示で暗転→次へで1番目へ（暗転維持・動画は自動再生しない）／1番目で暗転→前へで未表示へ（暗転維持）');
   for(const route of ['編集','本番','ステージ'])for(const via of ['キー','ボタン']){
     if(route==='ステージ'&&via==='ボタン'){} // ステージではタップ（左・右）を使う
