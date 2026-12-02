@@ -246,6 +246,39 @@ async function main(base){
     await ctx.close();
   }
 
+  head('ステージ表示の暗転ボタンの色は、実際の暗転状態（コントロールの暗転ボタン）と一致する');
+  {
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'ステージ暗転色班');
+    await page.click('#startBtn');await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
+    await page.click('#stageBtn');await page.waitForTimeout(500);
+    const on=()=>page.evaluate(()=>({st:document.getElementById('stB').classList.contains('on'),ct:document.getElementById('black').classList.contains('on')}));
+    let x=await on();check('キューを表示中: 暗転ボタンは赤くない（ステージ・コントロールとも）',!x.st&&!x.ct,JSON.stringify(x));
+    await page.keyboard.press('b');await page.waitForTimeout(300);x=await on();check('暗転中: 赤（両方）',x.st&&x.ct,JSON.stringify(x));
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    await page.mouse.click(60,300,{button:'right'});await page.waitForTimeout(300); // 前へ（touchは不要）→ 開始前
+    x=await on();check('「まだ何も表示していません」: ステージの暗転ボタンも赤くない（コントロールと一致）',!x.st&&!x.ct,JSON.stringify(x));
+    await page.evaluate(()=>document.getElementById('stX').click());await page.waitForTimeout(300);
+    await page.click('#stageBtn');await page.waitForTimeout(400);
+    x=await on();check('その状態でステージ表示を開き直しても赤くない',!x.st&&!x.ct,JSON.stringify(x));
+    check('ページエラーが無い（ステージ暗転色）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
+  head('ステージ表示中に←で戻っても、編集画面の前・今・次の表示（サムネイルを含む）がすべて正しい。空になっても自動で作り直す');
+  {
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2,H.FILES.png1,H.FILES.png2],'ステージ戻る班');
+    await page.click('#startBtn');for(let i=0;i<4;i++){await page.keyboard.press('ArrowRight');await page.waitForTimeout(250)}
+    await page.click('#stageBtn');await page.waitForTimeout(500);
+    const cards=()=>page.evaluate(()=>({prev:document.getElementById('prevName').textContent,next:document.getElementById('nextName').textContent,pth:document.getElementById('prevTh').firstChild?1:0,nth:document.getElementById('nextTh').firstChild?1:0}));
+    await page.keyboard.press('ArrowLeft');await page.waitForTimeout(700);
+    let c=await cards();check('ステージ表示中に←で戻ると、前の欄・次の欄の名前とサムネイルがそろっている',c.next!=='（なし）'&&c.prev!=='（なし）'&&c.nth===1&&c.pth===1,JSON.stringify(c));
+    await page.evaluate(()=>{const b=document.getElementById('nextTh');b.innerHTML=''}); // 欄が空になっても
+    await page.waitForTimeout(2500);
+    c=await cards();check('次の欄が空になっても、自動で作り直される',c.nth===1,JSON.stringify(c));
+    check('ページエラーが無い（ステージで戻る）',st.errors.length===0,st.errors.join(' | '));
+    await ctx.close();
+  }
+
   head('音声の停止・再開は、どの経路（トグルボタン／Sキー／ステージの■▶）でも、状態ラベル・スライダー・トグルの表示が完全に同じ');
   {
     const {ctx,page,st}=await mk(base,[aud,H.FILES.png1],'停止経路班');

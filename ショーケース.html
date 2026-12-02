@@ -1293,7 +1293,7 @@ async function thumbEl(cue){
   }
   const el=document.createElement(cue.kind==='video'?'video':'img');
   if(cue.kind==='video'){el.src=url+'#t=0.1';el.preload='metadata';el.muted=true}else el.src=url;
-  el.onerror=()=>el.remove();
+  el.onerror=()=>{const par=el.parentNode;el.remove();if(par&&par.dataset)delete par.dataset.k}; // 読めなかったサムネイルで欄が空のままにならないよう、次の更新で作り直す
   return el;
 }
 let cardTok=0;
@@ -1306,7 +1306,7 @@ async function renderCards(){
   if(my!==cardTok)return;
   targets.forEach((t,i)=>{
     const box=$(t[0]),key=t[1]?(t[1].fileId||t[1].id):'t:'+t[2];
-    if(box.dataset.k===key)return; // 内容が変わったときだけ差し替えてアニメーション
+    if(box.dataset.k===key&&(box.firstChild||!els[i]))return; // 内容が変わったとき（または欄が空になったとき）だけ差し替えてアニメーション
     box.dataset.k=key;box.innerHTML='';
     if(els[i])box.appendChild(els[i]);else box.textContent=t[2];
     pulse(box);
@@ -1339,7 +1339,7 @@ function updateNow(){
   $('pvBox').classList.toggle('dark',blackOn); // 暗転中はプレビューにも「暗転中」と表示
   {const t=bmode==='idle'?'まだ何も表示していません':bmode==='end'?'終了（暗転中）':'暗転中';if($('pvDark').textContent!==t)$('pvDark').textContent=t}
   $('pvBox').classList.toggle('none',!blackOn&&idx>=0&&!!sc[idx]&&sc[idx].kind==='none'&&!sc[idx].fileId); // 無表示のキュー: スクリーンには何も映さない（プレビューに小さく表示）
-  $('stB').classList.toggle('on',blackOn);
+  $('stB').classList.toggle('on',blackShown()); // コントロールの暗転ボタンと同じ判定（何も表示していないだけの状態は赤にしない）
   $('black').textContent=bmode==='idle'?(sc.length?'まだ何も表示していません':'暗転 (B)'):bmode==='end'?'終了（暗転中）(B で解除)':blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
   $('prev').disabled=!(sc.length&&idx>=0); // 戻る先が無い（何も表示していない・キューが空）ときは押せない
@@ -1556,6 +1556,7 @@ function prev(){
 }
 let darkIdx=-1; // 暗転の下で動画を読み込んでいるキュー（出力は黒のまま。解除で映す）
 const darkOn=()=>blackOn&&idx>=0&&darkIdx===idx;
+const blackShown=()=>blackOn&&!(idx<0&&!audioBlack); // 実際に暗転が入っている（「まだ何も表示していません」ではない）
 let audioBlack=false; // 何も表示していない間（画面キューが無い・開始前）の暗転(B)で、音声だけ位置保持で一時停止している
 function toggleBlack(){
   flash('black');
@@ -1733,9 +1734,14 @@ function toggleVideoPause(){
 }
 // 暗転中（動画は外れているが、止めた位置を保持している）: 動画スライダーも音声と同じくシークできる。解除でその位置から再開する
 const blackSeekable=()=>{const c=curVideoCue();return !!(blackOn&&!darkOn()&&c&&vPaused&&vPaused.d>0&&vPaused.idx===idx&&vPaused.id===c.fileId)};
+let lastCardCheck=0;
 function seekTick(){
   if(!pid)return;
   updateMediaBtns();
+  if(Date.now()-lastCardCheck>1000){ // 前・次の欄が空のまま残らないよう見張る（ステージ表示中なども含む）
+    lastCardCheck=Date.now();const sc0=cues();
+    if((prevCueOf(sc0)&&!$('prevTh').firstChild)||(sc0[idx+1]&&!$('nextTh').firstChild))renderCards();
+  }
   const v=pvVideo(),vs=$('vSeek'),vok=!!v&&isFinite(v.duration)&&v.duration>0;
   vs.disabled=!(vok||blackSeekable());
   if(vok){
@@ -1873,7 +1879,7 @@ const noLiveHere=matchMedia('(hover:none) and (any-hover:none)');
 function enterStage(){
   if(stageOn||!pid||noLiveHere.matches)return;
   stageOn=true;document.body.classList.add('stage');
-  $('stB').classList.toggle('on',blackOn);
+  $('stB').classList.toggle('on',blackShown());
   const sc=cues();
   if(!blackOn&&idx>=0&&sc[idx]){ // コントロール側の動画の再生位置・停止状態に合わせて始める
     const v=sc[idx].kind==='video'?pvVideo():null;
