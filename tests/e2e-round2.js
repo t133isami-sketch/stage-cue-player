@@ -769,6 +769,24 @@ async function main(base){
     await ctx.close();
   }
 
+  head('暗転中にスライダーで動かした動画の位置: トグル「再開」でもB解除でも、その位置から再生する');
+  for(const via of ['トグル','B解除']){
+    const {ctx,page,st}=await mk(base,[vid],'暗転スライダー再開班'+via);
+    await page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>1},null,{timeout:15000});
+    await page.keyboard.press('b');await page.waitForTimeout(500);
+    await page.evaluate(()=>{const sl=document.getElementById('vSeek');sl.value=600;sl.dispatchEvent(new Event('input',{bubbles:true}));sl.dispatchEvent(new Event('change',{bubbles:true}))});
+    await page.waitForTimeout(300);
+    const tm=await H.text(page,'#vTime');
+    if(via==='トグル'){await page.click('#vToggle');await page.waitForTimeout(300);check('暗転は維持される（トグル再開）',(await H.text(page,'#curName'))==='（暗転）')}
+    else{await page.keyboard.press('b')}
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000}).catch(()=>{});
+    await page.waitForTimeout(800);
+    const a=await pvV(page);
+    check('暗転中に動かした位置（'+tm+'・約12秒）から再生される（'+via+'）。0:00から再生し直されない',a&&!a.p&&a.t>=11,JSON.stringify({tm,a}));
+    await ctx.close();
+  }
+
   head('S: 音声が押した直前に自然終了していても、「終盤で止めた」として扱い、Sで再開できる');
   {
     const a3=H.makeAudio('R2-END',2,440);
