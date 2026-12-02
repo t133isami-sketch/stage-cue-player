@@ -509,7 +509,9 @@ async function main(base){
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
     check('もう一度「次へ」で「終了（暗転中）」へ移る（「次へ」は押せなくなる・暗転は維持）',/終了（暗転中）/.test(await H.text(page,'#black'))&&await page.evaluate(()=>document.getElementById('go').disabled),await H.text(page,'#black'));
     await page.keyboard.press('ArrowLeft');await page.waitForTimeout(400);
-    check('「前へ」で最後のキューが映る（終了状態の解除は従来どおり）',(await H.text(page,'#curName'))==='PLAINPNG-two');
+    check('暗転経由の終了状態は、「前へ」で終了だけが解け、暗転は残る（暗転の解除はB）',(await H.text(page,'#curName'))==='（暗転）'&&/暗転中/.test(await H.text(page,'#black')));
+    await page.keyboard.press('b');await page.waitForTimeout(400);
+    check('Bで解除すると最後のキューが映る',(await H.text(page,'#curName'))==='PLAINPNG-two');
     await ctx.close();
   }
 
@@ -866,6 +868,50 @@ async function main(base){
     await pv();
     check('通常経由の終了状態は、「前へ」で戻ると画面が映る（従来どおり）',(await H.text(page,'#curName'))==='PLAINPNG-two'&&!/暗転中/.test(await H.text(page,'#black')),await H.text(page,'#curName'));
     await ctx.close();
+  }
+
+  head('ステージ表示でも、暗転経由の終了状態は←で戻っても暗転が残る');
+  for(const liveMode of [false,true]){
+    const {ctx,page,st}=await mk(base,[H.FILES.png1,H.FILES.png2],'ステージ暗転終了班'+(liveMode?'L':'E'));
+    await H.openOutput(ctx,page);await page.bringToFront();if(liveMode)await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
+    await page.click('#stageBtn');await page.waitForTimeout(500);
+    await page.keyboard.press('b');await page.waitForTimeout(300);
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(300); // 終了（暗転中）へ
+    check((liveMode?'本番モード':'編集画面')+'・ステージ: 暗転から終了（暗転中）へ入った',/終了（暗転中）/.test(await H.text(page,'#black')));
+    await page.keyboard.press('ArrowLeft');await page.waitForTimeout(400);
+    check('ステージ内の←で戻っても、暗転は残る（終了状態だけが解ける）',(await H.text(page,'#curName'))==='（暗転）'&&/暗転中/.test(await H.text(page,'#black'))&&!/終了/.test(await H.text(page,'#black')),await H.text(page,'#black'));
+    await ctx.close();
+  }
+
+  head('暗転中にキューを移動して動画キューへ戻っても、動画の位置・状態は保たれる（暗転が止めた動画／自分で止めた動画／終わった動画 × 編集画面・本番モード・ステージ）');
+  {
+    const v6=H.makeVideo('R2-VID6',4,330);
+    for(const route of ['編集','本番','ステージ'])for(const kind of ['暗転が止めた','自分で止めた','終わった']){
+      const {ctx,page,st}=await mk(base,[H.FILES.png1,v6,H.FILES.png2],'暗転往復班'+route+kind);
+      if(route==='本番'){await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn')}
+      await page.click('#list-s .item:nth-child(2) .ops button:nth-of-type(1)');
+      if(kind==='終わった'){await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&v.ended},null,{timeout:15000})}
+      else{
+        await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>1.2},null,{timeout:15000});
+        if(kind==='自分で止めた'){await page.click('#vToggle');await page.waitForTimeout(400)}
+      }
+      const t1=(await pvV(page)).t;
+      await page.keyboard.press('b');await page.waitForTimeout(500);
+      if(route==='ステージ'){await page.click('#stageBtn');await page.waitForTimeout(500)}
+      await page.keyboard.press('ArrowLeft');await page.waitForTimeout(350);
+      await page.keyboard.press('ArrowRight');await page.waitForTimeout(350);
+      const mid=await H.text(page,'#vTime');
+      if(route==='ステージ'){await page.keyboard.press('Escape');await page.waitForTimeout(500)}
+      check(route+'・'+kind+'動画: 暗転中に前→次で戻っても、時間表示は保たれる（0:00に戻らない）',!/^0:00 \//.test(mid),mid);
+      await page.keyboard.press('b');
+      await page.waitForFunction(()=>!!document.querySelector('#pvLayer video'),null,{timeout:8000}).catch(()=>{});await page.waitForTimeout(1500);
+      const a=await pvV(page);
+      if(kind==='暗転が止めた')check(route+'・暗転が止めた動画: 解除で止めた位置（約'+t1.toFixed(1)+'秒）から再開（0:00から再生し直されない）',a&&a.t>=t1-0.3,JSON.stringify({t1,a}));
+      else if(kind==='自分で止めた')check(route+'・自分で止めた動画: 解除後も止まったまま（位置保持）',a&&a.p&&Math.abs(a.t-t1)<0.6,JSON.stringify({t1,a}));
+      else check(route+'・終わった動画: 解除後も終わったまま（最終フレーム）',a&&a.p&&a.t>=3.5,JSON.stringify({t1,a}));
+      await ctx.close();
+    }
   }
 
   head('S: 音声が押した直前に自然終了していても、「終盤で止めた」として扱い、Sで再開できる');
