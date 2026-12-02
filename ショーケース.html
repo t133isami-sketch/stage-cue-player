@@ -725,7 +725,7 @@ document.getElementById('app').innerHTML=`
 <ol>
 <li>「＋ 新しい班」で作成し、画像・動画（画面キュー）と音声（音声キュー）を追加して並べる</li>
 <li>「出力画面を開く」で投影用のウィンドウを開き、プロジェクターの画面へ動かして、ダブルクリックか <kbd>F</kbd> キーで全画面にする</li>
-<li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転（Bでの暗転中は音声が自動で一時停止し、解除すると続きから再生します。最後のキューの後の暗転＝「終了（暗転中）」では、音声は止まりません）、<kbd>Enter</kbd> で次の音声、<kbd>S</kbd> で音声停止、<kbd>Esc</kbd> で本番を終了</li>
+<li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転（Bでの暗転中は音声が自動で一時停止し、解除すると続きから再生します。最後のキューの後の暗転＝「終了（暗転中）」では、音声は止まりません）、<kbd>Enter</kbd> で次の音声（Sで止めた直後でも次の音声へ進みます）、<kbd>S</kbd> で音声を止める・もう一度押すと止めた位置から再開、<kbd>Esc</kbd> で本番を終了</li>
 </ol>
 <dl><dt>出力画面を開く</dt><dd>別ウィンドウ（投影用）を開きます。押すたびに新しいウィンドウが開き、どれも同じ表示になります。</dd>
 <dt>ステージ表示</dt><dd>いま見ている画面をそのまま全画面にして映します（ウィンドウを分けられないスマホ・1画面だけのとき用）。✕ で戻ります。</dd></dl>
@@ -779,16 +779,14 @@ document.getElementById('app').innerHTML=`
       <button id="go" class="mainBtn"><span class="bl">次へ</span><span class="bk">→</span></button>
       <div class="mgrp vid" role="group" aria-label="動画の操作"><span class="gl" title="動画の操作（いま映っている動画）">🎬<small>動画</small></span>
         <button type="button" id="vRestart" class="mBtn" title="動画を最初（0秒）から再生" aria-label="動画を最初から再生"><span class="sy">⏮</span><span class="sl">最初から</span></button>
-        <button type="button" id="vPause" class="mBtn" title="動画を一時停止（位置を保持）" aria-label="動画を一時停止"><span class="sy">❚❚</span><span class="sl">一時停止</span></button>
-        <button type="button" id="vResume" class="mBtn" title="動画を止めたところから再生" aria-label="動画を止めたところから再生"><span class="sy">▶</span><span class="sl">再開</span></button></div>
+        <button type="button" id="vToggle" class="mBtn" title="動画を一時停止（位置を保持）" aria-label="動画を一時停止"><span class="sy">❚❚</span><span class="sl">一時停止</span></button></div>
       <div class="mgrp aud" role="group" aria-label="音声の操作"><span class="gl" title="音声の操作（音声キュー）">🔊<small>音声</small></span>
         <button type="button" id="goA" class="mBtn" title="次の音声を再生（Enter）。再生中なら中断して次へ"><span class="sy">♪▶</span><span class="sl">次の音声 <kbd>Enter</kbd></span></button>
-        <button type="button" id="aRestart" class="mBtn" title="いまの音声を最初（0秒）から再生（音声を止めるには S キー）" aria-label="音声を最初から再生"><span class="sy">⏮</span><span class="sl">最初から</span></button>
-        <button type="button" id="aPause" class="mBtn" title="音声を一時停止（位置を保持）" aria-label="音声を一時停止"><span class="sy">❚❚</span><span class="sl">一時停止</span></button>
-        <button type="button" id="aResume" class="mBtn" title="音声を止めたところから再生" aria-label="音声を止めたところから再生"><span class="sy">▶</span><span class="sl">再開</span></button></div>
+        <button type="button" id="aRestart" class="mBtn" title="いまの音声を最初（0秒）から再生（S キーで止める・再開）" aria-label="音声を最初から再生"><span class="sy">⏮</span><span class="sl">最初から</span></button>
+        <button type="button" id="aToggle" class="mBtn" title="音声を一時停止（位置を保持）。止まっている間は、止めた位置から再開（S キーも同じ）" aria-label="音声を一時停止"><span class="sy">❚❚</span><span class="sl">一時停止</span></button></div>
     </div>
     <div id="keys">
-      <div class="small"><b>ショートカット（編集画面・本番モード中とも。文字入力中を除く）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 音声再生</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声を止める</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
+      <div class="small"><b>ショートカット（編集画面・本番モード中とも。文字入力中を除く）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 次の音声</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声を止める・再開</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
     </div>
     <div id="screenCtl">
     <h3>画面（前・今・次）</h3>
@@ -1345,7 +1343,7 @@ function updateNow(){
   $('aCurLbl').textContent='今の音声'+(audioPlaying?(audioHeld?'（一時停止中）':'（再生中）'):'');
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
-  $('goA').disabled=!(ac[aidx+1]||(!audioPlaying&&audioStoppedOk())); // 次の音声が無いとき（最後の音声・音声なし）は押せない
+  $('goA').disabled=!ac[aidx+1]; // 次の音声が無いとき（最後の音声・音声なし）は押せない
   updateMediaBtns();
   updateMarks();
 }
@@ -1579,7 +1577,7 @@ function playNextAudio(){
   flash('goA');
   // Enter＝「次の音声を再生」。再生中に押すと、いまの音声を中断して次が始まる。次が無い（最後の音声）ときは何も起きない
   // （終了後も、最後の音声のリピートにはならない。もう一度聞くときは一覧の▶）
-  if(audioStopped&&audioStoppedOk()){resumeStopped();return} // Sで止めたあとは、止めた音声を止めた位置から再開（次の音声へは進まない）
+  // Sで止めた直後でも、Enter は常に次の音声へ進む（止めた音声の再開は S／再開ボタン）
   if(!ac[aidx+1])return;
   playAudio(aidx+1);
 }
@@ -1589,7 +1587,7 @@ const stVideo=()=>$('stLayer').querySelector('video');
 const curVideoCue=()=>{const c=pid&&proj()?cues()[idx]:null;return c&&c.kind==='video'?c:null};
 function videoOp(op){ // 'pause' | 'play' | 'restart'
   if(!curVideoCue())return;
-  flash(op==='pause'?'vPause':op==='play'?'vResume':'vRestart');
+  flash(op==='restart'?'vRestart':'vToggle');
   if(blackOn){
     if(op==='pause')return;
     if(op==='restart')vPaused=null;
@@ -1606,10 +1604,17 @@ function videoOp(op){ // 'pause' | 'play' | 'restart'
 }
 // 音声の操作。一時停止は位置を保持し（自動の「暗転で一時停止→解除で再開」とは別に、本人が止めたものは暗転解除では再開しない）、最初からは0秒から鳴らし直す
 let audioUserPaused=false;
-function userPauseAudio(){if(!audioPlaying||audioHeld)return;flash('aPause');audioUserPaused=true;pauseAudio()}
+function userPauseAudio(){if(!audioPlaying||audioHeld)return;flash('aToggle');audioUserPaused=true;pauseAudio()}
 function userResumeAudio(){
   if(!audioPlaying&&audioStoppedOk()){resumeStopped();return}
-  if(!audioPlaying||!audioHeld)return;flash('aResume');resumeAudio(true);
+  if(!audioPlaying||!audioHeld)return;flash('aToggle');resumeAudio(true);
+}
+// トグル: ボタンは再生中なら「一時停止」、止まっている間は「再開」（表示と動作が一致）。Sキーは再生中なら止め（位置を保持）、止まっている間は止めた位置から再開
+const audioIsPlaying=()=>audioPlaying&&!audioHeld;
+function userToggleAudioBtn(){if(audioIsPlaying())userPauseAudio();else userResumeAudio()}
+function userToggleAudioKey(){
+  if(audioPlaying&&!(audioHeld&&audioUserPaused))userStopAudio();
+  else userResumeAudio();
 }
 function userRestartAudio(){
   const ac=(proj()||{}).audioCues||[];
@@ -1622,12 +1627,22 @@ function updateMediaBtns(){
   const vc=curVideoCue(),v=pvVideo(),ac=proj().audioCues;
   const canResume=!!(vPaused&&blackOn&&idx>=0&&vc&&vPaused.idx===idx&&vc.fileId===vPaused.id);
   const set=(id,dis)=>{const b=$(id);if(b.disabled!==dis)b.disabled=dis};
+  // トグルボタン: 再生中は「❚❚ 一時停止」、止まっている間は「▶ 再開」（押すと次に何が起きるかを表示する）
+  const setTog=(id,nm,playing,dis)=>{
+    const b=$(id),sy=playing?'❚❚':'▶',sl=playing?'一時停止':'再開',al=playing?nm+'を一時停止':nm+'を止めたところから再生';
+    const y=b.querySelector('.sy'),l=b.querySelector('.sl');
+    if(y.textContent!==sy)y.textContent=sy;if(l.textContent!==sl)l.textContent=sl;
+    if(b.getAttribute('aria-label')!==al){b.setAttribute('aria-label',al);b.title=playing?nm+'を一時停止（位置を保持）':nm+'を止めたところから再生'}
+    b.dataset.act=playing?'pause':'resume';
+    set(id,dis);
+  };
   set('vRestart',!vc);
-  set('vPause',!(vc&&!blackOn&&v&&!v.paused&&!v.ended));
-  set('vResume',!(vc&&(blackOn?canResume:(v&&(v.paused||v.ended)))));
+  const vPlay=!!(vc&&!blackOn&&v&&!v.paused&&!v.ended);
+  setTog('vToggle','動画',vPlay,!(vc&&(vPlay||(blackOn?canResume:(v&&(v.paused||v.ended))))));
   set('aRestart',!ac.length);
-  set('aPause',!(audioPlaying&&!audioHeld));
-  set('aResume',!((audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk())));
+  const aPlay=audioIsPlaying();
+  setTog('aToggle','音声',aPlay,!(aPlay||(audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk())));
+  const stS=$('stS');if(stS){const t=aPlay?'■':'▶';if(stS.textContent!==t){stS.textContent=t;stS.title=aPlay?'音声を止める':'音声を止めた位置から再開'}}
 }
 // Sキー・停止: 音声を止める。止めた音声と位置を覚えておき、「再開」（止めた位置から）・「最初から」（0秒から）・Enter／次の音声ボタン（再開）で鳴らし直せる
 let audioStopped=null; // {pid,i,t}
@@ -1636,7 +1651,7 @@ function userStopAudio(){
   if(audioPlaying){const t=lAudio?lAudio.currentTime:aProg.t,i=aidx;stopAudio();audioStopped={pid,i,t:isFinite(t)?t:0};aProg={t:audioStopped.t,d:aProg.d};updateNow()}
   else stopAudio();
 }
-function resumeStopped(){if(!audioStoppedOk())return;const {i,t}=audioStopped;flash('aResume');playAudio(i,t)}
+function resumeStopped(){if(!audioStoppedOk())return;const {i,t}=audioStopped;flash('aToggle');playAudio(i,t)}
 // 暗転（B・末尾の先）: 画面を隠し、音声は一時停止（位置を保持）。暗転を解除すると続きから再生する
 let audioHeld=false;
 function pauseAudio(){
@@ -1824,7 +1839,7 @@ document.addEventListener('fullscreenchange',()=>{if(stageOn&&stFS&&!document.fu
 $('stageBtn').onclick=enterStage;
 $('stX').onclick=e=>{e.stopPropagation();exitStage()};
 $('stA').onclick=e=>{e.stopPropagation();playNextAudio();stShowBtns()};
-$('stS').onclick=e=>{e.stopPropagation();userStopAudio();stShowBtns()};
+$('stS').onclick=e=>{e.stopPropagation();userToggleAudioKey();stShowBtns()};
 $('stB').onclick=e=>{e.stopPropagation();toggleBlack();stShowBtns()};
 $('stReveal').onclick=e=>{e.stopPropagation();stShowBtns()};
 $('stage').addEventListener('click',e=>{
@@ -1916,8 +1931,8 @@ document.addEventListener('drop',e=>{
 });
 $('go').onclick=next;$('prev').onclick=prev;$('black').onclick=toggleBlack;
 $('goA').onclick=playNextAudio;
-$('vRestart').onclick=()=>videoOp('restart');$('vPause').onclick=()=>videoOp('pause');$('vResume').onclick=()=>videoOp('play');
-$('aRestart').onclick=userRestartAudio;$('aPause').onclick=userPauseAudio;$('aResume').onclick=userResumeAudio;
+$('vRestart').onclick=()=>videoOp('restart');$('vToggle').onclick=()=>videoOp($('vToggle').dataset.act==='pause'?'pause':'play');
+$('aRestart').onclick=userRestartAudio;$('aToggle').onclick=userToggleAudioBtn;
 // フェードは「いま開いているプロジェクト」の設定（プロジェクトごとに保存・書き出しZIPにも含める）
 $('fadeSel').onchange=e=>{const p=proj();if(!p)return;p.fade=parseFloat(e.target.value);saveProj()};
 $('openOut').onclick=async()=>{
@@ -2380,7 +2395,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft'){e.preventDefault();prev()}
   else if(e.key==='b'||e.key==='B'){toggleBlack()}
   else if(e.key==='Enter'){e.preventDefault();if(!e.repeat)playNextAudio()}
-  else if(e.key==='s'||e.key==='S'){userStopAudio()}
+  else if(e.key==='s'||e.key==='S'){userToggleAudioKey()}
 });
 
 /* ---- 出力画面との通信 ---- */
@@ -2446,7 +2461,7 @@ function onBcMessage(e){
     else if(m.type==='prev')prev();
     else if(m.type==='blackReq')toggleBlack();
     else if(m.type==='audioNextReq')playNextAudio();
-    else userStopAudio();
+    else userToggleAudioKey();
   }
   else if(m.type==='hbAck')onAck(m);
   else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
