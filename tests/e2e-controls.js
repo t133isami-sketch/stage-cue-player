@@ -402,7 +402,7 @@ async function main(base){
     {const stopped=await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended),null,{timeout:5000}).then(()=>true).catch(()=>false);
     const dbg=await pop.evaluate(()=>window.__els.map(e=>[e.tagName,e.paused,+e.currentTime.toFixed(1),e.muted,e.isConnected]));
     check('音声を停止（ボタン）: 音声キューの音声だけが止まり、動画は流れ続ける',stopped&&await unmutedVid(pop),JSON.stringify(dbg));}
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('s');
     await pop.waitForFunction(()=>window.__els.filter(e=>e.tagName==='AUDIO').some(e=>!e.paused&&e.currentTime>0.05),null,{timeout:8000}).catch(()=>{});
     await page.keyboard.press('s');
     check('Sキーでも音声を停止できる（従来どおり）',await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended),null,{timeout:5000}).then(()=>true).catch(()=>false));
@@ -478,7 +478,7 @@ async function main(base){
     check('音声シークバー: ドラッグした位置（約60%）へ出力画面の音声が移動し、再生を続ける',ao.r>0.5&&ao.r<0.75&&!ao.p,JSON.stringify({...ao,seek:await page.evaluate(()=>{const r=document.getElementById('aSeek').getBoundingClientRect();return [r.top,r.bottom,innerHeight,document.getElementById('aSeek').disabled,document.getElementById('aSeek').value]})}));
     check('音声シークバー: 時間表示が移動後の位置に更新される',/^0:1[1-4] \/ 0:(19|20|21)$/.test(at),at);
     await page.keyboard.press('s');
-    check('音声を停止するとシークバーは操作できなくなり、曲の長さと止めた位置は表示されたまま（0:00 / 0:00 に戻らない）',await page.waitForFunction(()=>document.getElementById('aSeek').disabled&&/ \/ 0:\d\d$/.test(document.getElementById('aTime').textContent)&&document.getElementById('aTime').textContent!=='0:00 / 0:00',null,{timeout:4000}).then(()=>true).catch(()=>false));
+    check('音声を止める（一時停止）と、シークバーは操作できたまま、曲の長さと止めた位置は表示されたまま（0:00 / 0:00 に戻らない）',await page.waitForFunction(()=>!document.getElementById('aSeek').disabled&&/ \/ 0:\d\d$/.test(document.getElementById('aTime').textContent)&&document.getElementById('aTime').textContent!=='0:00 / 0:00',null,{timeout:4000}).then(()=>true).catch(()=>false));
     check('ページエラー・コンソールエラーが無い（シークバー）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
     // 出力画面なし: この端末で再生している音声もシークできる

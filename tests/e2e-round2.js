@@ -24,6 +24,13 @@ async function main(base){
     await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
     await page.keyboard.press('Enter');await page.waitForTimeout(1500);
+    {const sn=()=>page.evaluate(()=>({lbl:document.getElementById('aCurLbl').textContent,sl:document.getElementById('aSeek').disabled,tog:document.getElementById('aToggle').textContent.replace(/\s/g,''),td:document.getElementById('aToggle').disabled}));
+    await page.click('#aToggle');await page.waitForTimeout(400);const byBtn=await sn();
+    await page.click('#aToggle');await page.waitForTimeout(500);
+    await page.keyboard.press('s');await page.waitForTimeout(400);const byKey=await sn();
+    check('本番モード: Sキーで止めても、ボタンで止めたときと完全に同じ（一時停止中・スライダー有効・▶再開）',JSON.stringify(byBtn)===JSON.stringify(byKey)&&/一時停止中/.test(byKey.lbl)&&!byKey.sl&&byKey.tog==='▶再開'&&!byKey.td,JSON.stringify({byBtn,byKey}));
+    await page.keyboard.press('s');await page.waitForTimeout(500);
+    check('本番モード: Sキーで再開すると（再生中）・スライダー有効',/（再生中）/.test((await sn()).lbl)&&!(await sn()).sl);}
     await page.keyboard.press('b');await page.waitForTimeout(400);
     check('暗転中: 音声は一時停止（表示も一時停止中・トグルは▶再開）',/一時停止中/.test(await lbl(page))&&(await tog(page,'aToggle'))==='▶再開|on');
     await page.keyboard.press('s');await page.waitForTimeout(400);
