@@ -70,6 +70,7 @@ section h2{font-size:14px;margin:0 0 8px;color:#aaa;font-weight:600}
 .row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1}
 #black{background:#3a3d42;border-color:#777;color:#d0d3d8;font-size:18px;padding:12px} /* 暗転が入っていないときは灰色 */
+#fadeSel.livelock{opacity:.5;cursor:not-allowed}
 #black.on{background:#c22;border-color:#e55;color:#fff} /* 暗転中だけ赤 */
 #status{color:#888;font-size:13px}
 .preview{flex:1;border:1px solid #333;background:#000;min-height:120px;display:flex;align-items:center;justify-content:center;color:#555;border-radius:4px}
@@ -1291,7 +1292,11 @@ async function renderList(k){
       if(ok)orig=v;
       updateNow();
     };
-    jump.onclick=()=>k==='a'?playAudio(at()):goTo(at());
+    jump.onclick=()=>{
+      if(k==='a')return playAudio(at());
+      if(blackOn&&idx>=0&&!endBlack)moveInBlack(at()); // 暗転中の「ここへジャンプ」も、暗転を保ったままキューだけ移動する（解除はB・暗転ボタン・Escだけ）
+      else goTo(at());
+    };
     up.disabled=i===0;down.disabled=i===a.length-1;
     up.onclick=()=>reorder(k,at(),at()-1);down.onclick=()=>reorder(k,at(),at()+1);
     del.onclick=()=>removeCue(k,at());
@@ -1625,7 +1630,7 @@ async function localPlay(c,at){
   }
   const a=new Audio(url);lAudio=a;
   if(at>0)a.addEventListener('loadedmetadata',()=>{try{a.currentTime=Math.min(at,Math.max(0,(a.duration||at)-0.05))}catch(e){}},{once:true});
-  a.onended=()=>{if(lAudio===a){if(audioHeld&&audioUserPaused){if(aProg.d>0)aProg.t=aProg.d;updateNow();return}lAudio=null;audioPlaying=false;updateNow()}};
+  a.onended=()=>{if(lAudio===a){if(audioHeld&&audioUserPaused){if(aProg.d>0)aProg.t=aProg.d;updateNow();return}aProg={t:a.duration||aProg.t,d:a.duration||aProg.d};lAudio=null;audioPlaying=false;audioEndedAt=Date.now();updateNow()}};
   try{await a.play();if(audioHeld&&lAudio===a)a.pause()}catch(e){failPlay(e&&e.name==='NotAllowedError'?'音声を再生できませんでした。もう一度タップしてください。':BROKEN_AUDIO)}
 }
 function playAudio(i,at,hold){
@@ -1683,7 +1688,7 @@ function videoOp(op){ // 'pause' | 'play' | 'restart'
   seekTick();updateMediaBtns();
 }
 // 音声の操作。一時停止は位置を保持し（自動の「暗転で一時停止→解除で再開」とは別に、本人が止めたものは暗転解除では再開しない）、最初からは0秒から鳴らし直す
-let audioUserPaused=false;
+let audioUserPaused=false,audioEndedAt=0;
 function userPauseAudio(){if(!audioPlaying||audioHeld)return;flash('aToggle');audioUserPaused=true;pauseAudio()}
 function userResumeAudio(){
   if(!audioPlaying&&audioStoppedOk()){resumeStopped();return}
@@ -1696,7 +1701,13 @@ function userResumeAudio(){
 // トグル: ボタンは再生中なら「一時停止」、止まっている間は「再開」（表示と動作が一致）。Sキーは再生中なら止め（位置を保持）、止まっている間は止めた位置から再開
 const audioIsPlaying=()=>audioPlaying&&!audioHeld;
 function userToggleAudioBtn(){if(audioIsPlaying())userPauseAudio();else userResumeAudio()}
-function userToggleAudioKey(){userToggleAudioBtn()} // Sキー・ステージの■▶もトグルボタンと完全に同じ。暗転中の再開は、暗転を保ったまま音だけ出す（Enter・最初からと同じ）
+function userToggleAudioKey(){
+  // Sを押した瞬間の直前（約1.5秒以内）に音声が自然終了していた場合は、「終盤で止めた」ものとして扱う（押した時刻の遅れで終了と重なっても、再開できる）
+  if(!audioPlaying&&!audioStoppedOk()&&aidx>=0&&aProg.d>0&&Date.now()-audioEndedAt<1500){
+    flash('aToggle');audioPlaying=true;audioHeld=true;audioUserPaused=true;aProg={t:aProg.d,d:aProg.d};updateNow();return;
+  }
+  userToggleAudioBtn();
+} // Sキー・ステージの■▶もトグルボタンと完全に同じ。暗転中の再開は、暗転を保ったまま音だけ出す（Enter・最初からと同じ）
 function userRestartAudio(){
   const ac=(proj()||{}).audioCues||[];
   if(!ac.length)return;
@@ -2058,7 +2069,9 @@ $('goA').onclick=playNextAudio;
 $('vRestart').onclick=()=>videoOp('restart');$('vToggle').onclick=()=>{const v=pvVideo();videoOp(v&&!blackOn?(!v.paused&&!vEnded(v)?'pause':'play'):($('vToggle').dataset.act==='pause'?'pause':'play'))}; // 表示ではなく実際の動画の状態から決める（連打でも押した回数が反映される）
 $('aRestart').onclick=userRestartAudio;$('aToggle').onclick=userToggleAudioBtn;
 // フェードは「いま開いているプロジェクト」の設定（プロジェクトごとに保存・書き出しZIPにも含める）
-$('fadeSel').onchange=e=>{const p=proj();if(!p)return;p.fade=parseFloat(e.target.value);saveProj()};
+$('fadeSel').onchange=e=>{const p=proj();if(!p)return;if(live){e.target.value=String(p.fade);return}p.fade=parseFloat(e.target.value);saveProj()};
+$('fadeSel').addEventListener('mousedown',e=>{if(live)e.preventDefault()});
+$('fadeSel').addEventListener('keydown',e=>{if(live&&e.key!=='Tab'&&e.key!=='Escape')e.preventDefault()});
 $('openOut').onclick=async()=>{
   if(noLiveHere.matches)return;
   warn('popup','');
@@ -2405,7 +2418,7 @@ $('pkgIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.len
 // 次へ・前へ・暗転・音声再生/停止・終了ボタン、および各音声キューの▶は本番モード中も通常どおり使える。
 // .left 全体を inert にすると音声キューの▶へのクリックが背後の main に落ちて「次へ」になるため、▶以外だけを個別に inert にする
 // 本番中に編集できないもの（プロジェクトの操作・フェード設定・キューの追加と編集）。出力画面を開く・▶（ジャンプ）・音声や動画の操作は使える
-const LIVE_INERT=['#homeBtn','#projSel','#fadeSel','#projNew','#projRen','#projDel','#exportBtn','.left>section:nth-of-type(1)>h2','.left>section:nth-of-type(1)>.drop','.left>section:nth-of-type(1)>.spbtns','.left>section:nth-of-type(2)>h2','.left>section:nth-of-type(2)>.drop'];
+const LIVE_INERT=['#homeBtn','#projSel','#projNew','#projRen','#projDel','#exportBtn','.left>section:nth-of-type(1)>h2','.left>section:nth-of-type(1)>.drop','.left>section:nth-of-type(1)>.spbtns','.left>section:nth-of-type(2)>h2','.left>section:nth-of-type(2)>.drop'];
 function liveLockItems(){ // キュー一覧（画面・音声）: ▶以外（並べ替え・名前・↑↓・削除）を編集不可にする
   document.querySelectorAll('#list-s .item,#list-a .item').forEach(it=>{
     const jump=it.querySelector('.ops button');
@@ -2425,6 +2438,7 @@ function setLive(on){
   if(!on&&pid){ // 本番を終えたら、音声を止め、出力画面も暗転し、進行位置も開始前に戻す（暗転・位置が編集画面に残らない。ホームへ戻るときと揃える）
     idx=-1;aidx=-1;vPaused=null;blackOn=true;send({type:'black'});stopAudio();aProg={t:0,d:0};
   }
+  {const fs=$('fadeSel');fs.classList.toggle('livelock',on);fs.setAttribute('aria-disabled',on?'true':'false')} // 本番中のフェード設定はロック（フォーカスは当てられるが、値は変えられず、キーはセレクトの操作として扱いショートカットにしない）
   LIVE_INERT.forEach(sel=>{const el=document.querySelector(sel);if(!el)return;if(on)el.setAttribute('inert','');else el.removeAttribute('inert')});
   liveLockItems();
   if(on&&document.activeElement)document.activeElement.blur();
@@ -2487,7 +2501,7 @@ const isTextField=el=>!!el&&(el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el
 document.addEventListener('focusin',e=>{
   if(!ctlActive())return;
   const t=e.target;
-  if(isTextField(t)&&!(t.closest&&t.closest('#mdl')))setTimeout(()=>{if(document.activeElement===t&&ctlActive())t.blur()},0);
+  if(isTextField(t)&&t.id!=='fadeSel'&&!(t.closest&&t.closest('#mdl')))setTimeout(()=>{if(document.activeElement===t&&ctlActive())t.blur()},0);
 },true);
 document.addEventListener('mousedown',e=>{ // 本番中は入力欄をクリックしても入力モードに入らない
   if(ctlActive()&&isTextField(e.target)&&!(e.target.closest&&e.target.closest('#mdl')))e.preventDefault();
@@ -2510,7 +2524,7 @@ document.addEventListener('focusout',e=>{if(e.target&&e.target.tagName==='SELECT
 document.addEventListener('keydown',e=>{
   if(!pid)return;
   // 編集画面: キーの対象がセレクトの間は、ショートカットを一切処理しない（セレクト本来の操作）。本番モード・ステージ表示ではセレクトはロックされており、フォーカスが残っても下でキー操作を優先する
-  if(selOpen||(!ctlActive()&&((e.target&&e.target.tagName==='SELECT')||(document.activeElement&&document.activeElement.tagName==='SELECT'))))return;
+  if(selOpen||(e.target&&e.target.id==='fadeSel')||(!ctlActive()&&((e.target&&e.target.tagName==='SELECT')||(document.activeElement&&document.activeElement.tagName==='SELECT'))))return;
   if(!ctlActive()){
     if(live||stageOn)return;
     const t=e.target;
@@ -2608,7 +2622,7 @@ function onBcMessage(e){
   else if(m.type==='hbAck')onAck(m);
   else if(m.type==='audioEnded'){
     if(audioHeld&&audioUserPaused){if(aProg.d>0)aProg.t=aProg.d;updateNow();return} // 利用者が（終盤で）止めた音声は、止めた瞬間に自然終了が重なっても「停止中」のまま（再開できる）
-    audioPlaying=false;$('audioWarn').textContent='';updateNow()}
+    audioPlaying=false;audioEndedAt=Date.now();$('audioWarn').textContent='';updateNow()}
   else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;if(audioHeld&&audioPlaying&&!lAudio)send({type:'audioPause'});$('audioWarn').textContent='';if(lAudio&&!stageOn)send({type:'audioStop'})} // 切り替えの競合で、この端末が代わりに鳴らし始めていたら、そのまま続け、出力画面側を止める（どちらか一方だけが鳴る）
   else if(m.type==='aprog'){if(audioPlaying)aProg={t:m.t,d:m.d};if(m.p&&lAudio&&!stageOn)send({type:'audioStop'})} // この端末が代わりに鳴らしているなら、出力画面側を止める（二重に鳴らさず、無音にもならない）
   else if(m.type==='audioAck'){ // 出力画面が音声の開始指示を受け取った: 読み込みに時間がかかっても、この端末で代わりに鳴らさず待つ

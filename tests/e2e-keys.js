@@ -70,11 +70,6 @@ async function main(base){
     }
     {
       const {ctx,page,st}=await mk(base,{noInert});
-      await liveKeys(page,st,`${tag}・フェードの選択欄`,async p=>{await p.evaluate(()=>document.getElementById('fadeSel').focus())});
-      await ctx.close();
-    }
-    {
-      const {ctx,page,st}=await mk(base,{noInert});
       await liveKeys(page,st,`${tag}・音声キュー名の入力欄`,async p=>{await p.evaluate(()=>document.querySelector('#list-a .item input').focus())});
       await ctx.close();
     }
