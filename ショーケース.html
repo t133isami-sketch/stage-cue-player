@@ -1340,7 +1340,7 @@ function updateNow(){
   $('stB').classList.toggle('on',blackOn);
   $('black').textContent=bmode==='idle'?'まだ何も表示していません':bmode==='end'?'終了（暗転中）(B で解除)':blackOn?'暗転中 (B で解除)':'暗転 (B)';
   $('go').disabled=!sc.length;
-  $('aCurLbl').textContent='今の音声'+(audioPlaying?(audioHeld?'（一時停止中）':'（再生中）'):'');
+  $('aCurLbl').textContent='今の音声'+(audioPlaying?(audioHeld?'（一時停止中）':'（再生中）'):(audioStoppedOk()?'（一時停止中）':''));
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
   $('goA').disabled=!ac[aidx+1]; // 次の音声が無いとき（最後の音声・音声なし）は押せない
@@ -1639,7 +1639,7 @@ function updateMediaBtns(){
   };
   set('vRestart',!vc);
   const vPlay=!!(vc&&!blackOn&&v&&!v.paused&&!v.ended);
-  setTog('vToggle','動画',vPlay,!(vc&&(vPlay||(blackOn?canResume:(v&&(v.paused||v.ended))))));
+  setTog('vToggle','動画',vPlay,!(vc&&(vPlay||(blackOn?canResume:(v&&v.paused&&!v.ended))))); // 再生が終わった動画は押せない「❚❚ 一時停止」に戻る（やり直しは「最初から」）
   set('aRestart',!ac.length);
   const aPlay=audioIsPlaying();
   setTog('aToggle','音声',aPlay,!(aPlay||(audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk())));

@@ -37,6 +37,7 @@ async function main(base){
     const s1=await page.evaluate(()=>{const m=document.getElementById('aTime').textContent.match(/^(\d+):(\d+)/);return +m[1]*60+ +m[2]});
     check(`「再開」: 止めた位置（${sec0}秒）から続きを再生する（0秒からではない）。再開後=${s1}秒`,s1>=sec0&&s1<=sec0+3&&s1>=2,`${sec0}→${s1}`);
     await page.keyboard.press('s');await page.waitForTimeout(300);
+    check('Sで止めても、「今の音声」に「（一時停止中）」が出る（ボタンで止めたときと同じ）',/一時停止中/.test(await H.text(page,'#aCurLbl')),await H.text(page,'#aCurLbl'));
     await page.keyboard.press('Enter');await page.waitForTimeout(600);
     check('Sで止めた直後の Enter は止めた音声を再開しない（次の音声が無いので何も起きない）',!/再生中/.test(await H.text(page,'#aCurLbl')));
     check('止まっている間、トグルは「▶ 再開」表示',(await page.textContent('#aToggle')).replace(/\s/g,'')==='▶再開');
@@ -95,6 +96,12 @@ async function main(base){
     check(`再開: 止めた位置（${t1.toFixed(1)}秒）から続きを再生（0:00からではない）`,(await vT(page))>=t1);
     await page.click('#vRestart');
     check('最初から: 0秒から再生し直す',await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return !v.paused&&v.currentTime<1.2},null,{timeout:5000}).then(()=>true).catch(()=>false));
+    await page.evaluate(()=>{const v=document.querySelector('#pvLayer video');v.currentTime=Math.max(0,v.duration-0.6)});
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&v.ended},null,{timeout:10000});
+    await page.waitForTimeout(500);
+    check('動画の再生が終わると、トグルは押せない「❚❚ 一時停止」表示に戻る（「最初から」は押せる）',(await dis(page,'vToggle'))&&(await page.textContent('#vToggle')).replace(/\s/g,'')==='❚❚一時停止'&&!(await dis(page,'vRestart')));
+    await page.click('#vRestart');
+    check('終了後も「最初から」で0秒から再生し直せる',await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return !v.paused&&!v.ended&&v.currentTime<1.5},null,{timeout:5000}).then(()=>true).catch(()=>false));
     check('ページエラー・コンソールエラーが無い（編集画面の動画ボタン）',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }
