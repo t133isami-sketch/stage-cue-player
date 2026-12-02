@@ -242,9 +242,9 @@ async function main(base){
     if(vid){
       await page.setInputFiles('#fileInA',[vid]);
       await page.waitForFunction(()=>document.querySelectorAll('#list-a .item').length>=1,null,{timeout:15000}).catch(()=>{});
-      const info=await page.evaluate(()=>({a:[...document.querySelectorAll('#list-a .item input')].map(i=>i.value),badge:[...document.querySelectorAll('#list-a .item .badge')].map(b=>b.textContent),thumb:document.querySelector('#list-a .item .thumb').textContent,s:document.querySelectorAll('#list-s .item').length}));
+      const info=await page.evaluate(()=>({a:[...document.querySelectorAll('#list-a .item input')].map(i=>i.value),badge:[...document.querySelectorAll('#list-a .item .badge')].map(b=>b.textContent),thumb:document.querySelector('#list-a .item .thumb').innerHTML,s:document.querySelectorAll('#list-s .item').length}));
       check('音声キューに動画を追加: 元の動画ファイル名（PHOTO-VID）で音声キューに入り、画面キューは増えない',info.a.length===1&&info.a[0]==='PHOTO-VID'&&info.s===2,JSON.stringify(info));
-      check('音声キューに追加した動画は「音声」として扱われ、サムネイルは♪（映像は使わない）',info.badge[0]==='音声'&&info.thumb==='♪',JSON.stringify(info));
+      check('音声キューに追加した動画は「音声」として扱われ、サムネイルは♪（映像は使わない）',info.badge[0]==='音声'&&/music/.test(info.thumb),JSON.stringify(info));
       const db=await H.dumpDB(page);
       check('保存データ: 音声キューの項目は種類 audio、ファイル実体も audio として保存される（画面キューには現れない）',db.projects[0].audioCues.length===1&&db.projects[0].audioCues[0].kind==='audio'&&db.projects[0].cues.every(c=>c.kind!=='audio')&&db.files.some(f=>f.id===db.projects[0].audioCues[0].fileId&&f.kind==='audio'),JSON.stringify(db.projects[0].audioCues));
       await page.click('#list-a .item:nth-child(1) .ops button:nth-of-type(1)');
@@ -357,7 +357,7 @@ async function main(base){
     check('メディア操作ボタンは全て44px四方以上',lay.filter(x=>!['prev','go'].includes(x.id)).every(x=>x.h>=44&&x.w>=44),JSON.stringify(lay.map(x=>[x.id,Math.round(x.w),Math.round(x.h)])));
     check('メディア操作は記号が主体（⏮ ❚❚ ▶）で、title・小さな補助ラベル・グループ見出し（動画／音声）がある',await page.evaluate(()=>{
       const t=id=>document.getElementById(id);
-      return ['vRestart','aRestart'].every(id=>t(id).querySelector('.sy').textContent==='⏮')&&['vToggle','aToggle'].every(id=>t(id).querySelector('.sy').textContent==='❚❚')
+      return ['vRestart','aRestart'].every(id=>t(id).querySelector('.sy .ic').dataset.ic==='skipback')&&['vToggle','aToggle'].every(id=>t(id).querySelector('.sy .ic').dataset.ic==='pause')
         &&['vRestart','vToggle','goA','aRestart','aToggle'].every(id=>t(id).title.length>3&&t(id).querySelector('.sl').textContent.length>1)
         &&document.querySelector('.mgrp.vid .gl').textContent.includes('動画')&&document.querySelector('.mgrp.aud .gl').textContent.includes('音声')&&!!document.querySelector('.mgrp.vid').getAttribute('aria-label')})); 
     check('旧ボタン（動画を停止・音声を停止・シークバー横の⏸）は無く、Sキーで音声を止められる（ショートカット表示）',await page.evaluate(()=>!document.getElementById('stopA')&&!document.getElementById('stopV')&&!document.getElementById('vPlay')&&/S<\/kbd> 音声を止める/.test(document.getElementById('keys').innerHTML)));
@@ -372,7 +372,7 @@ async function main(base){
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&v.currentTime>0.2},null,{timeout:8000});
     check('出力画面: 動画の音声がミュートされずに再生される（動画の音がそのまま流れる）',await unmutedVid(pop)&&await pop.evaluate(()=>!document.querySelector('#layer video').muted&&document.querySelector('#layer video').volume>0));
     await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>0.2},null,{timeout:8000});
-    check('動画の再生中は「最初から」と、「❚❚ 一時停止」表示のトグルが押せる',await page.evaluate(()=>{const lab=id=>{const b=document.getElementById(id);return b.querySelector('.sy').textContent+b.querySelector('.sl').textContent};return !document.getElementById('vRestart').disabled&&!document.getElementById('vToggle').disabled&&lab('vToggle')==='❚❚一時停止'}));
+    check('動画の再生中は「最初から」と、「❚❚ 一時停止」表示のトグルが押せる',await page.evaluate(()=>{const lab=id=>{const b=document.getElementById(id);return b.querySelector('.sy .ic').dataset.ic+b.querySelector('.sl').textContent};return !document.getElementById('vRestart').disabled&&!document.getElementById('vToggle').disabled&&lab('vToggle')==='pause一時停止'}));
     check('プレビュー: 出力画面が同じ音を鳴らしている間は二重に鳴らないようミュート（映像は再生）',await page.evaluate(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.muted}));
     // 音声キューと別々に重ねて鳴らせる
     await page.keyboard.press('Enter');

@@ -211,7 +211,16 @@ button:disabled{box-shadow:none;border-color:#555}
 .mgrp .gl{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;font-size:20px;line-height:1.1}
 .mgrp .gl small{font-size:11px;font-weight:700;color:#ddd}
 .mBtn{flex:1 1 0;min-width:44px;min-height:48px;padding:3px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:8px;border:2px solid var(--gc);background:#1c1c1c;cursor:pointer}
-.mBtn .sy{font-size:20px;font-weight:700;line-height:1.1;letter-spacing:-1px}
+.mBtn .sy{font-size:20px;line-height:1.1;display:flex;align-items:center;justify-content:center;gap:1px}
+.mainBtn .bk .ic{width:18px;height:18px;vertical-align:middle}
+.ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.22em;flex:none;pointer-events:none}
+.mBtn .sy .ic{width:22px;height:22px}
+#stBtns button .ic{width:22px;height:22px;vertical-align:middle}
+.thumb .ic{width:22px;height:22px}
+.grip .ic{width:20px;height:20px}
+.ops button .ic{width:16px;height:16px;vertical-align:middle}
+.warnic{display:flex;gap:6px;align-items:flex-start}
+.warnic .ic{margin-top:2px}
 .mBtn .sl{font-size:11px;line-height:1.1;color:#ddd;text-align:center;white-space:nowrap}
 .mBtn .sl kbd{font-size:10px;padding:0 3px}
 .mBtn:hover:not(:disabled){filter:brightness(1.25)}
@@ -437,6 +446,7 @@ button.tapping:not(:disabled){transform:scale(.94);filter:brightness(1.35)}
 </style>
 </head>
 <body class="home">
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol><symbol id="i-skipback" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-square" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="1"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></symbol><symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-unlock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol><symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></symbol><symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/><symbol id="i-arrowright" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-arrowleft" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol></svg>
 <div id="app"></div>
 <script src="scp-package.js"></script>
 <script src="scp-legacy.js"></script>
@@ -723,41 +733,41 @@ document.getElementById('app').innerHTML=`
 <div id="home"><div class="hwrap"><h1>ショーケース</h1><p class="sub">班（プロジェクト）を選んでください</p>
 <details id="howto"><summary>はじめての方へ — 使い方（クリックで開く）</summary><div class="howbody">
 <p><b>ショーケース</b>は、発表・舞台の本番で、画像・動画・音声を「次へ」で順番に出していくためのアプリです（ブラウザだけで動き、データはこの端末の中に保存されます）。</p>
-<p><b>班（プロジェクト）</b>は、1つの発表ぶんのデータのまとまりです。<b>提出ファイル</b>は、「📤 書き出し」で作る<b>zipファイル</b>のことで、提出や、ほかの端末への受け渡しに使います（「📥 提出ファイルを取り込む」で読み込めます）。</p>
+<p><b>班（プロジェクト）</b>は、1つの発表ぶんのデータのまとまりです。<b>提出ファイル</b>は、「<svg class="ic" data-ic="upload" aria-hidden="true"><use href="#i-upload"/></svg> 書き出し」で作る<b>zipファイル</b>のことで、提出や、ほかの端末への受け渡しに使います（「<svg class="ic" data-ic="download" aria-hidden="true"><use href="#i-download"/></svg> 提出ファイルを取り込む」で読み込めます）。</p>
 <p><b>本番の回し方</b></p>
 <ol>
 <li>「＋ 新しい班」で作成し、画像・動画（画面キュー）と音声（音声キュー）を追加して並べる</li>
 <li>「出力画面を開く」で投影用のウィンドウを開き、プロジェクターの画面へ動かして、ダブルクリックか <kbd>F</kbd> キーで全画面にする</li>
-<li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転（Bでの暗転中は音声が自動で一時停止し、解除すると続きから再生します。最後のキューの後の暗転＝「終了（暗転中）」では、音声は止まりません）、<kbd>Enter</kbd> で次の音声（Sで止めた直後でも次の音声へ進みます）、<kbd>S</kbd> で音声を止める・もう一度押すと止めた位置から再開、<kbd>Esc</kbd> で本番を終了。動画・音声の「一時停止」と「再開」は1つのボタンで、再生中は「❚❚ 一時停止」、止まっている間は「▶ 再開」と表示が切り替わります</li>
+<li>「スタート（本番モード）」を押して、クリックまたは <kbd>→</kbd> で次へ、右クリックまたは <kbd>←</kbd> で前へ。<kbd>B</kbd> で暗転（Bでの暗転中は音声が自動で一時停止し、解除すると続きから再生します。最後のキューの後の暗転＝「終了（暗転中）」では、音声は止まりません）、<kbd>Enter</kbd> で次の音声（Sで止めた直後でも次の音声へ進みます）、<kbd>S</kbd> で音声を止める・もう一度押すと止めた位置から再開、<kbd>Esc</kbd> で本番を終了。動画・音声の「一時停止」と「再開」は1つのボタンで、再生中は「一時停止」（一時停止の線アイコン）、止まっている間は「再開」（再生の線アイコン）と、文字とアイコンの表示が切り替わります</li>
 </ol>
 <dl><dt>出力画面を開く</dt><dd>別ウィンドウ（投影用）を開きます。押すたびに新しいウィンドウが開き、どれも同じ表示になります。</dd>
-<dt>ステージ表示</dt><dd>いま見ている画面をそのまま全画面にして映します（ウィンドウを分けられないスマホ・1画面だけのとき用）。✕ または Esc で閉じます（閉じるだけで、本番モードは終わりません）。マウスは左クリック＝次へ・右クリック＝前へ、タッチは右側＝次へ・左側＝前へ。</dd></dl>
+<dt>ステージ表示</dt><dd>いま見ている画面をそのまま全画面にして映します（ウィンドウを分けられないスマホ・1画面だけのとき用）。右上の閉じるボタン（×）または Esc で閉じます（閉じるだけで、本番モードは終わりません）。マウスは左クリック＝次へ・右クリック＝前へ、タッチは右側＝次へ・左側＝前へ。</dd></dl>
 <p><b>対応しているファイル</b>　画像: PNG・JPG・GIF・WebP・BMP・SVG・AVIF ／ 動画: MP4・WebM・MOV・M4V・OGV・MKV ／ 音声: MP3・WAV・OGG・M4A・AAC・FLAC・OPUS（実際に再生できるかは、お使いのブラウザによります）</p>
 </div></details>
 <div id="homeErr" role="alert" hidden></div>
-<div class="hbar"><button id="impBtn" class="imp">📥 提出ファイルを取り込む</button><span class="hint">または、提出ファイル（.zip）をこの画面へドラッグ&ドロップ</span></div>
+<div class="hbar"><button id="impBtn" class="imp"><svg class="ic" data-ic="download" aria-hidden="true"><use href="#i-download"/></svg> 提出ファイルを取り込む</button><span class="hint">または、提出ファイル（.zip）をこの画面へドラッグ&ドロップ</span></div>
 <div id="homeEmpty" hidden>プロジェクトがありません。「＋ 新しい班」から作成するか、提出ファイルを取り込んでください。</div><div id="pgrid"></div></div></div>
 <input type="file" id="pkgIn" accept=".zip,application/zip,application/x-zip-compressed" multiple hidden>
 <header>
-  <button id="homeBtn">◀ ホームに戻る</button>
+  <button id="homeBtn"><svg class="ic" data-ic="left" aria-hidden="true"><use href="#i-left"/></svg> ホームに戻る</button>
   <h1>ショーケース</h1>
   <label>プロジェクト <select id="projSel"></select></label>
   <button id="projNew">新規</button>
   <button id="projRen">名前変更</button>
   <button id="projDel" class="danger">削除</button>
-  <button id="exportBtn" title="このプロジェクトを提出用ファイル（zip）に書き出す">📤 書き出し</button>
+  <button id="exportBtn" title="このプロジェクトを提出用ファイル（zip）に書き出す"><svg class="ic" data-ic="upload" aria-hidden="true"><use href="#i-upload"/></svg> 書き出し</button>
   <span class="sp"></span>
   <label title="このプロジェクトのフェード設定（プロジェクトごとに保存され、書き出しZIPにも含まれます）">フェード <select id="fadeSel">
     <option value="0">なし</option><option value="0.2">0.2秒</option>
     <option value="0.5" selected>0.5秒</option><option value="1">1秒</option></select></label>
   <button id="openOut" title="投影用の別ウィンドウを開きます（押すたびに新しいウィンドウ。プロジェクター・別モニター用）">出力画面を開く</button>
-  <button id="stageBtn" title="いまの画面をそのまま全画面にして映します（スマホ・1画面だけのとき用。✕で戻る）">ステージ表示</button>
+  <button id="stageBtn" title="いまの画面をそのまま全画面にして映します（スマホ・1画面だけのとき用。閉じるボタンで戻る）">ステージ表示</button>
   <button id="startBtn">スタート（本番モード）</button>
   <span id="status">出力画面: 未接続</span>
 </header>
 <div id="liveFrame"></div>
 <div id="dropOv" aria-hidden="true"><div class="msg"></div></div>
-<div id="liveBar"><span>● 本番モード中</span><span class="tip">左クリック = 次へ ／ 右クリック = 前へ（タッチ: 画面の右側タップ = 次へ ／ 左側 = 前へ）／ 編集はできません（次へ・前へ・暗転・音声・終了ボタンは操作できます）</span><button id="endBtn">終了 (Esc)</button></div>
+<div id="liveBar"><span><svg class="ic" data-ic="live" aria-hidden="true"><use href="#i-live"/></svg> 本番モード中</span><span class="tip">左クリック = 次へ ／ 右クリック = 前へ（タッチ: 画面の右側タップ = 次へ ／ 左側 = 前へ）／ 編集はできません（次へ・前へ・暗転・音声・終了ボタンは操作できます）</span><button id="endBtn">終了 (Esc)</button></div>
 <main>
   <div class="left">
     <section>
@@ -778,15 +788,15 @@ document.getElementById('app').innerHTML=`
     <h2>本番操作</h2>
     <div id="outWarn" role="alert"></div>
     <div class="mainops">
-      <button id="prev" class="mainBtn"><span class="bl">前へ</span><span class="bk">←</span></button>
-      <button id="go" class="mainBtn"><span class="bl">次へ</span><span class="bk">→</span></button>
-      <div class="mgrp vid" role="group" aria-label="動画の操作"><span class="gl" title="動画の操作（いま映っている動画）">🎬<small>動画</small></span>
-        <button type="button" id="vRestart" class="mBtn" title="動画を最初（0秒）から再生" aria-label="動画を最初から再生"><span class="sy">⏮</span><span class="sl">最初から</span></button>
-        <button type="button" id="vToggle" class="mBtn" title="動画を一時停止（位置を保持）" aria-label="動画を一時停止"><span class="sy">❚❚</span><span class="sl">一時停止</span></button></div>
-      <div class="mgrp aud" role="group" aria-label="音声の操作"><span class="gl" title="音声の操作（音声キュー）">🔊<small>音声</small></span>
-        <button type="button" id="goA" class="mBtn" title="次の音声を再生（Enter）。再生中なら中断して次へ"><span class="sy">♪▶</span><span class="sl">次の音声 <kbd>Enter</kbd></span></button>
-        <button type="button" id="aRestart" class="mBtn" title="いまの音声を最初（0秒）から再生（S キーで止める・再開）" aria-label="音声を最初から再生"><span class="sy">⏮</span><span class="sl">最初から</span></button>
-        <button type="button" id="aToggle" class="mBtn" title="音声を一時停止（位置を保持）。止まっている間は、止めた位置から再開（S キーも同じ）" aria-label="音声を一時停止"><span class="sy">❚❚</span><span class="sl">一時停止</span></button></div>
+      <button id="prev" class="mainBtn"><span class="bl">前へ</span><span class="bk" aria-label="左矢印キー"><svg class="ic" data-ic="arrowleft" aria-hidden="true"><use href="#i-arrowleft"/></svg></span></button>
+      <button id="go" class="mainBtn"><span class="bl">次へ</span><span class="bk" aria-label="右矢印キー"><svg class="ic" data-ic="arrowright" aria-hidden="true"><use href="#i-arrowright"/></svg></span></button>
+      <div class="mgrp vid" role="group" aria-label="動画の操作"><span class="gl" title="動画の操作（いま映っている動画）"><svg class="ic" data-ic="film" aria-hidden="true"><use href="#i-film"/></svg><small>動画</small></span>
+        <button type="button" id="vRestart" class="mBtn" title="動画を最初（0秒）から再生" aria-label="動画を最初から再生"><span class="sy"><svg class="ic" data-ic="skipback" aria-hidden="true"><use href="#i-skipback"/></svg></span><span class="sl">最初から</span></button>
+        <button type="button" id="vToggle" class="mBtn" title="動画を一時停止（位置を保持）" aria-label="動画を一時停止"><span class="sy"><svg class="ic" data-ic="pause" aria-hidden="true"><use href="#i-pause"/></svg></span><span class="sl">一時停止</span></button></div>
+      <div class="mgrp aud" role="group" aria-label="音声の操作"><span class="gl" title="音声の操作（音声キュー）"><svg class="ic" data-ic="volume" aria-hidden="true"><use href="#i-volume"/></svg><small>音声</small></span>
+        <button type="button" id="goA" class="mBtn" title="次の音声を再生（Enter）。再生中なら中断して次へ"><span class="sy"><svg class="ic" data-ic="music" aria-hidden="true"><use href="#i-music"/></svg></span><span class="sl">次の音声 <kbd>Enter</kbd></span></button>
+        <button type="button" id="aRestart" class="mBtn" title="いまの音声を最初（0秒）から再生（S キーで止める・再開）" aria-label="音声を最初から再生"><span class="sy"><svg class="ic" data-ic="skipback" aria-hidden="true"><use href="#i-skipback"/></svg></span><span class="sl">最初から</span></button>
+        <button type="button" id="aToggle" class="mBtn" title="音声を一時停止（位置を保持）。止まっている間は、止めた位置から再開（S キーも同じ）" aria-label="音声を一時停止"><span class="sy"><svg class="ic" data-ic="pause" aria-hidden="true"><use href="#i-pause"/></svg></span><span class="sl">一時停止</span></button></div>
     </div>
     <div id="keys">
       <div class="small"><b>ショートカット（編集画面・本番モード中とも。文字入力中を除く）</b><span><kbd>→</kbd> 次へ</span><span><kbd>Enter</kbd> 次の音声</span><span><kbd>←</kbd> 前へ</span><span><kbd>S</kbd> 音声を止める・再開</span><span><kbd>B</kbd> 暗転</span><span><kbd>Esc</kbd> 本番モード終了</span></div>
@@ -818,10 +828,11 @@ document.getElementById('app').innerHTML=`
   </section>
 </main>
 <div id="stage"><div id="stLayer" class="fadeLayer"></div><div id="stReveal"></div>
-  <div id="stBtns"><button id="stA" title="次の音声を再生">♪</button><button id="stS" title="音声を停止">■</button><button id="stB" title="暗転">暗転</button><button id="stX" title="ステージ表示を終わる">✕</button></div></div>
+  <div id="stBtns"><button id="stA" title="次の音声を再生" aria-label="次の音声を再生"><svg class="ic" data-ic="music" aria-hidden="true"><use href="#i-music"/></svg></button><button id="stS" title="音声を停止" aria-label="音声を停止"><svg class="ic" data-ic="square" aria-hidden="true"><use href="#i-square"/></svg></button><button id="stB" title="暗転">暗転</button><button id="stX" title="ステージ表示を終わる" aria-label="ステージ表示を閉じる"><svg class="ic" data-ic="x" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
 <div id="toasts" aria-live="assertive"></div>`;
 const $=id=>document.getElementById(id);
 let live=false,projects=[],pid=null,idx=-1,aidx=-1,blackOn=true,audioPlaying=false,outWins=[],byeAt=0,allClosedAt=0,outSeq=0,lastAck=0,stageOn=false,stFS=false,lastSendAt=0,dbFail=null,busyOp=false,graceUntil=0;
+const ICO=(n,c)=>`<svg class="ic${c?' '+c:''}" data-ic="${n}" aria-hidden="true"><use href="#i-${n}"/></svg>`; // 線アイコン（画面内の絵文字・記号は使わない）
 const thumbCache=new Map(); // fileId -> objectURL（サムネイル・ステージ表示・ローカル音声で共用）
 const FADES=[0,0.2,0.5,1];
 // 旧版の「アプリ全体のフェード設定」（localStorage の scp_fade）。プロジェクトごとの設定へ移行する際の初期値にだけ使う。
@@ -839,8 +850,8 @@ function toast(msg,ok){
 }
 const warns=new Map(); // 操作画面の警告表示（原因ごとに1つ）
 function warn(key,msg){
-  if(msg)warns.set(key,msg);else warns.delete(key);
-  const el=$('outWarn');if(el)el.textContent=[...warns.values()].join('\n');
+  if(msg)warns.set(key,msg.replace(/^⚠\s*/,''));else warns.delete(key);
+  const el=$('outWarn');if(el)el.innerHTML=[...warns.values()].map(m=>`<div class="warnic">${ICO('alert')}<span>${esc(m)}</span></div>`).join('');
 }
 
 const KINDLABEL={video:'動画',image:'画像',audio:'音声',black:'黒画面',white:'白画面',none:'無表示'};
@@ -956,14 +967,14 @@ async function resyncCurrent(){
 /* ---------- ダイアログ・処理中表示 ---------- */
 // fields: [{name,label,ac}]（パスワード入力欄）。run(values) は {ok:true,result}|{error:'...'} を返す（入力欄を閉じる前に検証できる）。
 // extra: [{label,value,keep?,fn?}]（keep なら閉じずに fn を実行）。戻り値: {values,result,choice}|null（キャンセル）
-function dialog({title,body='',fields=[],ack,okText='OK',cancelText='キャンセル',extra=[],run,ask,danger=false}){
+function dialog({title,icon,body='',fields=[],ack,okText='OK',cancelText='キャンセル',extra=[],run,ask,danger=false}){
   return new Promise(resolve=>{
     const ov=document.createElement('div');ov.id='mdl';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');if(ask)ov.dataset.ask=ask;
-    ov.innerHTML=`<form class="mbox" autocomplete="off"><h2>${esc(title)}</h2>${body}`
+    ov.innerHTML=`<form class="mbox" autocomplete="off"><h2>${icon?ICO(icon)+' ':''}${esc(title)}</h2>${body}`
       +fields.map(x=>`<label>${esc(x.label)}<input type="${x.type||'password'}"${x.type==='text'?'':' data-pw="1"'} name="${x.name}" value="${esc(x.value||'')}" autocomplete="${x.ac||'off'}" spellcheck="false" autocapitalize="off" autocorrect="off"${x.type==='text'?' enterkeyhint="done"':''}></label>`).join('')
       +(fields.some(x=>!x.type||x.type==='password')?'<label class="chk"><input type="checkbox" class="showpw"> パスワードを表示する</label>':'')
       +(ack?`<label class="chk"><input type="checkbox" name="ack"> <span>${esc(ack)}</span></label>`:'')
-      +`<div class="err" role="alert"></div><div class="mops">${extra.map((x,i)=>`<button type="button" class="ex${x.keep?' keep':''}" data-i="${i}">${esc(x.label)}</button>`).join('')}<button type="button" class="mc">${esc(cancelText)}</button>${okText?`<button type="submit" class="mok ${danger?'danger':'go'}">${esc(okText)}</button>`:''}</div></form>`;
+      +`<div class="err" role="alert"></div><div class="mops">${extra.map((x,i)=>`<button type="button" class="ex${x.keep?' keep':''}" data-i="${i}">${x.icon?ICO(x.icon)+' ':''}${esc(x.label)}</button>`).join('')}<button type="button" class="mc">${esc(cancelText)}</button>${okText?`<button type="submit" class="mok ${danger?'danger':'go'}">${esc(okText)}</button>`:''}</div></form>`;
     const form=ov.firstChild,err=ov.querySelector('.err');
     const app=$('app'),prev=document.activeElement;
     let working=false;
@@ -1075,7 +1086,7 @@ async function convertLegacy(p,key,data,onProgress){
 // 戻り値: 'done' | 'skip' | 'all'（残りもすべて後で）
 async function migrateOne(p,label){
   const r=await dialog({
-    title:'🔓 旧バージョンのパスワード保護プロジェクト'+(label?`（${label}）`:''),
+    icon:'unlock',title:'旧バージョンのパスワード保護プロジェクト'+(label?`（${label}）`:''),
     body:`<p>「${esc(p.name)}」は、以前のバージョンでパスワード保護されたプロジェクトです。パスワード機能は廃止されました。</p><p>パスワードを<b>一度だけ</b>入力すると、通常の形式（パスワード不要）に変換して、これまでどおり使えるようになります。</p><p style="font-size:12px;color:#aaa">「あとで」を選ぶと、データは消さずにそのまま残り、一覧には「開けない」旨を表示して残ります（ホームの該当カードから、いつでも変換できます）。</p>`,
     fields:[{name:'pw',label:'このプロジェクトのパスワード',ac:'current-password'}],
     okText:'変換する',cancelText:'あとで',extra:[{label:'残りもすべて後で',value:'all'}],
@@ -1123,7 +1134,7 @@ let reloadTimer=null,pendingReload=false;
 const announce=()=>{try{sync.postMessage({type:'open',tab:TAB,pid})}catch(e){}};
 function updateTabWarn(){
   const dup=pid&&[...otherTabs.values()].includes(pid);
-  warn('tab',dup?'⚠ このプロジェクトは別のタブでも開かれています。同時に編集すると食い違う恐れがあるため、操作は片方のタブだけで行ってください。（他のタブでの変更は自動で反映されます）':'');
+  warn('tab',dup?'このプロジェクトは別のタブでも開かれています。同時に編集すると食い違う恐れがあるため、操作は片方のタブだけで行ってください。（他のタブでの変更は自動で反映されます）':'');
 }
 sync.onmessage=e=>{
   const m=e.data;if(!m||m.tab===TAB)return;
@@ -1230,15 +1241,15 @@ async function renderList(k){
     if(my!==listTok[k]||!proj())return;
     const div=document.createElement('div');
     div.className='item';
-    div.innerHTML=`<div class="grip" title="ドラッグして並べ替え">☰</div><div class="no">${i+1}</div><div class="thumb"></div>
+    div.innerHTML=`<div class="grip" title="ドラッグして並べ替え">${ICO('grip')}</div><div class="no">${i+1}</div><div class="thumb"></div>
       <div class="meta"><input><br><span class="badge">${KINDLABEL[c.kind]||'?'}</span></div>
-      <div class="ops"><button title="ここへジャンプ">▶</button><button>↑</button><button>↓</button><button class="danger">削除</button></div>`;
+      <div class="ops"><button title="ここへジャンプ" aria-label="ここへジャンプ">${ICO('play')}</button><button title="上へ" aria-label="上へ">${ICO('up')}</button><button title="下へ" aria-label="下へ">${ICO('down')}</button><button class="danger">削除</button></div>`;
     const th=div.querySelector('.thumb');
     if(isSpecial(c))th.innerHTML=swatchHtml(c.kind);
     else if(rec&&rec.blob){
       let url=thumbCache.get(c.fileId);
       if(!url){url=URL.createObjectURL(rec.blob);thumbCache.set(c.fileId,url)}
-      if(rec.kind==='audio')th.textContent='♪';
+      if(rec.kind==='audio')th.innerHTML=ICO('music');
       else{
         const el=document.createElement(rec.kind==='image'?'img':'video');el.draggable=false;
         if(rec.kind==='image')el.src=url;else{el.src=url+'#t=0.1';el.preload='metadata';el.muted=true}
@@ -1322,7 +1333,7 @@ function updateMarks(){
     el.classList.toggle('next',i===aidx+1);
   });
 }
-const prevCueOf=sc=>idx>0?sc[idx-1]:null; // 暗転中も、前のキュー（現在キューの1つ前）を示す
+const prevCueOf=sc=>blackOn&&endBlack&&idx>=0&&sc[idx]?sc[idx]:(idx>0?sc[idx-1]:null); // 暗転（B）中も前のキュー（1つ前）を示す。終了（暗転中）だけは、前へで戻る先（最後のキュー）
 function updateNow(){
   const p=proj();if(!p)return;
   const sc=p.cues,ac=p.audioCues;
@@ -1347,6 +1358,7 @@ function updateNow(){
   setTxt('aCurName',aidx>=0&&ac[aidx]?ac[aidx].name:'—');
   setTxt('aNextName',ac[aidx+1]?ac[aidx+1].name:'（なし）');
   $('goA').disabled=!ac[aidx+1]; // 次の音声が無いとき（最後の音声・音声なし）は押せない
+  $('stA').disabled=$('goA').disabled; // ステージの♪も常にコントロールの「次の音声」と同じ
   updateMediaBtns();
   updateMarks();
 }
@@ -1504,7 +1516,7 @@ function goTo(i){
   const wasPaused=resume&&!!vPaused.paused; // 暗転の前から止めていた動画は、解除後も止めたまま
   endedHold=(resume&&vPaused.ended)?i:-1; // 終了していた動画は、暗転を挟んでも終了のまま（押せない「❚❚ 一時停止」）
   const resumeT=resume&&isFinite(vPaused.t)?vPaused.t:-1; // 暗転中にシークしたときも、その位置から
-  vPaused=null;endBlack=false;
+  vPaused=null;endBlack=false;audioBlack=false;
   const wasBlack=blackOn;
   if(wasBlack&&darkIdx===i&&idx===i){ // 暗転の下で再生・停止していた動画: 読み込み直さず、そのまま映す
     blackOn=false;darkIdx=-1;
@@ -1562,7 +1574,7 @@ function toggleBlack(){
   flash('black');
   if(blackOn&&idx<0){ // 画面は黒のまま。暗転ボタン・Bキーは音声を位置保持で一時停止／解除する
     if(audioBlack){audioBlack=false;resumeAudio();updateNow()}
-    else if(audioPlaying&&!audioHeld){audioBlack=true;pauseAudio();updateNow()}
+    else{audioBlack=true;pauseAudio();updateNow()} // 音声が鳴っていれば位置保持で一時停止。表示は「暗転中」（ステージ・コントロールとも）
     return;
   }
   if(blackOn){ if(idx>=0)goTo(idx); } // 表示するキューが無ければ状態を切り替えない
@@ -1671,9 +1683,9 @@ function updateMediaBtns(){
   // トグルボタン: 再生中は「❚❚ 一時停止」、止まっている間は「▶ 再開」（押すと次に何が起きるかを表示する）
   const setTog=(id,nm,play0,dis)=>{
     const playing=play0||dis; // 押せない（何も再生していない）間は初期表示の「一時停止」
-    const b=$(id),sy=playing?'❚❚':'▶',sl=playing?'一時停止':'再開',al=playing?nm+'を一時停止':nm+'を止めたところから再生';
+    const b=$(id),sy=playing?'pause':'play',sl=playing?'一時停止':'再開',al=playing?nm+'を一時停止':nm+'を止めたところから再生';
     const y=b.querySelector('.sy'),l=b.querySelector('.sl');
-    if(y.textContent!==sy)y.textContent=sy;if(l.textContent!==sl)l.textContent=sl;
+    if(y.dataset.ic!==sy){y.innerHTML=ICO(sy);y.dataset.ic=sy}if(l.textContent!==sl)l.textContent=sl;
     if(b.getAttribute('aria-label')!==al){b.setAttribute('aria-label',al);b.title=playing?nm+'を一時停止（位置を保持）':nm+'を止めたところから再生'}
     b.dataset.act=play0?'pause':'resume';
     set(id,dis);
@@ -1684,7 +1696,7 @@ function updateMediaBtns(){
   set('aRestart',!ac.length);
   const aPlay=audioIsPlaying();
   setTog('aToggle','音声',aPlay,!(aPlay||(audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk())));
-  const stS=$('stS');if(stS){stS.disabled=!(aPlay||(audioPlaying&&audioHeld)||(!audioPlaying&&audioStoppedOk()));const t=aPlay?'■':'▶';if(stS.textContent!==t){stS.textContent=t;stS.title=aPlay?'音声を止める':'音声を止めた位置から再開'}}
+  const stS=$('stS');if(stS){stS.disabled=$('aToggle').disabled; /* ステージの音声ボタンも常にコントロールのトグルと同じ有効／無効 */const t=aPlay?'square':'play';if(stS.dataset.ic!==t){stS.innerHTML=ICO(t);stS.dataset.ic=t;stS.title=aPlay?'音声を止める':'音声を止めた位置から再開';stS.setAttribute('aria-label',stS.title)}}
 }
 // Sキー・停止: 音声を止める。止めた音声と位置を覚えておき、「再開」（止めた位置から）・「最初から」（0秒から）・Enter／次の音声ボタン（再開）で鳴らし直せる
 let audioStopped=null; // {pid,i,t}
@@ -1865,8 +1877,8 @@ const stageRender=m=>stageR.render(m);
 // プレビューの動画も音をそのまま鳴らす。ただし出力画面（またはステージ表示）が同じ音を鳴らしているときは、二重に鳴らないようミュートする
 const pvR=makeRenderer($('pvLayer'),{preview:true,muted:()=>stageOn||outConnected(),warn:k=>{ // 出力画面が無いとき、プレビューで読めなかったことを知らせる（出力画面があれば出力側から知らせる）
   if(outConnected())return;
-  if(k==='video')warn('video','⚠ 動画を再生できません（ファイルが壊れているか、対応していない形式です）。次のキューへ進めます。');
-  else warn('image','⚠ 画像を表示できません（ファイルが壊れているか、対応していない形式です）。黒い画面は故障ではなく、この画像が読めないためです。次のキューへ進めます。');
+  if(k==='video')warn('video','動画を再生できません（ファイルが壊れているか、対応していない形式です）。次のキューへ進めます。');
+  else warn('image','画像を表示できません（ファイルが壊れているか、対応していない形式です）。黒い画面は故障ではなく、この画像が読めないためです。次のキューへ進めます。');
 }});
 function stShowBtns(){
   stBtns.classList.add('show');
@@ -1973,7 +1985,7 @@ function showDropUI(){
   if(pid){
     const ov=$('dropOv'),lock=live;
     ov.classList.toggle('lock',lock);
-    ov.querySelector('.msg').innerHTML=lock?'🔒 本番モード中はファイルを追加できません':'ここで離すと追加されます<small>画像・動画 → 画面キュー ／ 音声 → 音声キュー（自動で振り分け）</small>';
+    ov.querySelector('.msg').innerHTML=lock?ICO('lock')+' 本番モード中はファイルを追加できません':'ここで離すと追加されます<small>画像・動画は画面キュー ／ 音声は音声キュー（自動で振り分け）</small>';
     document.body.classList.add('dragfile');
     if(!lock)drops.forEach(d=>d.classList.add('over'));
   }else document.body.classList.add('dropping');
@@ -2086,11 +2098,11 @@ function renderHome(){
   projects.forEach(p=>{
     const c=document.createElement('div');c.className='pcard'+(p.broken?' bad':'')+(p.locked?' lockd':'');
     let pm;
-    if(p.broken)pm='⚠ データが壊れているため開けません（'+p.reason+'）。削除できます。';
-    else if(p.locked)pm='🔒 旧バージョンのパスワード保護プロジェクト（未変換のため開けません）。タップしてパスワードを入力すると変換して開けます。';
+    if(p.broken)pm='データが壊れているため開けません（'+p.reason+'）。削除できます。';
+    else if(p.locked)pm='旧バージョンのパスワード保護プロジェクト（未変換のため開けません）。タップしてパスワードを入力すると変換して開けます。';
     else{pm=`画面キュー ${p.cues.length}件 ／ 音声キュー ${p.audioCues.length}件`;const ct=createdOf(p);const dt=dupTag(p);if(ct)pm+=`\n作成 ${fmtDT(ct,true)}`+(dt?`（${dt}）`:'')}
-    c.innerHTML=`<button class="open"><span class="pn"></span><span class="pm"></span></button><div class="pops">${p.broken||p.locked?'':'<button class="ren">名前変更</button><button class="exp" title="この班を提出用ファイル（zip）に書き出す">📤 書き出し</button>'}<button class="del danger">削除</button></div>`;
-    c.querySelector('.pn').textContent=(p.broken?'⚠ ':p.locked?'🔒 ':'')+p.name;
+    c.innerHTML=`<button class="open"><span class="pn"></span><span class="pm"></span></button><div class="pops">${p.broken||p.locked?'':'<button class="ren">名前変更</button><button class="exp" title="この班を提出用ファイル（zip）に書き出す"><svg class="ic" data-ic="upload" aria-hidden="true"><use href="#i-upload"/></svg> 書き出し</button>'}<button class="del danger">削除</button></div>`;
+    {const pn=c.querySelector('.pn');pn.textContent='';if(p.broken||p.locked){pn.insertAdjacentHTML('beforeend',ICO(p.broken?'alert':'lock')+' ')}pn.appendChild(document.createTextNode(p.name))}
     c.querySelector('.pm').textContent=pm;
     c.querySelector('.open').onclick=()=>openProject(p.id);
     const ren=c.querySelector('.ren');
@@ -2238,9 +2250,9 @@ async function exportProject(p){
   const touch=noLiveHere.matches;
   let shareFile=null;
   if(touch){try{const f=new File([blob],name,{type:'application/zip'});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]})))shareFile=f}catch(e){}}
-  const extra=[{label:'💾 保存（ダウンロード）',keep:true,fn:()=>saveBlob(blob,name)}];
+  const extra=[{icon:'save',label:'保存（ダウンロード）',keep:true,fn:()=>saveBlob(blob,name)}];
   let sharing=false,shareToast=null;
-  if(shareFile)extra.push({label:'📤 共有（LINEなど）',keep:true,fn:async()=>{
+  if(shareFile)extra.push({icon:'upload',label:'共有（LINEなど）',keep:true,fn:async()=>{
     if(sharing)return; // 共有シートが開いている間の連打で重ならない
     sharing=true;
     try{await navigator.share({files:[shareFile],title:name})}
@@ -2254,12 +2266,12 @@ async function exportProject(p){
   }});
   const big=blob.size>400*1048576;
   await dialog({
-    title:'📤 書き出しできました',
+    icon:'upload',title:'書き出しできました',
     body:`<p style="word-break:break-all"><b>${esc(name)}</b><br>${fmtSize(blob.size)} ／ ファイル ${nfiles}件 ／ 画面キュー ${pr_cues}件 ／ 音声キュー ${pr_aud}件</p>`
       +(missing.length?`<div class="warn">実体のファイルが見つからないため、次のキューは含めていません:<br>・${missing.map(esc).join('<br>・')}</div>`:'')
       +(touch
         ?`<p style="font-size:13px;color:#bbb">提出するときは、このファイルをLINEなどで送ってください。受け取った側は、ホーム画面の「提出ファイルを取り込む」で開けます。</p>`
-          +`<p style="font-size:12px;color:#999">iPhone・iPadで「保存」できないときは「共有」から「ファイルに保存」やLINEを選んでください。${big?'<br>⚠ ファイルが大きいため、iPhoneでは保存・共有に失敗することがあります。その場合はパソコンから書き出してください。':''}</p>`
+          +`<p style="font-size:12px;color:#999">iPhone・iPadで「保存」できないときは「共有」から「ファイルに保存」やLINEを選んでください。${big?'<br>'+ICO('alert')+' ファイルが大きいため、iPhoneでは保存・共有に失敗することがあります。その場合はパソコンから書き出してください。':''}</p>`
         :`<p style="font-size:13px;color:#bbb">${typeof window.showSaveFilePicker==='function'?'「保存」で保存先とファイル名を選び、':'「保存」でダウンロードし、'}保存したファイルをLINEなどで送ってください。受け取った側は、ホーム画面の「提出ファイルを取り込む」で開けます。</p>`),
     okText:'',cancelText:'閉じる',extra
   });
@@ -2456,7 +2468,8 @@ document.addEventListener('change',e=>{if(e.target&&e.target.tagName==='SELECT')
 document.addEventListener('focusout',e=>{if(e.target&&e.target.tagName==='SELECT')selOpen=false},true);
 document.addEventListener('keydown',e=>{
   if(!pid)return;
-  if(selOpen||(e.target&&e.target.tagName==='SELECT')||(document.activeElement&&document.activeElement.tagName==='SELECT'))return; // キーの対象がセレクトの間は、ショートカットを一切処理しない（セレクト本来の操作）
+  // 編集画面: キーの対象がセレクトの間は、ショートカットを一切処理しない（セレクト本来の操作）。本番モード・ステージ表示ではセレクトはロックされており、フォーカスが残っても下でキー操作を優先する
+  if(!ctlActive()&&(selOpen||(e.target&&e.target.tagName==='SELECT')||(document.activeElement&&document.activeElement.tagName==='SELECT')))return;
   if(!ctlActive()){
     if(live||stageOn)return;
     const t=e.target;
@@ -2564,13 +2577,13 @@ function onBcMessage(e){
     const ac=((proj()||{}).audioCues)||[];
     if(audioPlaying&&!lAudio&&ac[aidx])localPlay(ac[aidx]);
   }
-  else if(m.type==='videoBlocked')warn('video','⚠ 出力画面で動画の自動再生がブロックされました（映像は止まっているか、音が出ていません）。\n出力画面を一度クリックすると再生が始まります（このクリックでは次へ進みません）。');
+  else if(m.type==='videoBlocked')warn('video','出力画面で動画の自動再生がブロックされました（映像は止まっているか、音が出ていません）。\n出力画面を一度クリックすると再生が始まります（このクリックでは次へ進みません）。');
   else if(m.type==='videoStarted')warn('video','');
-  else if(m.type==='imageFailed')warn('image','⚠ 出力画面で画像を表示できません（ファイルが壊れているか、対応していない形式です）。黒い画面は故障ではなく、この画像が読めないためです。次のキューへ進めます。');
+  else if(m.type==='imageFailed')warn('image','出力画面で画像を表示できません（ファイルが壊れているか、対応していない形式です）。黒い画面は故障ではなく、この画像が読めないためです。次のキューへ進めます。');
   else if(m.type==='audioFailed'){clearTimeout(audioStartTimer);audioStartTimer=null;audioPlaying=false;audioHeld=false;$('audioWarn').textContent=BROKEN_AUDIO;updateNow()}
-  else if(m.type==='videoFailed')warn('video','⚠ 出力画面で動画を再生できません（ファイルが壊れているか、対応していない形式です）。次のキューへ進めます。');
+  else if(m.type==='videoFailed')warn('video','出力画面で動画を再生できません（ファイルが壊れているか、対応していない形式です）。次のキューへ進めます。');
   else if(m.type==='fileMissing'){
-    warn('file','⚠ 出力画面でファイルを取得できません。出力画面を開き直すか、このページを再読み込みしてください。');
+    warn('file','出力画面でファイルを取得できません。出力画面を開き直すか、このページを再読み込みしてください。');
     if(m.audio&&audioPlaying&&!stageOn){const c=proj().audioCues[aidx];if(c){clearTimeout(audioStartTimer);audioStartTimer=null;localPlay(c)}}
   }
   else if(m.type==='pong'){

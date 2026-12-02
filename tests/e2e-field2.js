@@ -74,9 +74,9 @@ async function main(base){
     await page.keyboard.press('ArrowRight');check('ステージ表示: →で2番目',await waitCur(page,names[1]));
     await page.keyboard.press('b');await waitCur(page,'（暗転）');
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
-    check('ステージ表示: 暗転中の最初の「次へ」は暗転解除だけ（同じ2番目が戻る・進まない）',(await cur(page))===names[1],await cur(page));
-    await page.keyboard.press('ArrowRight');
-    check('ステージ表示: 2回目の「次へ」で3番目へ進む',await waitCur(page,names[2]));
+    check('ステージ表示: 暗転中の「次へ」は、暗転を保ったままキューだけ進む（表示は暗転のまま・前が2番目になる）',(await cur(page))==='（暗転）'&&(await H.text(page,'#prevName'))===names[1],await cur(page));
+    await page.keyboard.press('b');
+    check('ステージ表示: Bで暗転を解除すると、暗転中に進んだ3番目が映る',await waitCur(page,names[2]));
     await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.getElementById('aCurLbl').textContent.includes('再生中'),null,{timeout:6000}).catch(()=>{});
     check('ステージ表示で音声を再生中',(await aState(page)).lbl.includes('再生中'));
@@ -85,9 +85,9 @@ async function main(base){
     await page.waitForTimeout(400);
     const a=await aState(page);
     const playing=await page.evaluate(()=>(window.__aud||[]).length,null);
-    check('ステージ表示を✕で閉じると、編集画面で音声が鳴り続けない（再生中の表示が消える）',!a.lbl.includes('再生中'),JSON.stringify(a));
+    check('ステージ表示を✕で閉じても、音声は再生中のまま引き継がれる（再生中の表示・トグルが保たれる）',a.lbl.includes('再生中'),JSON.stringify(a));
     await page.waitForTimeout(600);
-    check('✕のあと、音声は本当に止まっている（時間表示が進まない）',await page.evaluate(async()=>{const t=document.getElementById('aTime').textContent;await new Promise(r=>setTimeout(r,700));return document.getElementById('aTime').textContent===t}));
+    check('✕のあとも、音声は本当に鳴り続けている（時間表示が進む）',await page.evaluate(async()=>{const t=document.getElementById('aTime').textContent;await new Promise(r=>setTimeout(r,1500));return document.getElementById('aTime').textContent!==t}));
     await ctx.close();
   }
   {
@@ -98,9 +98,9 @@ async function main(base){
     await page.keyboard.press('ArrowRight');await waitCur(page,names[1]);
     await page.keyboard.press('b');await waitCur(page,'（暗転）');
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
-    check('本番モード: 暗転中の最初の「次へ」は暗転解除だけ（キューは進まない）',(await cur(page))===names[1],await cur(page));
-    await page.keyboard.press('ArrowRight');
-    check('本番モード: 2回目で次へ進む',await waitCur(page,names[2]));
+    check('本番モード: 暗転中の「次へ」は、暗転を保ったままキューだけ進む',(await cur(page))==='（暗転）'&&(await H.text(page,'#prevName'))===names[1],await cur(page));
+    await page.keyboard.press('b');
+    check('本番モード: Bで暗転を解除すると、進んだ先（3番目）が映る',await waitCur(page,names[2]));
     await ctx.close();
   }
 
@@ -250,6 +250,7 @@ async function main(base){
       await page.click('#list-a .item .ops button:first-child');
       await page.waitForFunction(()=>document.getElementById('aCurLbl').textContent.includes('再生中'),null,{timeout:6000});
       await page.waitForFunction(()=>!document.getElementById('aSeek').disabled&&/^0:0[1-9] \//.test(document.getElementById('aTime').textContent),null,{timeout:8000}).catch(()=>{});
+      await page.waitForTimeout(1300); // 前の周回の表示が残っていないよう、再生が実際に進むのを待つ
       await page.keyboard.press('s');await page.waitForTimeout(500);
       
       const a=await aState(page);

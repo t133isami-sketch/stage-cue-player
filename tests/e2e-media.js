@@ -25,11 +25,11 @@ async function main(base){
     const {ctx,page,st}=await mk(base,[aud],'音声再開班');
     await page.click('#goA');
     await page.waitForFunction(()=>/再生中/.test(document.getElementById('aCurLbl').textContent)&&/^0:0[2-9]/.test(document.getElementById('aTime').textContent),null,{timeout:10000});
-    check('再生中: トグルは「❚❚ 一時停止」表示で押せ、「最初から」も押せる',!(await dis(page,'aToggle'))&&!(await dis(page,'aRestart'))&&(await page.textContent('#aToggle')).replace(/\s/g,'')==='❚❚一時停止');
+    check('再生中: トグルは「❚❚ 一時停止」表示で押せ、「最初から」も押せる',!(await dis(page,'aToggle'))&&!(await dis(page,'aRestart'))&&(await page.textContent('#aToggle')).replace(/\s/g,'')==='一時停止');
     await page.keyboard.press('s');await page.waitForTimeout(300);
     const t0=await page.evaluate(()=>document.getElementById('aTime').textContent);
     check('Sで停止: 音声は止まるが、位置・長さの表示は保持される（0:00に戻らない）',!/再生中/.test(await H.text(page,'#aCurLbl'))&&!/^0:00 \//.test(t0),t0);
-    check('停止後: トグルは「▶ 再開」表示で押せ、「最初から」も押せる',!(await dis(page,'aToggle'))&&!(await dis(page,'aRestart'))&&(await page.textContent('#aToggle')).replace(/\s/g,'')==='▶再開');
+    check('停止後: トグルは「▶ 再開」表示で押せ、「最初から」も押せる',!(await dis(page,'aToggle'))&&!(await dis(page,'aRestart'))&&(await page.textContent('#aToggle')).replace(/\s/g,'')==='再開');
     const sec0=+(t0.match(/^0:(\d+)/)||[0,0])[1];
     await page.click('#aToggle');
     await page.waitForFunction(()=>/再生中/.test(document.getElementById('aCurLbl').textContent),null,{timeout:5000});
@@ -40,12 +40,12 @@ async function main(base){
     check('Sで止めても、「今の音声」に「（一時停止中）」が出る（ボタンで止めたときと同じ）',/一時停止中/.test(await H.text(page,'#aCurLbl')),await H.text(page,'#aCurLbl'));
     await page.keyboard.press('Enter');await page.waitForTimeout(600);
     check('Sで止めた直後の Enter は止めた音声を再開しない（次の音声が無いので何も起きない）',!/再生中/.test(await H.text(page,'#aCurLbl')));
-    check('止まっている間、トグルは「▶ 再開」表示',(await page.textContent('#aToggle')).replace(/\s/g,'')==='▶再開');
+    check('止まっている間、トグルは「▶ 再開」表示',(await page.textContent('#aToggle')).replace(/\s/g,'')==='再開');
     await page.keyboard.press('s');
-    check('止まっている間にSを押すと、止めた位置から再開する（トグルは「❚❚ 一時停止」表示に戻る）',await page.waitForFunction(()=>/再生中/.test(document.getElementById('aCurLbl').textContent)&&document.getElementById('aToggle').textContent.replace(/\s/g,'')==='❚❚一時停止',null,{timeout:5000}).then(()=>true).catch(()=>false));
+    check('止まっている間にSを押すと、止めた位置から再開する（トグルは「❚❚ 一時停止」表示に戻る）',await page.waitForFunction(()=>/再生中/.test(document.getElementById('aCurLbl').textContent)&&document.getElementById('aToggle').textContent.replace(/\s/g,'')==='一時停止',null,{timeout:5000}).then(()=>true).catch(()=>false));
     await page.waitForTimeout(500);
     await page.click('#aToggle');await page.waitForTimeout(300);
-    check('トグルで一時停止すると表示が「▶ 再開」に変わり、Sで再開できる',/一時停止中/.test(await H.text(page,'#aCurLbl'))&&(await page.textContent('#aToggle')).replace(/\s/g,'')==='▶再開');
+    check('トグルで一時停止すると表示が「▶ 再開」に変わり、Sで再開できる',/一時停止中/.test(await H.text(page,'#aCurLbl'))&&(await page.textContent('#aToggle')).replace(/\s/g,'')==='再開');
     await page.keyboard.press('s');
     check('一時停止中のSは再開',await page.waitForFunction(()=>/（再生中）/.test(document.getElementById('aCurLbl').textContent),null,{timeout:5000}).then(()=>true).catch(()=>false));
     await page.waitForTimeout(1500);
@@ -99,7 +99,7 @@ async function main(base){
     await page.evaluate(()=>{const v=document.querySelector('#pvLayer video');v.currentTime=Math.max(0,v.duration-0.6)});
     await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&v.ended},null,{timeout:10000});
     await page.waitForTimeout(500);
-    check('動画の再生が終わると、トグルは押せない「❚❚ 一時停止」表示に戻る（「最初から」は押せる）',(await dis(page,'vToggle'))&&(await page.textContent('#vToggle')).replace(/\s/g,'')==='❚❚一時停止'&&!(await dis(page,'vRestart')));
+    check('動画の再生が終わると、トグルは押せない「❚❚ 一時停止」表示に戻る（「最初から」は押せる）',(await dis(page,'vToggle'))&&(await page.textContent('#vToggle')).replace(/\s/g,'')==='一時停止'&&!(await dis(page,'vRestart')));
     await page.click('#vRestart');
     check('終了後も「最初から」で0秒から再生し直せる',await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return !v.paused&&!v.ended&&v.currentTime<1.5},null,{timeout:5000}).then(()=>true).catch(()=>false));
     check('ページエラー・コンソールエラーが無い（編集画面の動画ボタン）',st.errors.length===0,st.errors.join(' | '));
@@ -144,7 +144,7 @@ async function main(base){
     await page.waitForTimeout(1200);
     await page.keyboard.press('s');
     check('本番・Sで音声が止まる（出力画面）',await pop.waitForFunction(()=>!window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended),null,{timeout:5000}).then(()=>true).catch(()=>false));
-    check('本番・Sで止めたあとは、トグルが「▶ 再開」表示で押せる（Enterは次の音声が無ければ何も起きない）',!(await dis(page,'aToggle'))&&(await page.textContent('#aToggle')).replace(/\s/g,'')==='▶再開');
+    check('本番・Sで止めたあとは、トグルが「▶ 再開」表示で押せる（Enterは次の音声が無ければ何も起きない）',!(await dis(page,'aToggle'))&&(await page.textContent('#aToggle')).replace(/\s/g,'')==='再開');
     await page.click('#aToggle');
     check('本番・Sで止めた音声を「再開」で再生できる（出力画面）',await pop.waitForFunction(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&e.currentTime>0.8),null,{timeout:8000}).then(()=>true).catch(()=>false));
     check('どのボタンを押してもキューは進まず戻らない（動画のまま）',(await cur(page))===name);
@@ -166,7 +166,7 @@ async function main(base){
     const dark=await page.evaluate(()=>({tm:document.getElementById('vTime').textContent,sv:+document.getElementById('vSeek').value,dis:document.getElementById('vSeek').disabled,black:document.getElementById('black').classList.contains('on')}));
     const sec=t=>{const m=t.match(/^(\d+):(\d+)/);return +m[1]*60+ +m[2]};
     check(`B暗転中: 時間表示は止めた位置（直前 ${before.tm}）のまま。0:00 / 0:00 にならない（暗転中=${dark.tm}）`,dark.black&&dark.tm!=='0:00 / 0:00'&&Math.abs(sec(dark.tm)-sec(before.tm))<=1&&/ \/ 0:20$/.test(dark.tm),JSON.stringify({before,dark}));
-    check('B暗転中: シークバーも保持位置（0に戻らない）。暗転中は動画が無いので操作はできない',dark.sv>=before.sv-40&&dark.sv>50&&dark.dis,JSON.stringify({before,dark}));
+    check('B暗転中: シークバーも保持位置（0に戻らない）。暗転中も音声と同じくシークできる（有効）',dark.sv>=before.sv-40&&dark.sv>50&&!dark.dis,JSON.stringify({before,dark}));
     await page.waitForTimeout(1500);
     check('暗転が続いても表示は動かない（位置を保持）',(await H.text(page,'#vTime'))===dark.tm);
     await page.keyboard.press('b');
@@ -260,7 +260,9 @@ async function main(base){
     await page.click('#startBtn');u=await ui();
     check('本番開始直後（まだ最初のキューへ進んでいない）も同じ表示',u.btn==='まだ何も表示していません'&&!u.on,JSON.stringify(u));
     await page.keyboard.press('b');await page.waitForTimeout(200);u=await ui();
-    check('開始前にBを押しても何も起きず、表示も変わらない（従来どおり）',u.btn==='まだ何も表示していません'&&!u.on);
+    check('開始前にBを押すと、暗転ボタンが「暗転中」になる（ステージ・コントロールの表示が一致。画面は黒のまま）',u.btn==='暗転中 (B で解除)'&&u.on,JSON.stringify(u));
+    await page.keyboard.press('b');await page.waitForTimeout(200);u=await ui();
+    check('もう一度Bで解除すると「まだ何も表示していません」（灰色）に戻る',u.btn==='まだ何も表示していません'&&!u.on&&u.idle,JSON.stringify(u));
     await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);u=await ui();
     check('最初のキューを表示すると通常表示（暗転ではない）',u.btn==='暗転 (B)'&&!u.on&&!u.idle&&!u.pvDark,JSON.stringify(u));
     await page.keyboard.press('b');await page.waitForTimeout(200);u=await ui();

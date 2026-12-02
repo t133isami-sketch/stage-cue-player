@@ -134,7 +134,8 @@ async function main(base){
     check('ダイアログ（書き出し）を閉じたあと、フォーカスがキュー名の入力欄へ戻らない（キー操作が吸われない）',!isField(await act(page)),JSON.stringify(await act(page)));
     // 編集→確定→スタート→キー操作 の一連
     await page.click('#list-s .item:nth-child(1) input');await page.keyboard.type('!');await page.keyboard.press('Enter');
-    await page.click('#startBtn');await page.keyboard.press('ArrowRight');
+    await page.click('#startBtn');await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
+    if((await cur(page))==='（暗転）')await page.keyboard.press('b'); // 暗転中の →は暗転を保ったままキューを進めるので、Bで解除して映す
     check('名前を編集して Enter で確定 → スタート → →キー で、すぐに次へ進める',await page.waitForFunction(()=>document.getElementById('curName').textContent!=='（暗転）',null,{timeout:3000}).then(()=>true).catch(()=>false));
     await page.click('#endBtn');
     check('ページエラー・コンソールエラーが無い',st.errors.length===0,st.errors.join(' | '));

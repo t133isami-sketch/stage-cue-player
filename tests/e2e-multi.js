@@ -137,7 +137,7 @@ async function main(base){
     await page.keyboard.press('b');
     check('動画を停止: 出力画面の動画が止まって暗転になる',await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000}).then(()=>true).catch(()=>false));
     await page.waitForTimeout(1500); // 停止中に時間が経っても位置は変わらない
-    await page.keyboard.press('ArrowRight'); // 再び再生（暗転を解除＝同じ動画を再表示）
+    await page.keyboard.press('b'); // 再び再生（暗転を解除＝同じ動画を再表示）
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     const o0=await outT();
     await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused},null,{timeout:8000});
@@ -150,7 +150,7 @@ async function main(base){
     await pop.waitForTimeout(2500);
     const tOut2=await outT();
     await page.keyboard.press('b');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
-    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('b'); // 暗転の解除はB（→は暗転を保ったままキューを進める）
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     const o2=await outT();
     check(`再開: 2回目の停止（${tOut2.toFixed(1)}秒）→再開も、その位置から続く（再開直後=${o2.toFixed(1)}秒。累積して進む）`,o2>=tOut2-0.3&&o2<=tOut2+2.5&&o2>tOut1+1,`stop=${tOut2} resume=${o2}`);
@@ -176,8 +176,7 @@ async function main(base){
     check('再開ボタン: 再開後の動画は音ありで再生される',await pop.evaluate(()=>{const v=document.querySelector('#layer video');return v&&!v.paused&&!v.muted}));
     // 停止したあと別のキューへ移ると、ボタンは「動画を停止」（押せない）に戻る
     await page.keyboard.press('b');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
-    await page.keyboard.press('ArrowRight');await pop.waitForSelector('#layer img',{timeout:6000}).catch(()=>{});
-    // ↑「次へ」は暗転解除（同じ動画の再表示）。もう一度「次へ」で画像へ
+    await page.keyboard.press('b'); // 暗転解除（同じ動画の再表示）。そのあと「次へ」で画像へ
     await page.waitForFunction(()=>document.querySelector('#pvLayer video'),null,{timeout:6000}).catch(()=>{});
     await page.keyboard.press('ArrowRight');await pop.waitForSelector('#layer img',{timeout:6000});
     check('画像など動画以外のキューへ移ると、動画の操作ボタン（最初から・一時停止・再開）は押せない',await page.evaluate(()=>['vRestart','vToggle'].every(id=>document.getElementById(id).disabled)));
@@ -193,7 +192,7 @@ async function main(base){
     // 停止→別のキューへ→戻る も最初から
     await pop.waitForTimeout(3000);
     await page.keyboard.press('b');await pop.waitForFunction(()=>!document.querySelector('#layer video'),null,{timeout:5000});
-    await page.keyboard.press('ArrowRight'); // 暗転解除=同じ動画（再開）
+    await page.keyboard.press('b'); // 暗転解除=同じ動画（再開）
     await pop.waitForFunction(()=>{const v=document.querySelector('#layer video');return v&&!v.paused},null,{timeout:8000});
     await page.keyboard.press('ArrowRight');await pop.waitForSelector('#layer img',{timeout:6000});
     await page.keyboard.press('ArrowLeft');

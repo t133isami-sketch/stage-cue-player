@@ -120,7 +120,7 @@ async function main(base){
     check('白画面を表示中の「前」は、1つ前（IMG-ALPHA）',lab2==='IMG-ALPHA');
     await page.keyboard.press('b');await page.waitForTimeout(250);
     const lab3=await page.evaluate(()=>document.getElementById('prevName').textContent);
-    check('途中のキューで暗転（B）しているときも、「前」は戻る先（暗転前に表示していた白画面）',lab3==='白画面',lab3);
+    check('途中のキューで暗転（B）しているときも、「前」は1つ前のキューのまま（現在キューと同じにならない）',lab3==='IMG-ALPHA',lab3);
     await page.keyboard.press('b');
     // 白画面サムネイル（本番中の一覧）
     const op=await page.evaluate(()=>{const t=document.querySelector('#list-s .item:nth-child(2) .thumb');let o=1,e=t;while(e&&e!==document.body){o*=+getComputedStyle(e).opacity;e=e.parentElement}return {eff:+o.toFixed(3),bg:getComputedStyle(t.querySelector('.sw')).backgroundColor,live:document.body.classList.contains('live')}});
@@ -193,9 +193,11 @@ async function main(base){
     await page.keyboard.press('b');
     check('暗転（B）を解除すると、音声が止めた位置から続きを再生する',await pop.waitForFunction(t=>{const a=window.__els.filter(e=>e.tagName==='AUDIO').pop();return !a.paused&&a.currentTime>t+0.3},hold.t,{timeout:6000}).then(()=>true).catch(()=>false));
     check('暗転解除後、シークバーの時間表示が続きから進む',await page.waitForFunction(()=>!/^0:0[01] \//.test(document.getElementById('aTime').textContent),null,{timeout:4000}).then(()=>true).catch(()=>false),await H.text(page,'#aTime'));
-    // 一時停止中に音声停止（S）→ 解除しても再開しない
-    await page.keyboard.press('b');await page.waitForTimeout(300);await page.keyboard.press('s');await page.waitForTimeout(200);await page.keyboard.press('b');await page.waitForTimeout(700);
-    check('暗転中に音声を停止（S）すると、解除しても音声は再開しない',!(await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended))));
+    // 暗転中のS: 暗転は保ったまま音声を再開／止める。本人が止めた音声は、暗転を解除しても再開しない
+    await page.keyboard.press('b');await page.waitForTimeout(400);await page.keyboard.press('s');await page.waitForTimeout(900);
+    check('暗転中にSを押すと、暗転は保ったまま音声が再開する（出力は黒のまま）',await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended))&&(await cur(page))==='（暗転）');
+    await page.keyboard.press('s');await page.waitForTimeout(400);await page.keyboard.press('b');await page.waitForTimeout(700);
+    check('Sで止めた音声は、暗転を解除しても再開しない',!(await pop.evaluate(()=>window.__els.some(e=>e.tagName==='AUDIO'&&!e.paused&&!e.ended))));
     check('ページエラー・コンソールエラーが無い',st.errors.length===0,st.errors.join(' | '));
     await ctx.close();
   }
@@ -326,10 +328,10 @@ async function main(base){
     const {ctx,page,st}=await mk(base,{files:[vid]});
     await page.click('#list-s .item:nth-child(1) .ops button:nth-of-type(1)');
     await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&!v.paused&&v.currentTime>2},null,{timeout:15000});
-    check('プレビュー再生中、トグルは押せて「❚❚ 一時停止」と表示される',await page.evaluate(()=>{const b=document.getElementById('vToggle');return !b.disabled&&b.querySelector('.sy').textContent==='❚❚'&&b.querySelector('.sl').textContent==='一時停止'}));
+    check('プレビュー再生中、トグルは押せて「❚❚ 一時停止」と表示される',await page.evaluate(()=>{const b=document.getElementById('vToggle');return !b.disabled&&b.querySelector('.sy .ic').dataset.ic==='pause'&&b.querySelector('.sl').textContent==='一時停止'}));
     const pb=await center(page,'#pvBox');
     await page.mouse.click(pb.x,pb.y);await page.waitForTimeout(500);
-    const p1=await page.evaluate(()=>{const v=document.querySelector('#pvLayer video');return {p:v.paused,t:v.currentTime,btn:document.getElementById('vToggle').querySelector('.sy').textContent==='❚❚'?'⏸':'▶'}});
+    const p1=await page.evaluate(()=>{const v=document.querySelector('#pvLayer video');return {p:v.paused,t:v.currentTime,btn:document.getElementById('vToggle').querySelector('.sy .ic').dataset.ic==='pause'?'⏸':'▶'}});
     await page.waitForTimeout(1200);
     const p2=await page.evaluate(()=>document.querySelector('#pvLayer video').currentTime);
     check('編集画面でプレビューの動画をクリックすると、一時停止する（位置は動かない。ボタンは「▶」）',p1.p&&p1.btn==='▶'&&Math.abs(p2-p1.t)<0.05,JSON.stringify({p1,p2}));
