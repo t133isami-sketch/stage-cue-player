@@ -236,6 +236,25 @@ async function main(base){
     await ctx.close();
   }
 
+  head('終了した動画: 出力画面を新しく開く・2つ開く場合も、最終フレームで一致する');
+  {
+    const v5=H.makeVideo('R2-VIDN',3,330);
+    const {ctx,page,st}=await mk(base,[v5],'終了新規班');
+    const pop0=await H.openOutput(ctx,page);await page.bringToFront();await page.click('#startBtn');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(()=>{const v=document.querySelector('#pvLayer video');return v&&v.ended},null,{timeout:15000});await page.waitForTimeout(500);
+    const seen=[];let okAll=true;
+    for(let r=0;r<2;r++){
+      const a=await H.openOutput(ctx,page);const b=await H.openOutput(ctx,page);
+      for(const p of [a,b])await p.waitForFunction(()=>!!document.querySelector('#layer video'),null,{timeout:15000}).catch(()=>{});
+      await page.waitForTimeout(2500);
+      for(const p of [a,b]){const o=await outV(p);seen.push(o?o.t.toFixed(2):'none');okAll=okAll&&o&&o.p&&o.t>=2.5}
+      await a.close();await b.close();await page.waitForTimeout(800);
+    }
+    check('終了した動画の状態で出力画面を2つ同時に新しく開いても（2回）、どちらも最終フレームで止まる（食い違わない）',okAll,seen.join(','));
+    await ctx.close();
+  }
+
   head('出力画面を開く・再読み込み: コントロール側の動画の停止状態と位置を引き継ぐ');
   {
     const {ctx,page,st}=await mk(base,[vid,H.FILES.png1],'出力引継班');

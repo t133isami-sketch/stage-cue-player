@@ -582,7 +582,7 @@ if(IS_OUTPUT){
     let el;
     if(rec.kind==='video'){
       el=document.createElement('video');el.src=curURL;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
-      el.preload='auto';if(startAt>0){el.currentTime=startAt;el.addEventListener('loadedmetadata',()=>{try{el.currentTime=Math.min(startAt,el.duration)}catch(e){}},{once:true})} // 読み込み後にも位置を合わせ直す（終了した動画が0:00に戻ることがない） // 停止した位置から再開（止まっていた動画は止めたまま）
+      el.preload='auto';if(startAt>0){el.currentTime=startAt;el.addEventListener('loadedmetadata',()=>{try{el.currentTime=msg.vend?el.duration:Math.min(startAt,el.duration)}catch(e){}},{once:true})} // 読み込み後にも位置を合わせ直す（終了した動画は最終フレームのまま） // 停止した位置から再開（止まっていた動画は止めたまま）
       // 壊れた・対応外の動画: 壊れた要素を画面に残さず、再開待ち（クリックが「再開専用」になる状態）にもしない
       el.onerror=()=>{if(pendingVideo===el)pendingVideo=null;el.remove();bc.postMessage({type:'videoFailed'})};
       layer.appendChild(el);
@@ -600,7 +600,15 @@ if(IS_OUTPUT){
     if(!msg.dark)await fade(1,ms/2); // dark: 暗転の下で読み込むだけ（映すのは解除のとき）
   }
   // 音声は画面とは独立（画面は変えない）
-  let aEl=null,aURL=null,aTok=0,aPending=false;
+  let aEl=null,aURL=null,aTok=0,aPending=false,aId=null;
+  // 見張り: 鳴っているはずの音声の位置が4秒以上進まないときは、その位置から鳴らし直す
+  let aLast={t:-1,at:performance.now()};
+  setInterval(()=>{
+    if(!aEl||aEl.paused||aEl.ended||aPending||!aId){aLast={t:-1,at:performance.now()};return}
+    const t=aEl.currentTime;
+    if(t!==aLast.t){aLast={t,at:performance.now()};return}
+    if(performance.now()-aLast.at>4000){aLast={t:-1,at:performance.now()};playAudio(aId,Math.max(0,t-0.1))}
+  },1000);
   function stopAudio(){
     aTok++;aPending=false;
     if(aEl){aEl.onended=null;aEl.pause();aEl.removeAttribute('src');aEl.load();aEl=null}
@@ -612,7 +620,10 @@ if(IS_OUTPUT){
     const rec=await getFile(fileId);
     if(my!==aTok)return;
     if(!rec){bc.postMessage({type:'fileMissing',fileId,audio:true});return}
-    aURL=URL.createObjectURL(rec.blob);
+    // 保存領域のファイルを直接読みながら鳴らすと、途中で読み込みが止まることがある。メモリ上へ写してから鳴らす
+    let ab=rec.blob;try{ab=new Blob([await rec.blob.arrayBuffer()],{type:rec.blob.type})}catch(e){}
+    if(my!==aTok)return;
+    aId=fileId;aURL=URL.createObjectURL(ab);
     const a=new Audio(aURL);aEl=a;
     if(at>0)a.addEventListener('loadedmetadata',()=>{try{a.currentTime=Math.min(at,Math.max(0,(a.duration||at)-0.05))}catch(e){}},{once:true}); // 止めたところから再開
     a.onended=()=>bc.postMessage({type:'audioEnded'});
@@ -1758,11 +1769,13 @@ function toggleVideoPause(){
 // 暗転中（動画は外れているが、止めた位置を保持している）: 動画スライダーも音声と同じくシークできる。解除でその位置から再開する
 const blackSeekable=()=>{const c=curVideoCue();return !!(blackOn&&!endBlack&&!darkOn()&&c&&vPaused&&vPaused.d>0&&vPaused.idx===idx&&vPaused.id===c.fileId)};
 let holdVT=null;
+let lastVS=null; // 直前に確認した動画の状態 {idx,id,t,paused,ended}
 const audioWatch={t:-1,at:Date.now(),fix:0};
 let lastCardCheck=0;
 function seekTick(){
   if(!pid)return;
   updateMediaBtns();
+  {const c0=curVideoCue(),v0=pvVideo();if(c0&&v0&&isFinite(v0.duration)&&v0.duration>0&&!blackOn)lastVS={idx,id:c0.fileId,t:v0.currentTime,paused:!!(v0.paused||vEnded(v0)),ended:vEnded(v0)}}
   if(Date.now()-lastCardCheck>1000){ // 前・次の欄が空のまま残らないよう見張る（ステージ表示中なども含む）
     lastCardCheck=Date.now();const sc0=cues();
     if((prevCueOf(sc0)&&!$('prevTh').firstChild)||(sc0[idx+1]&&!$('nextTh').firstChild))renderCards();
@@ -1795,7 +1808,7 @@ function seekTick(){
   }
 }
 setInterval(seekTick,200);
-$('pvBox').addEventListener('click',e=>{if(!live&&!stageOn&&pvVideo())toggleVideoPause()}); // 編集画面: プレビューをクリックして一時停止・再開（本番中のクリックは「次へ」）
+// プレビューは監視用の表示: クリックでは再生・一時停止を切り替えない（専用のトグルボタンとショートカットだけ）
 // シーク後は、シーク前に再生していたなら再生を続ける（位置にかかわらず。先頭へ戻したときも止まらない）。一時停止していたなら止めたまま
 let vWas=null;
 function vSeekBegin(){const v=pvVideo();if(v&&vWas===null){vWas=!v.paused||v.ended;setTimeout(()=>{if(!vDrag)vWas=null},600)}}
@@ -1881,7 +1894,7 @@ function makeRenderer(layer,opts){
     if(el){
       layer.appendChild(el);
       if(el.tagName==='VIDEO'){ // 要素の差し替え後に再生開始（旧映像・音と重ならない）
-        el._go=true;el.currentTime=startAt;if(startAt>0)el.addEventListener('loadedmetadata',()=>{try{el.currentTime=Math.min(startAt,el.duration)}catch(e){}},{once:true});el.muted=typeof opts.muted==='function'?!!opts.muted():!!opts.muted;
+        el._go=true;el.currentTime=startAt;if(startAt>0)el.addEventListener('loadedmetadata',()=>{try{el.currentTime=m.vend?el.duration:Math.min(startAt,el.duration)}catch(e){}},{once:true});el.muted=typeof opts.muted==='function'?!!opts.muted():!!opts.muted;
         if(holdPaused)el.pause();else el.play().catch(()=>{el.muted=true;el.play().catch(()=>{})});
       }
     }
@@ -1913,7 +1926,7 @@ function enterStage(){
   const sc=cues();
   if(!blackOn&&idx>=0&&sc[idx]){ // コントロール側の動画の再生位置・停止状態に合わせて始める
     const v=sc[idx].kind==='video'?pvVideo():null;
-    stageRender(showMsg(sc[idx],0,v&&isFinite(v.currentTime)?{vat:v.currentTime,vpaused:!!(v.paused||v.ended)}:null));
+    stageRender(showMsg(sc[idx],0,v&&isFinite(v.currentTime)?{vat:v.currentTime,vpaused:!!(v.paused||vEnded(v)),vend:vEnded(v)}:null));
   }else stageRender({type:'black'});
   updateNow(); // 音声ボタン（■▶）の有効／無効も、コントロールのトグルと同じ状態にそろえる
   stShowBtns();
@@ -2536,7 +2549,8 @@ function resync(){ // 画面の現在状態を再送（音声は再送しない�
   if(!pid||(blackOn&&!darkOn())||idx<0||!sc[idx])send({type:'black',resync:true});
   else{
     const v=sc[idx].kind==='video'?pvVideo():null; // 動画は、コントロール側の位置・停止状態を引き継ぐ（出力画面を開いた・再読み込みしたとき）
-    send(showMsg(sc[idx],0,Object.assign({resync:true},blackOn?{dark:true}:{},v&&isFinite(v.currentTime)?{vat:v.currentTime,vpaused:!!(v.paused||v.ended)}:{})));
+    const lv=(!v&&lastVS&&lastVS.idx===idx&&lastVS.id===sc[idx].fileId)?lastVS:null; // プレビューの動画が一時的に無いときは、直前の状態を使う
+    send(showMsg(sc[idx],0,Object.assign({resync:true},blackOn?{dark:true}:{},v&&isFinite(v.currentTime)?{vat:v.currentTime,vpaused:!!(v.paused||vEnded(v)),vend:vEnded(v)}:(lv?{vat:lv.t,vpaused:lv.paused,vend:lv.ended}:{}))));
   }
 }
 function refreshStatus(){
@@ -2584,8 +2598,8 @@ function onBcMessage(e){
   }
   else if(m.type==='hbAck')onAck(m);
   else if(m.type==='audioEnded'){audioPlaying=false;$('audioWarn').textContent='';updateNow()}
-  else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;if(audioHeld&&audioPlaying&&!lAudio)send({type:'audioPause'});$('audioWarn').textContent='';if(lAudio&&!stageOn)localStop()} // 出力画面で鳴り始めたら、代わりに鳴らしていたこの端末の再生は止める
-  else if(m.type==='aprog'){if(audioPlaying)aProg={t:m.t,d:m.d};if(m.p&&lAudio&&!stageOn)localStop()} // 出力画面で鳴っているなら、この端末の再生は止める（二重に鳴らさない）
+  else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;if(audioHeld&&audioPlaying&&!lAudio)send({type:'audioPause'});$('audioWarn').textContent='';if(lAudio&&!stageOn)send({type:'audioStop'})} // 切り替えの競合で、この端末が代わりに鳴らし始めていたら、そのまま続け、出力画面側を止める（どちらか一方だけが鳴る）
+  else if(m.type==='aprog'){if(audioPlaying)aProg={t:m.t,d:m.d};if(m.p&&lAudio&&!stageOn)send({type:'audioStop'})} // この端末が代わりに鳴らしているなら、出力画面側を止める（二重に鳴らさず、無音にもならない）
   else if(m.type==='audioAck'){ // 出力画面が音声の開始指示を受け取った: 読み込みに時間がかかっても、この端末で代わりに鳴らさず待つ
     if(audioStartTimer){clearTimeout(audioStartTimer);const c=((proj()||{}).audioCues||[])[aidx];const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});if(c)localPlay(c)}},20000)}
   }
