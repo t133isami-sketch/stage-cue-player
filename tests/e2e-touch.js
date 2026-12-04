@@ -119,6 +119,9 @@ async function main(base){
     let choosers=0;p.on('filechooser',fc=>{choosers++;fc.setFiles([])});
     await tap('[data-add="s"]');await p.waitForTimeout(500);
     check('「ファイルを追加」を1タップで、ファイル選択が1回だけ開く',choosers===1,String(choosers));
+    // 空の選択は案内ダイアログで知らせる（無反応にしない）。閉じてから続ける
+    check('空の選択: 案内ダイアログが出る',await p.waitForFunction(()=>/ファイルを受け取れませんでした/.test((document.getElementById('mdl')||{}).textContent||''),null,{timeout:5000}).then(()=>true).catch(()=>false));
+    await p.click('#mdl button:has-text("閉じる")');await p.waitForTimeout(300);
     // 削除: 1タップで1件だけ削除される（確認ダイアログはテストでは自動で「OK」される）
     await tap('#list-s .item:nth-child(1) .ops button:nth-of-type(4)');await p.waitForTimeout(800);
     check('「削除」を1タップで、確認のうえ1件だけ削除される（二重に開かない・複数削除されない）',(await H.itemCount(p,'s'))===n0&&(await p.evaluate(()=>!document.getElementById('mdl'))),String(await H.itemCount(p,'s')));
