@@ -1470,25 +1470,50 @@ async function removeCue(k,i){
 function probeMedia(f,kind){
   return new Promise(res=>{
     const url=URL.createObjectURL(f);let done=false,el;
-    const fin=ok=>{if(done)return;done=true;clearTimeout(tm);try{if(el){el.onload=el.onerror=el.onloadedmetadata=null;if(el.pause)el.pause();el.removeAttribute('src');if(el.load)el.load()}}catch(e){}URL.revokeObjectURL(url);res(ok)};
+    const fin=ok=>{if(done)return;done=true;clearTimeout(tm);try{if(el){el.onload=el.onerror=el.onloadedmetadata=el.onloadeddata=null;if(el.pause)el.pause();el.removeAttribute('src');if(el.load)el.load();if(el.parentNode)el.parentNode.removeChild(el)}}catch(e){}URL.revokeObjectURL(url);res(ok)};
     const tm=setTimeout(()=>fin(true),20000);
     try{
       if(kind==='image'){el=new Image();el.onload=()=>fin(true);el.onerror=()=>fin(false);el.src=url}
       else{
         el=document.createElement(kind==='video'?'video':'audio');el.preload='metadata';el.muted=true;
-        el.onloadedmetadata=()=>fin(isFinite(el.duration)||el.duration===Infinity);
-        el.onerror=()=>fin(false);el.src=url;
+        // iOS Safari: DOMに接続されていない要素は読み込みが始まらないことがあるため、画面外の隠し要素として body に追加する（終了時に除去）
+        el.setAttribute('playsinline','');el.setAttribute('aria-hidden','true');
+        el.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+        document.body.appendChild(el);
+        const okMeta=()=>fin(isFinite(el.duration)||el.duration===Infinity);
+        el.onloadedmetadata=okMeta;el.onloadeddata=okMeta; // loadedmetadata が来ない環境向けに loadeddata でも成功とする
+        el.onerror=()=>fin(false);el.src=url;if(el.load)el.load();
       }
     }catch(e){fin(false)}
   });
 }
 async function putFile(id,kind,f){await dbPut('files',{id,projectId:pid,kind,blob:f,name:f.name,added:Date.now()})}
 // opt.audioQueue: 音声キューの「ファイルを追加」から。動画は映像を使わず音声だけを音声キューへ（元の動画ファイル名のまま。再生は音だけで、画面には出ない）
+// 追加処理中の進捗表示（トースト領域に小さく出す。終了時に必ず消す）
+function progressStart(total){
+  const t=document.createElement('div');t.className='toast ok';t.id='addProgress';t.setAttribute('role','status');
+  t.innerHTML='<span></span>';$('toasts').appendChild(t);
+  const set=n=>{t.firstChild.textContent=total>1?`読み込み中… （${Math.min(n,total)}/${total}件目）`:'読み込み中…'};
+  set(1);return {set,end:()=>t.remove()};
+}
 async function addFiles(files,opt={}){
   if(!pid)return;
   if(live){toast('本番モード中はファイルを追加できません。本番モードを終了してから追加してください。');return} // 編集ロック（黙って無視しない）
+  files=[...(files||[])];
+  const prog=progressStart(files.length);
+  try{await addFilesInner(files,opt,prog)}
+  catch(e){
+    console.error('ファイル追加で想定外のエラー',e);
+    prog.end();
+    try{await render()}catch(_){}
+    await infoDialog('ファイルを追加できませんでした',`想定外のエラーが起きました。\n理由: ${errMsg(e)}\n\nもう一度お試しください。`);
+  }finally{prog.end()}
+}
+async function addFilesInner(files,opt,prog){
   const skipped=[],failed=[],added=[];
+  let n=0;
   for(const f of files){
+    prog.set(++n);
     let kind=kindOf(f);
     if(!kind){skipped.push(f.name);continue}
     const probeKind=kind; // 検証は元のファイルの種類（動画は映像・音声の形式として）で行う
@@ -1507,6 +1532,7 @@ async function addFiles(files,opt={}){
     }
   }
   await render();
+  prog.end(); // ダイアログ表示の前に消す
   if(skipped.length||failed.length){
     const lines=[];
     if(added.length)lines.push(`追加できたファイル: ${added.length}件`);
@@ -2022,7 +2048,16 @@ document.addEventListener('touchstart',()=>{},{passive:true}); // iOS Safari で
 if(noLiveHere.matches)$('fileIn').accept='image/*,video/*';
 // 音声キューの「ファイルを追加」: 音声ファイルに加えて動画も選べる（動画は音声だけを使い、画面には出ない）
 // 選んだファイルは先に配列へ控えてから入力欄をリセットする（同じファイルをもう一度選んでも change が確実に発火する）
-const pickFiles=(inp,opt)=>{const fs=[...inp.files];inp.value='';addFiles(fs,opt)};
+const pickFiles=(inp,opt)=>{
+  const fs=[...inp.files];inp.value='';
+  // 0件で返ることがある（iOSの写真ピッカー側の準備失敗など）: 無反応にせず案内する
+  if(!fs.length){
+    if(live){toast('本番モード中はファイルを追加できません。本番モードを終了してから追加してください。');return}
+    infoDialog('ファイルを受け取れませんでした','ファイルを受け取れませんでした。\n写真アプリで動画を「ファイルに保存」してから、「ファイルを選択」で選んでください。');
+    return;
+  }
+  addFiles(fs,opt);
+};
 $('fileInA').onchange=e=>pickFiles(e.target,{audioQueue:true});
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
   if(live){toast('本番モード中はファイルを追加できません。本番モードを終了してから追加してください。');return}
