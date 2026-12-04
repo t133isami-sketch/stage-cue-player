@@ -236,7 +236,7 @@ async function main(base){
     check('スマホ: 音声キューの「ファイルを追加」が音声キュー用の入力を開く',await (async()=>{
       const [fc]=await Promise.all([page.waitForEvent('filechooser'),page.click('#list-a >> xpath=ancestor::section//button[@data-add]')]);
       const ok=await fc.element().evaluate(e=>e.id==='fileInA');await fc.setFiles([]);
-      const guide=await page.waitForFunction(()=>/ファイルを受け取れませんでした/.test((document.getElementById('mdl')||{}).textContent||''),null,{timeout:5000}).then(()=>true).catch(()=>false);
+      const guide=await page.waitForFunction(()=>/ファイルを受け取れませんでした[\s\S]*音楽アプリ[\s\S]*「ファイル」アプリ/.test((document.getElementById('mdl')||{}).textContent||''),null,{timeout:5000}).then(()=>true).catch(()=>false);
       if(guide)await page.click('#mdl button:has-text("閉じる")');
       return ok&&guide})());
     // 写真アプリから選んだ画像・動画 → 画面キュー・サムネイル
