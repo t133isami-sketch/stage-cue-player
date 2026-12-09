@@ -529,10 +529,66 @@ if(IS_OUTPUT){
   document.getElementById('app').innerHTML='<style>html,body{background:#000;cursor:none;overflow:hidden;user-select:none;-webkit-user-select:none}body.showcur,body.showcur #out{cursor:default}#out{position:fixed;inset:0;background:#000}#layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}#layer>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;outline:none}</style><div id="out"><div id="layer"></div></div>';
   const layer=document.getElementById('layer');
   const OUT_ID=uid(),OUT_T=Date.now(); // この出力画面の識別（複数開いたとき、音声を鳴らす1つを決めるため）
+  // ---- 音声担当: 音（音声キュー・動画の音）を出すのは出力画面1つだけ ----
+  // 出力画面が複数開いていても二重に聞こえないよう、出力画面どうしで決める: いちばん先に開いた出力画面（開いた時刻が最も早いもの。同時ならID順）が音声担当。
+  // ほかの出力画面は映像だけ表示する（音声キューは鳴らさず、動画はミュート）。担当が閉じられたら（通知か、応答が途切れたら）残りの1つが引き継ぐ。
+  const peers=new Map(); // 他の出力画面 id → {t:開いた時刻, at:最後に応答を受けた時刻}
+  const gone=new Set(); // 「閉じる」通知を送ってきた出力画面（閉じる間際に遅れて届く応答で、担当の確認を狂わせない）
+  const PEER_TTL=7000; // 操作画面の生存確認（2秒ごと）に3回続けて応答が無ければ、閉じたとみなす
+  let lastOwner=null;
+  const ROLE_WAIT=300; // 開いた直後の約0.3秒は、ほかの出力画面の応答を待つ（時刻で判断する。裏のウィンドウでタイマーが遅れても、この間以降は担当が確定している）
+  const roleKnown=()=>Date.now()-OUT_T>=ROLE_WAIT;
+  function amOwner(){
+    const now=Date.now();
+    for(const [id,p] of peers){
+      if(now-p.at>PEER_TTL){peers.delete(id);continue}
+      if(p.t<OUT_T||(p.t===OUT_T&&id<OUT_ID))return false; // 自分より先に開いた出力画面がある
+    }
+    return true;
+  }
+  const isOwner=()=>roleKnown()&&amOwner();
+  // 動画の音を出す前に、担当が決まるのを待つ（開いてから0.3秒たっていれば待たない）
+  const roleReady=async()=>{const w=ROLE_WAIT-(Date.now()-OUT_T);if(w>0)await sleep(w);checkRole()};
+  function notePeer(m){
+    if(!m||!m.id||m.id===OUT_ID||typeof m.t!=='number'||gone.has(m.id))return;
+    peers.set(m.id,{t:m.t,at:Date.now()});checkRole();
+  }
+  // 表示中の動画の音: 担当だけ鳴らし、ほかはミュート
+  function applyVideoRole(){
+    const v=layer.querySelector('video');if(!v||pendingVideo===v)return;
+    const want=!amOwner();
+    if(v.muted===want)return;
+    const wasPlaying=!v.paused&&!v.ended;
+    v.muted=want;
+    if(!want&&wasPlaying)setTimeout(()=>{ // ミュート解除でブラウザに止められたら、続きを鳴らす（鳴らせなければ無音のまま映像だけ続ける）
+      if(v.isConnected&&v.paused&&!v.ended)v.play().catch(()=>{if(v.isConnected){v.muted=true;v.play().catch(()=>{})}});
+    },0);
+  }
+  function checkRole(){
+    const own=amOwner();
+    if(!roleKnown()){if(!own&&lastOwner===null){lastOwner=false;applyVideoRole()}return} // 待ち時間のうちでも、先に開いた出力画面がいると分かれば担当でない
+    if(own===lastOwner)return;
+    const was=lastOwner;lastOwner=own;
+    applyVideoRole();
+    if(!own){stopAudio();return} // 先に開いた出力画面が現れた（担当を譲る）: 音声キューの音は止める
+    if(was===false)bc.postMessage({type:'audioRole',id:OUT_ID,t:OUT_T,owner:true,playing:!!(aEl&&!aEl.paused)}); // 担当を引き継いだ: 操作画面へ知らせる（再生中だった音声を続きから鳴らし直してもらう）
+  }
+  setInterval(checkRole,1000);
+  let pendingAudio=null; // 開いた直後（担当が決まる前）に届いた音声の指示。担当が決まってから処理する
+  // 音声は、音声担当の出力画面（複数あるときは先に開いた1つ）だけで鳴らす。担当でない出力画面は何もしない（返事もしない）
+  function startAudioMsg(m){
+    if(!roleKnown()){const mine=pendingAudio=m;setTimeout(()=>{if(pendingAudio===mine){pendingAudio=null;startAudioMsg(mine)}},ROLE_WAIT-(Date.now()-OUT_T)+30);return}
+    if(!isOwner())return;
+    aSeq=m.seq;
+    bc.postMessage({type:'audioAck',id:OUT_ID,seq:aSeq}); // 受け取った（読み込みに時間がかかっても、操作側で代わりに鳴らさない）
+    playAudio(m.fileId,m.at);
+  }
+  let aSeq; // 操作画面の音声の指示の番号（返事に付けて返す。古い返事と取り違えないため）
   let token=0,curURL=null,shownKey='b',pendingVideo=null,resumeAt=null; // resumeAt: 「動画を停止」した位置（同じ動画を続けて表示するとき、そこから再開する）
   // DBの準備が終わってから接続を知らせる（準備前に届いた再同期要求が消えて黒のままになるのを防ぐ）
   const dbReady=openDB().then(d=>{db=d;return d}).catch(e=>{console.warn('出力画面: DBを開けません',e);return null});
   dbReady.then(()=>bc.postMessage({type:'pong',id:OUT_ID,t:OUT_T}));
+  bc.postMessage({type:'outHello',id:OUT_ID,t:OUT_T,probe:true}); // 先に開いている出力画面があれば、すぐ応答が返る
   // ファイル取得: DB準備待ち＋失敗時は数回リトライ
   async function getFile(id){
     for(let i=0;i<4;i++){
@@ -579,10 +635,12 @@ if(IS_OUTPUT){
     const rec=await getFile(msg.fileId);
     if(my!==token)return;
     if(!rec){shownKey='err';bc.postMessage({type:'fileMissing',fileId:msg.fileId});return} // 取得できない: 操作画面へ通知（ハートビートで再送される）
+    await roleReady(); // 音声担当が決まってから（担当でない出力画面の動画はミュートで始める）
+    if(my!==token)return;
     curURL=URL.createObjectURL(rec.blob);
     let el;
     if(rec.kind==='video'){
-      el=document.createElement('video');el.src=curURL;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
+      el=document.createElement('video');el.muted=!amOwner();el.src=curURL;el.playsInline=true;el.controls=false;el.disablePictureInPicture=true;el.disableRemotePlayback=true;el.setAttribute('controlsList','nodownload nofullscreen noremoteplayback');el.draggable=false;
       el.preload='auto';if(startAt>0){el.currentTime=startAt;el.addEventListener('loadedmetadata',()=>{try{el.currentTime=msg.vend?el.duration:Math.min(startAt,el.duration)}catch(e){}},{once:true})} // 読み込み後にも位置を合わせ直す（終了した動画は最終フレームのまま） // 停止した位置から再開（止まっていた動画は止めたまま）
       // 壊れた・対応外の動画: 壊れた要素を画面に残さず、再開待ち（クリックが「再開専用」になる状態）にもしない
       el.onerror=()=>{if(pendingVideo===el)pendingVideo=null;el.remove();bc.postMessage({type:'videoFailed'})};
@@ -617,24 +675,25 @@ if(IS_OUTPUT){
   }
   async function playAudio(fileId,at){
     stopAudio();
+    if(!isOwner())return; // 音声担当の出力画面だけが鳴らす
     const my=aTok;
     const rec=await getFile(fileId);
     if(my!==aTok)return;
-    if(!rec){bc.postMessage({type:'fileMissing',fileId,audio:true});return}
+    if(!rec){bc.postMessage({type:'fileMissing',fileId,audio:true,seq:aSeq});return}
     // 保存領域のファイルを直接読みながら鳴らすと、途中で読み込みが止まることがある。メモリ上へ写してから鳴らす
     let ab=rec.blob;try{ab=new Blob([await rec.blob.arrayBuffer()],{type:rec.blob.type})}catch(e){}
     if(my!==aTok)return;
     aId=fileId;aURL=URL.createObjectURL(ab);
     const a=new Audio(aURL);aEl=a;
     if(at>0)a.addEventListener('loadedmetadata',()=>{try{a.currentTime=Math.min(at,Math.max(0,(a.duration||at)-0.05))}catch(e){}},{once:true}); // 止めたところから再開
-    a.onended=()=>bc.postMessage({type:'audioEnded'});
+    a.onended=()=>bc.postMessage({type:'audioEnded',seq:aSeq});
     // 再生位置を操作画面へ知らせる（操作画面のシークバー用。出力画面には何も表示しない）
     let lastP=0;
-    const prog=()=>{if(aEl!==a)return;const n=performance.now();if(n-lastP<200)return;lastP=n;bc.postMessage({type:'aprog',t:a.currentTime,d:a.duration,p:!a.paused})};
+    const prog=()=>{if(aEl!==a)return;const n=performance.now();if(n-lastP<200)return;lastP=n;bc.postMessage({type:'aprog',t:a.currentTime,d:a.duration,p:!a.paused,seq:aSeq})};
     a.ontimeupdate=prog;a.onloadedmetadata=()=>{lastP=0;prog()};
-    a.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(e=>{
-      if(e&&e.name==='NotAllowedError'){aPending=true;bc.postMessage({type:'audioBlocked'})}
-      else if(aEl===a)bc.postMessage({type:'audioFailed'}); // 壊れた・対応外の音声（再試行しても直らない）
+    a.play().then(()=>bc.postMessage({type:'audioStarted',seq:aSeq})).catch(e=>{
+      if(e&&e.name==='NotAllowedError'){aPending=true;bc.postMessage({type:'audioBlocked',seq:aSeq})}
+      else if(aEl===a)bc.postMessage({type:'audioFailed',seq:aSeq}); // 壊れた・対応外の音声（再試行しても直らない）
     });
   }
   // ブロックされた動画・音声の再生を再開する。何かを再開しようとしたら true（そのクリック・操作は「再開専用」）
@@ -642,12 +701,12 @@ if(IS_OUTPUT){
     let did=false;
     if(pendingVideo){
       const v=pendingVideo;did=true;
-      v.muted=false;
+      v.muted=!amOwner();
       v.play().then(()=>{if(pendingVideo===v)pendingVideo=null;bc.postMessage({type:'videoStarted'})}).catch(()=>{if(!v.isConnected){if(pendingVideo===v)pendingVideo=null;return}v.muted=true;v.play().catch(()=>{})});
     }
     if(aPending&&aEl){
       did=true;aPending=false;
-      aEl.play().then(()=>bc.postMessage({type:'audioStarted'})).catch(()=>{aPending=true});
+      aEl.play().then(()=>bc.postMessage({type:'audioStarted',seq:aSeq})).catch(()=>{aPending=true});
     }
     return did;
   }
@@ -669,15 +728,13 @@ if(IS_OUTPUT){
   disc.onmessage=e=>{if(e.data&&e.data.type==='who'&&orphan)disc.postMessage({type:'here',ch:CH,orphan:true})};
   bc.onmessage=e=>{
     const m=e.data;
-    ctlSeen=Date.now();if(orphan&&m.type!=='ctlBye')orphan=false;
+    const fromOut=!!m.id||/^(next|prev|blackReq|audioNextReq|audioStopReq|endReq|audioEnded|audioStarted|audioAck|aprog|audioBlocked|audioFailed|videoBlocked|videoStarted|videoFailed|imageFailed|fileMissing|outHello|audioRole|bye)$/.test(m.type); // 他の出力画面から同じ通信路に流れてくるもの
+    if(!fromOut){ctlSeen=Date.now();if(orphan&&m.type!=='ctlBye')orphan=false}
     if(m.type==='ctlBye'){goOrphan();return}
     if(m.type==='show'||m.type==='black')show(m);
-    else if(m.type==='audio'){ // 音声は、操作画面が指名した出力画面（複数あるときは先に開いた1つ）だけで鳴らす
-      if(m.to&&m.to!==OUT_ID)return;
-      bc.postMessage({type:'audioAck',id:OUT_ID}); // 受け取った（読み込みに時間がかかっても、操作側で代わりに鳴らさない）
-      playAudio(m.fileId,m.at);
-    }
-    else if(m.type==='audioStop')stopAudio();
+    else if(m.type==='audio'){pendingAudio=null;startAudioMsg(m)}
+    else if(m.type==='outHello'){notePeer(m);if(m.probe)bc.postMessage({type:'outHello',id:OUT_ID,t:OUT_T})} // 出力画面どうしの確認（音声担当を決める）
+    else if(m.type==='audioStop'){pendingAudio=null;stopAudio()}
     else if(m.type==='unveil'){layer.style.transition=m.fade?`opacity ${m.fade*500}ms linear`:'none';layer.style.opacity=1}
     else if(m.type==='vctl'){const v=layer.querySelector('video');if(v){if(m.op==='pause')v.pause();else{if(m.op==='restart')v.currentTime=0;v.play().catch(()=>{})}}}
     else if(m.type==='audioPause'){if(aEl&&!aEl.paused)aEl.pause()}
@@ -686,6 +743,8 @@ if(IS_OUTPUT){
     else if(m.type==='vseek'){const v=layer.querySelector('video');if(v&&isFinite(v.duration)){v.currentTime=Math.max(0,Math.min(m.t,v.duration));if(m.play){v.play().catch(()=>{});v.addEventListener('seeked',()=>{if(v.paused)v.play().catch(()=>{})},{once:true})}}}
     else if(m.type==='ping')dbReady.then(()=>bc.postMessage({type:'pong',id:OUT_ID,t:OUT_T}));
     else if(m.type==='hb')bc.postMessage({type:'hbAck',shown:shownKey,id:OUT_ID,t:OUT_T});
+    else if((m.type==='pong'||m.type==='hbAck'||m.type==='audioRole')&&m.id)notePeer(m); // 他の出力画面の応答（生存の確認）
+    else if(m.type==='bye'&&m.id){gone.add(m.id);if(peers.delete(m.id))checkRole()} // 他の出力画面が閉じられた: 担当だったなら引き継ぐ
   };
   document.addEventListener('keydown',e=>{
     resumeBlocked();
@@ -1653,6 +1712,7 @@ function toggleBlack(){
 }
 // 音声: 出力画面が接続中ならそちらで再生（開始通知が来なければこの端末で再生）。ステージ表示中・出力画面が無いとき（スマホ等）はこの端末で再生。
 let lAudio=null,lTok=0,audioStartTimer=null;
+let aSeq=Date.now(),outSilenced=-1,lastAudioStartAt=0; // aSeq: 音声の指示の番号（出力画面の返事の取り違え防止）／outSilenced: 出力画面に停止を指示した番号（代行再生に切り替えた指示）
 const BROKEN_AUDIO='この音声ファイルは再生できません（ファイルが壊れているか、対応していない形式です）。';
 function localStop(){lTok++;if(lAudio){lAudio.onended=null;lAudio.pause();lAudio=null}}
 async function localPlay(c,at){
@@ -1676,16 +1736,19 @@ function playAudio(i,at,hold){
   if(i<0||i>=ac.length)return;
   const c=ac[i];
   aidx=i;audioPlaying=true;audioHeld=!!hold;audioUserPaused=hold===true;audioStopped=null; // 暗転（audioBlack）は音声を再生しても維持する（暗転を解くのはB・暗転ボタン・Escだけ）
+  aSeq++;lastAudioStartAt=Date.now();
   aProg={t:at,d:0}; // hold: 一時停止の状態で始める（ステージ表示を閉じたときの引き継ぎ）$('audioWarn').textContent='';
   clearTimeout(audioStartTimer);audioStartTimer=null;
-  if(stageOn||!outConnected()){send({type:'audioStop'});localPlay(c,at)}
+  if(stageOn||!outConnected()){outSilenced=aSeq;send({type:'audioStop'});localPlay(c,at)}
   else{
-    localStop();send({type:'audio',fileId:c.fileId,to:audioTarget(),at});
-    // 出力画面から開始（または再生ブロック）の通知が来なければ、この端末で再生する
-    const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});localPlay(c,at)}},2500);
+    localStop();send({type:'audio',fileId:c.fileId,at,seq:aSeq}); // 鳴らすのは、出力画面どうしで決めた音声担当の1つだけ（ほかの出力画面は無視する）
+    // 出力画面から開始（または再生ブロック）の通知が来なければ、この端末で代わりに再生する（出力画面には停止を指示してから。重ならない）
+    const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;takeOverLocally(c,at)}},2500);
   }
   updateNow();
 }
+// 出力画面の代わりに、この端末で鳴らす。出力画面には先に停止を指示し（同じ番号の指示は、遅れて始まっても鳴らさない）、重ならないようにする
+function takeOverLocally(c,at){outSilenced=aSeq;send({type:'audioStop'});localPlay(c,at)}
 function playNextAudio(){
   const ac=(proj()||{}).audioCues||[];
   flash('goA');
@@ -2654,18 +2717,25 @@ function refreshStatus(){
 // 出力画面からの通知（ack）。本体の状態が合っていなければ再送する
 const outSeen=new Map(); // 出力画面ごとの {t:開いた時刻, at:最後に応答した時刻}
 function noteOut(m){if(m.id){outSeen.set(m.id,{t:m.t||0,at:Date.now()})}}
-// 音声を鳴らす出力画面: 応答のある出力画面のうち、最初に開いた1つ（複数あっても音が重ならない）
-function audioTarget(){
-  let best=null;const now=Date.now();
-  for(const [id,o] of outSeen){if(now-o.at>10000){outSeen.delete(id);continue}if(!best||o.t<best.t)best={id,t:o.t}}
-  return best?best.id:undefined;
-}
 function onAck(m){
   noteOut(m);
   lastAck=Date.now();
   if(m.shown===undefined)return;
   if(m.shown!==expectedKey()){if(Date.now()-lastSendAt>1500)resync()} // 出力画面の表示が本体の状態と違えば再送（取得失敗のリトライも兼ねる）
   else warn('file','');
+}
+const staleAudioMsg=m=>m.seq!==undefined&&m.seq!==aSeq; // 番号つきの返事が、いまの指示のものでない（古い）
+// 出力画面で音が鳴り始めたとき、この端末（代行再生）も鳴っていたら、一方だけを残す。
+//  ・出力画面に停止を指示済み（代行再生に切り替えた）なら、出力画面は止まっているはず: もう一度止めて、この端末の再生を続ける（無音にしない）
+//  ・停止を指示していない（再生ブロックで一時的に代行していた→出力画面をクリックして鳴り始めた）なら、出力画面に任せて、この端末の再生は止める（位置は引き継ぐ）
+function outStartedWhileLocal(){
+  if(outSilenced===aSeq){send({type:'audioStop'});return}
+  const t=lAudio?lAudio.currentTime:0;
+  localStop();
+  if(t>0)send({type:'aseek',t});
+  if(audioHeld)send({type:'audioPause'});
+  $('audioWarn').textContent='';
+  updateNow();
 }
 function onBcMessage(e){
   const m=e.data;
@@ -2692,14 +2762,29 @@ function onBcMessage(e){
   }
   else if(m.type==='hbAck')onAck(m);
   else if(m.type==='audioEnded'){
+    if(staleAudioMsg(m)||(lAudio&&!stageOn))return; // 古い指示の返事／この端末が鳴らしている間の出力側の通知は無視
     if(audioHeld&&audioUserPaused){if(aProg.d>0)aProg.t=aProg.d;updateNow();return} // 利用者が（終盤で）止めた音声は、止めた瞬間に自然終了が重なっても「停止中」のまま（再開できる）
     audioPlaying=false;audioEndedAt=Date.now();$('audioWarn').textContent='';updateNow()}
-  else if(m.type==='audioStarted'){clearTimeout(audioStartTimer);audioStartTimer=null;if(audioHeld&&audioPlaying&&!lAudio)send({type:'audioPause'});$('audioWarn').textContent='';if(lAudio&&!stageOn)send({type:'audioStop'})} // 切り替えの競合で、この端末が代わりに鳴らし始めていたら、そのまま続け、出力画面側を止める（どちらか一方だけが鳴る）
-  else if(m.type==='aprog'){if(audioPlaying){aProg={t:m.t,d:m.d};aProgAt=Date.now()};if(m.p&&lAudio&&!stageOn)send({type:'audioStop'})} // この端末が代わりに鳴らしているなら、出力画面側を止める（二重に鳴らさず、無音にもならない）
+  else if(m.type==='audioStarted'){
+    if(staleAudioMsg(m))return; // 古い指示の返事は無視
+    clearTimeout(audioStartTimer);audioStartTimer=null;$('audioWarn').textContent='';
+    if(lAudio&&!stageOn)outStartedWhileLocal(); // 代行再生と出力画面の再生が重なりかけた: どちらか一方だけにする
+    else if(audioHeld&&audioPlaying)send({type:'audioPause'});
+  }
+  else if(m.type==='aprog'){
+    if(staleAudioMsg(m))return;
+    if(m.p&&lAudio&&!stageOn){outStartedWhileLocal();return} // 出力画面が鳴っている間にこの端末も鳴っている: どちらか一方だけにする
+    if(audioPlaying){aProg={t:m.t,d:m.d};aProgAt=Date.now()}
+  }
   else if(m.type==='audioAck'){ // 出力画面が音声の開始指示を受け取った: 読み込みに時間がかかっても、この端末で代わりに鳴らさず待つ
-    if(audioStartTimer){clearTimeout(audioStartTimer);const c=((proj()||{}).audioCues||[])[aidx];const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;send({type:'audioStop'});if(c)localPlay(c)}},20000)}
+    if(staleAudioMsg(m))return;
+    if(audioStartTimer){clearTimeout(audioStartTimer);const c=((proj()||{}).audioCues||[])[aidx];const mine=audioStartTimer=setTimeout(()=>{if(audioStartTimer===mine){audioStartTimer=null;if(c)takeOverLocally(c)}},20000)}
+  }
+  else if(m.type==='audioRole'){ // 音声担当の出力画面が替わった（担当が閉じられた・先に開いた出力画面が現れた）。止まった音声を、続きから担当に鳴らしてもらう
+    if(m.owner&&!m.playing&&pid&&audioPlaying&&!audioHeld&&!lAudio&&aidx>=0&&!stageOn&&Date.now()-lastAudioStartAt>3000){audioWatch.at=Date.now();playAudio(aidx,estAudioPos())}
   }
   else if(m.type==='audioBlocked'){
+    if(staleAudioMsg(m))return;
     clearTimeout(audioStartTimer);audioStartTimer=null;
     // 出力画面はまだ一度も操作されておらず、ブラウザが自動再生を止めた。キー・ボタンを押した直後のこの端末で代わりに鳴らす（無音にしない）。
     $('audioWarn').textContent='出力画面で音が出せません。この端末で再生しています。出力画面を一度クリックすると、出力画面から鳴ります。';
@@ -2709,11 +2794,11 @@ function onBcMessage(e){
   else if(m.type==='videoBlocked')warn('video','出力画面で動画の自動再生がブロックされました（映像は止まっているか、音が出ていません）。\n出力画面を一度クリックすると再生が始まります（このクリックでは次へ進みません）。');
   else if(m.type==='videoStarted')warn('video','');
   else if(m.type==='imageFailed')warn('image','出力画面で画像を表示できません（ファイルが壊れているか、対応していない形式です）。黒い画面は故障ではなく、この画像が読めないためです。次のキューへ進めます。');
-  else if(m.type==='audioFailed'){clearTimeout(audioStartTimer);audioStartTimer=null;audioPlaying=false;audioHeld=false;$('audioWarn').textContent=BROKEN_AUDIO;updateNow()}
+  else if(m.type==='audioFailed'){if(staleAudioMsg(m))return;clearTimeout(audioStartTimer);audioStartTimer=null;audioPlaying=false;audioHeld=false;$('audioWarn').textContent=BROKEN_AUDIO;updateNow()}
   else if(m.type==='videoFailed')warn('video','出力画面で動画を再生できません（ファイルが壊れているか、対応していない形式です）。次のキューへ進めます。');
   else if(m.type==='fileMissing'){
     warn('file','出力画面でファイルを取得できません。出力画面を開き直すか、このページを再読み込みしてください。');
-    if(m.audio&&audioPlaying&&!stageOn){const c=proj().audioCues[aidx];if(c){clearTimeout(audioStartTimer);audioStartTimer=null;localPlay(c)}}
+    if(m.audio&&!staleAudioMsg(m)&&audioPlaying&&!stageOn){const c=proj().audioCues[aidx];if(c){clearTimeout(audioStartTimer);audioStartTimer=null;takeOverLocally(c)}}
   }
   else if(m.type==='pong'){
     const newOut=!!m.id&&!outSeen.has(m.id);
