@@ -186,7 +186,7 @@ async function main(base){
     await H.closeDlg(page);
     const zf={name:fname||'x.zip',mimeType:'application/zip',buffer:buf};
     await page.setInputFiles('#pkgIn',zf);
-    await page.waitForSelector('#mdl',{timeout:15000});
+    await page.waitForFunction(()=>{const m=document.getElementById('mdl');return !!m&&/同じプロジェクト/.test(m.textContent)},null,{timeout:15000}); // 「ファイルを確認しています」の表示のあと、競合の確認に変わるのを待つ
     const t=await H.dlgText(page);
     check('取り込みの競合ダイアログに、上書きされる対象（名前・作成日時・キュー件数）が示される',/同じ班/.test(t)&&/作成\s*\d{4}\/\d{1,2}\/\d{1,2}/.test(t)&&/画面キュー\s*\d+件/.test(t),t.slice(0,300));
     check('競合ダイアログに「同名の別プロジェクトがあるときは作成日時で見分ける」旨がある',/同名|作成日時/.test(t)&&/他の|ほかの|別の/.test(t),t.slice(0,300));
